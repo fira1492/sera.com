@@ -31,8 +31,13 @@ exports.getProducts = async (req, res) => {
 
         res.json({ success: true, products });
     } catch (error) {
-        console.error('Get products error:', error);
-        res.status(500).json({ success: false, message: 'Server error' });
+        console.error('❌ Get products error:', {
+            message: error.message,
+            stack: error.stack,
+            userId: req.user?.id,
+            shopId: req.user?.shop_id
+        });
+        res.status(500).json({ success: false, message: 'Server error: ' + error.message });
     }
 };
 
