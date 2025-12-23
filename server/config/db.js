@@ -41,8 +41,11 @@ if (isPostgres) {
         queryText = queryText.replace(/"([^"]+)"/g, "'$1'");
         queryText = queryText.replace(/CURDATE\s*\(\s*\)/gi, "CURRENT_DATE");
         queryText = queryText.replace(/DATE\s*\(\s*([^)]+)\s*\)/gi, "($1)::date");
-        queryText = queryText.replace(/DATE_SUB\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+)\s*DAY\s*\)/gi, "($1) - INTERVAL '$2 days'");
-        queryText = queryText.replace(/DATE_ADD\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+)\s*DAY\s*\)/gi, "($1) + INTERVAL '$2 days'");
+        queryText = queryText.replace(/DATE_SUB\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+)\s*DAY\s*\)/gi, "$1 - INTERVAL '$2 days'");
+        queryText = queryText.replace(/DATE_ADD\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+)\s*DAY\s*\)/gi, "$1 + INTERVAL '$2 days'");
+        queryText = queryText.replace(/MONTH\s*\(\s*([^)]+)\s*\)/gi, "EXTRACT(MONTH FROM ($1))");
+        queryText = queryText.replace(/YEAR\s*\(\s*([^)]+)\s*\)/gi, "EXTRACT(YEAR FROM ($1))");
+        queryText = queryText.replace(/NOW\(\)/gi, "CURRENT_TIMESTAMP");
         const isInsert = queryText.toUpperCase().startsWith('INSERT');
         if (isInsert && !queryText.toUpperCase().includes('RETURNING')) {
             queryText += ' RETURNING id';
