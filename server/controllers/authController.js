@@ -192,7 +192,7 @@ exports.verifyOTP = async (req, res) => {
 
         // Clear OTP and activate user
         await pool.query(
-            'UPDATE users SET otp_code = NULL, otp_expiry = NULL, status = "active" WHERE id = ?',
+            "UPDATE users SET otp_code = NULL, otp_expiry = NULL, status = 'active' WHERE id = ?",
             [user.id]
         );
 
