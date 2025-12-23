@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
+import Modal from '@/components/ui/Modal';
 import { Search, Plus, Minus, Trash2, ShoppingCart, LogOut, X, Check, Sun, Moon, TrendingUp, Megaphone, Menu, LayoutDashboard } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 
