@@ -27,6 +27,7 @@ exports.initializePayment = async (req, res) => {
             },
         };
 
+        const clientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
         const data = {
             amount: amount,
             currency: 'ETB',
@@ -35,8 +36,8 @@ exports.initializePayment = async (req, res) => {
             last_name: last_name,
             phone_number: phone_number,
             tx_ref: tx_ref,
-            callback_url: `http://localhost:3000/api/payment/callback`, // Not used for redirection but for webhook
-            return_url: `http://localhost:3000/payment/verify?tx_ref=${tx_ref}`, // Frontend verify page
+            callback_url: `${clientUrl}/api/payment/callback`,
+            return_url: `${clientUrl}/payment/verify?tx_ref=${tx_ref}`,
             customization: {
                 title: 'Sera Premium',
                 description: 'Monthly subscription for Sera Inventory',
