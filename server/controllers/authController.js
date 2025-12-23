@@ -130,7 +130,7 @@ exports.login = async (req, res) => {
         if (user.role_name === 'Shop Owner' && user.subscription_expiry) {
             if (new Date(user.subscription_expiry) < new Date() && user.subscription_status !== 'expired') {
                 // Mark as expired if not already
-                await pool.query('UPDATE shops SET subscription_status = "expired" WHERE id = ?', [user.shop_id]);
+                await pool.query("UPDATE shops SET subscription_status = 'expired' WHERE id = ?", [user.shop_id]);
                 user.subscription_status = 'expired'; // Update local object
             }
         }
@@ -181,8 +181,8 @@ exports.verifyOTP = async (req, res) => {
 
         const user = users[0];
 
-        // Validate OTP
-        if (user.otp_code !== otp) {
+        // Validate OTP (Robust comparison)
+        if (user.otp_code?.toString() !== otp?.toString()) {
             return res.status(400).json({ success: false, message: 'Invalid OTP' });
         }
 
@@ -199,8 +199,8 @@ exports.verifyOTP = async (req, res) => {
         // Generate token
         const token = jwt.sign(
             { id: user.id, email: user.email, role: user.role_name },
-            process.env.JWT_SECRET,
-            { expiresIn: process.env.JWT_EXPIRE }
+            process.env.JWT_SECRET || 'sera_secret_key_2024',
+            { expiresIn: process.env.JWT_EXPIRE || '7d' }
         );
 
         await logActivity(user.id, 'LOGIN_SUCCESS', `User logged in with OTP`, req.ip);
