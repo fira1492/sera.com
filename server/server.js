@@ -19,11 +19,14 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Security middleware
-app.use(helmet());
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" }
+}));
 app.use(cors({
     origin: [
         'http://localhost:3000',
         'https://sera-com.vercel.app',
+        /\.vercel\.app$/,
         process.env.CLIENT_URL
     ].filter(Boolean),
     credentials: true
@@ -52,7 +55,7 @@ const authLimiter = rateLimit({
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// API Routes
+// API Routes (with /api prefix)
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/shop', shopRoutes);
@@ -62,6 +65,17 @@ app.use('/api/telegram', telegramRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/api/agent', agentRoutes);
+
+// Fallback Routes (without /api prefix for compatibility)
+app.use('/auth', authRoutes);
+app.use('/admin', adminRoutes);
+app.use('/shop', shopRoutes);
+app.use('/products', productRoutes);
+app.use('/sales', salesRoutes);
+app.use('/telegram', telegramRoutes);
+app.use('/dashboard', dashboardRoutes);
+app.use('/payment', paymentRoutes);
+app.use('/agent', agentRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
