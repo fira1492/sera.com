@@ -34,30 +34,19 @@ if (process.env.DATABASE_URL) {
 if (isPostgres) {
     const transformQuery = (text, params) => {
         let queryText = (text || '').trim();
-
-        // 1. Replace MySQL ? with Postgres $1, $2, etc.
         if (params && Array.isArray(params)) {
             let index = 1;
             queryText = queryText.replace(/\?/g, () => `$${index++}`);
         }
-
-        // 2. Standardize quotes: Postgres uses single quotes for values
         queryText = queryText.replace(/"([^"]+)"/g, "'$1'");
-
-        // 3. MySQL vs Postgres function differences
-        queryText = queryText.replace(/CURDATE\(\)/gi, "CURRENT_DATE");
-        queryText = queryText.replace(/DATE\(([^)]+)\)/gi, "$1::date");
-
-        // Handle DATE_SUB and DATE_ADD with various time sources (NOW(), CURDATE(), columns)
-        queryText = queryText.replace(/DATE_SUB\(([^,]+),\s*INTERVAL\s*(\d+)\s*DAY\)/gi, "$1 - INTERVAL '$2 days'");
-        queryText = queryText.replace(/DATE_ADD\(([^,]+),\s*INTERVAL\s*(\d+)\s*DAY\)/gi, "$1 + INTERVAL '$2 days'");
-
-        // 4. Auto-append RETURNING id for inserts
+        queryText = queryText.replace(/CURDATE\s*\(\s*\)/gi, "CURRENT_DATE");
+        queryText = queryText.replace(/DATE\s*\(\s*([^)]+)\s*\)/gi, "($1)::date");
+        queryText = queryText.replace(/DATE_SUB\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+)\s*DAY\s*\)/gi, "($1) - INTERVAL '$2 days'");
+        queryText = queryText.replace(/DATE_ADD\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+)\s*DAY\s*\)/gi, "($1) + INTERVAL '$2 days'");
         const isInsert = queryText.toUpperCase().startsWith('INSERT');
         if (isInsert && !queryText.toUpperCase().includes('RETURNING')) {
             queryText += ' RETURNING id';
         }
-
         return queryText;
     };
 
