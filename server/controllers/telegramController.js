@@ -35,8 +35,16 @@ exports.linkTelegramAccount = async (req, res) => {
 
         res.json({ message: 'Telegram account linked successfully' });
     } catch (error) {
-        console.error('Error linking Telegram:', error);
-        res.status(500).json({ error: 'Failed to link Telegram account' });
+        console.error('❌ Detailed Telegram Linking Error:', {
+            message: error.message,
+            stack: error.stack,
+            userId: req.user.id
+        });
+        res.status(500).json({
+            success: false,
+            error: 'Failed to link Telegram account',
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
     }
 };
 
