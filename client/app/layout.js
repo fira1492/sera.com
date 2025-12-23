@@ -1,3 +1,4 @@
+// Version: 1.0.1 - Trigger Redeploy
 import './globals.css';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '@/context/AuthContext';
