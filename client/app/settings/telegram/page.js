@@ -14,13 +14,15 @@ export default function TelegramSettingsPage() {
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState({ text: '', type: '' });
 
+    const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+
     useEffect(() => {
         fetchStatus();
     }, []);
 
     const fetchStatus = async () => {
         try {
-            const res = await fetch('http://localhost:5000/api/telegram/status', {
+            const res = await fetch(`${BASE_URL}/telegram/status`, {
                 headers: {
                     'Authorization': `Bearer ${localStorage.getItem('token')}`
                 }
@@ -45,7 +47,7 @@ export default function TelegramSettingsPage() {
         setMessage({ text: '', type: '' });
 
         try {
-            const res = await fetch('http://localhost:5000/api/telegram/link', {
+            const res = await fetch(`${BASE_URL}/telegram/link`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -73,7 +75,7 @@ export default function TelegramSettingsPage() {
 
         setLoading(true);
         try {
-            const res = await fetch('http://localhost:5000/api/telegram/unlink', {
+            const res = await fetch(`${BASE_URL}/telegram/unlink`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${localStorage.getItem('token')}`
@@ -97,7 +99,7 @@ export default function TelegramSettingsPage() {
     const handleToggleNotifications = async () => {
         setLoading(true);
         try {
-            const res = await fetch('http://localhost:5000/api/telegram/toggle-notifications', {
+            const res = await fetch(`${BASE_URL}/telegram/toggle-notifications`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -123,7 +125,7 @@ export default function TelegramSettingsPage() {
     const handleTestNotification = async () => {
         setLoading(true);
         try {
-            const res = await fetch('http://localhost:5000/api/telegram/test', {
+            const res = await fetch(`${BASE_URL}/telegram/test`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${localStorage.getItem('token')}`
