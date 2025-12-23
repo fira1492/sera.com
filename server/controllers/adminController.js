@@ -40,7 +40,7 @@ exports.sendAgentReport = async (req, res) => {
         const { agentId } = req.params;
 
         // Verify Agent
-        const [users] = await pool.query('SELECT * FROM users WHERE id = ? AND role_id = (SELECT id FROM roles WHERE name = "Agent")', [agentId]);
+        const [users] = await pool.query("SELECT * FROM users WHERE id = ? AND role_id = (SELECT id FROM roles WHERE name = 'Agent')", [agentId]);
         if (users.length === 0) return res.status(404).json({ success: false, message: 'Agent not found' });
         const agent = users[0];
 
@@ -94,7 +94,7 @@ async function getDashboardStatsData() {
         pool.query(
             `SELECT COUNT(DISTINCT user_id) as mau 
              FROM activity_logs 
-             WHERE action = 'LOGIN' AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`
+             WHERE action = 'LOGIN' AND created_at >= NOW() - INTERVAL '30 days'`
         ),
         pool.query(
             `SELECT 

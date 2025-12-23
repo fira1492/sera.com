@@ -82,7 +82,7 @@ exports.verifyPayment = async (req, res) => {
 
         if (response.data.status === 'success') {
             // Update transaction status
-            await pool.query('UPDATE transactions SET status = "success" WHERE id = ?', [transaction.id]);
+            await pool.query("UPDATE transactions SET status = 'success' WHERE id = ?", [transaction.id]);
 
             // Determine subscription duration based on amount
             // 500 ETB = Monthly (30 days), 5000 ETB = Yearly (365 days)

@@ -90,7 +90,7 @@ exports.createSale = async (req, res) => {
         // 1. Get Shop Owner's Chat ID
         try {
             const [owners] = await pool.query(
-                'SELECT telegram_chat_id FROM users WHERE shop_id = ? AND role_id = (SELECT id FROM roles WHERE name = "Shop Owner") AND telegram_chat_id IS NOT NULL',
+                "SELECT telegram_chat_id FROM users WHERE shop_id = ? AND role_id = (SELECT id FROM roles WHERE name = 'Shop Owner') AND telegram_chat_id IS NOT NULL",
                 [shopId]
             );
 
