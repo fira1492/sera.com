@@ -2,9 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import Card from '@/components/ui/Card';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
+import api from '@/lib/api';
 import { Send, Link as LinkIcon, Unlink, CheckCircle2, XCircle, Bell, BellOff } from 'lucide-react';
 
 export default function TelegramSettingsPage() {
@@ -14,20 +12,14 @@ export default function TelegramSettingsPage() {
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState({ text: '', type: '' });
 
-    const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
-
     useEffect(() => {
         fetchStatus();
     }, []);
 
     const fetchStatus = async () => {
         try {
-            const res = await fetch(`${BASE_URL}/telegram/status`, {
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                }
-            });
-            const data = await res.json();
+            const response = await api.get('/telegram/status');
+            const data = response.data;
             setStatus(data);
             if (data.chatId) {
                 setChatId(data.chatId);
@@ -47,24 +39,15 @@ export default function TelegramSettingsPage() {
         setMessage({ text: '', type: '' });
 
         try {
-            const res = await fetch(`${BASE_URL}/telegram/link`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                },
-                body: JSON.stringify({ chatId: chatId.trim() })
-            });
+            const response = await api.post('/telegram/link', { chatId: chatId.trim() });
 
-            if (res.ok) {
+            if (response.status === 200) {
                 setMessage({ text: 'Telegram account linked successfully! Check your Telegram for confirmation.', type: 'success' });
                 await fetchStatus();
-            } else {
-                const data = await res.json();
-                setMessage({ text: data.error || 'Failed to link account', type: 'error' });
             }
         } catch (error) {
-            setMessage({ text: 'Failed to link account', type: 'error' });
+            const errorMsg = error.response?.data?.error || 'Failed to link account';
+            setMessage({ text: errorMsg, type: 'error' });
         } finally {
             setLoading(false);
         }
@@ -75,19 +58,12 @@ export default function TelegramSettingsPage() {
 
         setLoading(true);
         try {
-            const res = await fetch(`${BASE_URL}/telegram/unlink`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                }
-            });
+            const response = await api.post('/telegram/unlink');
 
-            if (res.ok) {
+            if (response.status === 200) {
                 setMessage({ text: 'Telegram account unlinked successfully', type: 'success' });
                 setChatId('');
                 await fetchStatus();
-            } else {
-                setMessage({ text: 'Failed to unlink account', type: 'error' });
             }
         } catch (error) {
             setMessage({ text: 'Failed to unlink account', type: 'error' });
@@ -99,16 +75,9 @@ export default function TelegramSettingsPage() {
     const handleToggleNotifications = async () => {
         setLoading(true);
         try {
-            const res = await fetch(`${BASE_URL}/telegram/toggle-notifications`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                },
-                body: JSON.stringify({ enabled: !status?.notificationsEnabled })
-            });
+            const response = await api.post('/telegram/toggle-notifications', { enabled: !status?.notificationsEnabled });
 
-            if (res.ok) {
+            if (response.status === 200) {
                 setMessage({
                     text: `Notifications ${!status?.notificationsEnabled ? 'enabled' : 'disabled'}`,
                     type: 'success'
@@ -125,17 +94,10 @@ export default function TelegramSettingsPage() {
     const handleTestNotification = async () => {
         setLoading(true);
         try {
-            const res = await fetch(`${BASE_URL}/telegram/test`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                }
-            });
+            const response = await api.post('/telegram/test');
 
-            if (res.ok) {
+            if (response.status === 200) {
                 setMessage({ text: 'Test notification sent! Check your Telegram.', type: 'success' });
-            } else {
-                setMessage({ text: 'Failed to send test notification', type: 'error' });
             }
         } catch (error) {
             setMessage({ text: 'Failed to send test notification', type: 'error' });
