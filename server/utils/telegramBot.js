@@ -1,0 +1,270 @@
+const TelegramBot = require('node-telegram-bot-api');
+const db = require('../config/db');
+
+// Initialize bot (will only start if token is provided)
+let bot = null;
+
+const initBot = () => {
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+
+    if (!token) {
+        console.log('⚠️  Telegram Bot Token not configured. Bot features disabled.');
+        return null;
+    }
+
+    try {
+        bot = new TelegramBot(token, { polling: true });
+
+        // Handle polling errors gracefully
+        bot.on('polling_error', (error) => {
+            // Only log if it's not a temporary network issue to avoid spam
+            if (!error.message.includes('ECONNRESET') && !error.message.includes('ETIMEDOUT') && !error.message.includes('ENOTFOUND')) {
+                console.error(`[Telegram Polling Error] ${error.code || error.message}`);
+            }
+        });
+
+        console.log('✅ Telegram Bot initialized successfully');
+
+        // Handle /start command
+        bot.onText(/\/start/, async (msg) => {
+            const chatId = msg.chat.id;
+            const username = msg.from.username || msg.from.first_name;
+
+            await bot.sendMessage(chatId,
+                `🎉 Welcome to Sera Inventory Bot!\n\n` +
+                `Hi ${username}! To link your account:\n\n` +
+                `1. Copy your Chat ID: \`${chatId}\`\n` +
+                `2. Go to Settings in your Sera dashboard\n` +
+                `3. Paste the Chat ID to enable notifications\n\n` +
+                `You'll receive:\n` +
+                `✅ Low stock alerts\n` +
+                `✅ New order notifications\n` +
+                `✅ Daily sales reports`,
+                { parse_mode: 'Markdown' }
+            );
+        });
+
+        // Handle /help command
+        bot.onText(/\/help/, async (msg) => {
+            const chatId = msg.chat.id;
+            await bot.sendMessage(chatId,
+                `📋 *Sera Inventory Bot Commands*\n\n` +
+                `/start - Get your Chat ID\n` +
+                `/help - Show this help message\n` +
+                `/status - Check connection status\n\n` +
+                `Need support? Contact your administrator.`,
+                { parse_mode: 'Markdown' }
+            );
+        });
+
+        // Handle /status command
+        bot.onText(/\/status/, async (msg) => {
+            const chatId = msg.chat.id;
+
+            try {
+                const [users] = await db.pool.query(
+                    'SELECT name, email FROM users WHERE telegram_chat_id = ?',
+                    [chatId.toString()]
+                );
+
+                if (users.length > 0) {
+                    const user = users[0];
+                    await bot.sendMessage(chatId,
+                        `✅ *Connected Account*\n\n` +
+                        `👤 Name: ${user.name}\n` +
+                        `📧 Email: ${user.email}\n\n` +
+                        `Notifications are active!`,
+                        { parse_mode: 'Markdown' }
+                    );
+                } else {
+                    await bot.sendMessage(chatId,
+                        `❌ *Not Connected*\n\n` +
+                        `Your Telegram account is not linked to any Sera account.\n\n` +
+                        `Use /start to get your Chat ID and link your account.`,
+                        { parse_mode: 'Markdown' }
+                    );
+                }
+            } catch (error) {
+                console.error('Status check error:', error);
+                await bot.sendMessage(chatId, '⚠️ Unable to check status. Please try again.');
+            }
+        });
+
+        return bot;
+    } catch (error) {
+        console.error('❌ Failed to initialize Telegram Bot:', error.message);
+        return null;
+    }
+};
+
+// Notification functions
+const sendLowStockAlert = async (chatId, productName, currentStock, minStock) => {
+    if (!bot) return false;
+
+    try {
+        await bot.sendMessage(chatId,
+            `⚠️ *LOW STOCK ALERT*\n\n` +
+            `📦 Product: ${productName}\n` +
+            `📊 Current Stock: ${currentStock}\n` +
+            `📉 Minimum Required: ${minStock}\n\n` +
+            `Please restock soon!`,
+            { parse_mode: 'Markdown' }
+        );
+        return true;
+    } catch (error) {
+        console.error('Failed to send low stock alert:', error);
+        return false;
+    }
+};
+
+const sendNewOrderNotification = async (chatId, orderId, totalAmount, itemCount) => {
+    if (!bot) return false;
+
+    try {
+        await bot.sendMessage(chatId,
+            `🛒 *NEW ORDER RECEIVED*\n\n` +
+            `📋 Order ID: #${orderId}\n` +
+            `💰 Total: $${totalAmount.toFixed(2)}\n` +
+            `📦 Items: ${itemCount}\n\n` +
+            `Check your dashboard for details.`,
+            { parse_mode: 'Markdown' }
+        );
+        return true;
+    } catch (error) {
+        console.error('Failed to send order notification:', error);
+        return false;
+    }
+};
+
+const sendDailySalesReport = async (chatId, stats) => {
+    if (!bot) return false;
+
+    try {
+        const message =
+            `📊 *DAILY PERFORMANCE REPORT*\n` +
+            `📅 _${new Date().toLocaleDateString()}_\n\n` +
+            `💰 *Financial Overview*\n` +
+            `• Revenue: \`${stats.revenue.toLocaleString()} ETB\`\n` +
+            `• Avg Order: \`${(stats.revenue / (stats.orders || 1)).toFixed(2)} ETB\`\n\n` +
+            `🛒 *Order Summary*\n` +
+            `• Total Orders: \`${stats.orders}\`\n` +
+            `• Items Sold: \`${stats.itemsSold}\`\n\n` +
+            `🔝 *Top Product Today*\n` +
+            `• ${stats.topProduct || 'N/A'}\n\n` +
+            `📈 Great job managing your shop today! 🎉`;
+
+        await bot.sendMessage(chatId, message, { parse_mode: 'Markdown' });
+        return true;
+    } catch (error) {
+        console.error('Failed to send daily report:', error);
+        return false;
+    }
+};
+
+const sendWeeklySalesReport = async (chatId, stats) => {
+    if (!bot) return false;
+
+    try {
+        const message =
+            `🌟 *WEEKLY GROWTH SUMMARY*\n` +
+            `📅 _Week Ending ${new Date().toLocaleDateString()}_\n\n` +
+            `💰 *Financial Performance*\n` +
+            `• Weekly Revenue: \`${stats.revenue.toLocaleString()} ETB\`\n` +
+            `• Profit (Est. 25%): \`${(stats.revenue * 0.25).toLocaleString()} ETB\`\n\n` +
+            `🛒 *Volume Metrics*\n` +
+            `• Total Orders: \`${stats.orders}\`\n` +
+            `• Total Items: \`${stats.itemsSold}\`\n\n` +
+            `🏆 *Best Seller this Week*\n` +
+            `• ${stats.topProduct || 'N/A'}\n\n` +
+            `🚀 Keep expanding your business!`;
+
+        await bot.sendMessage(chatId, message, { parse_mode: 'Markdown' });
+        return true;
+    } catch (error) {
+        console.error('Failed to send weekly report:', error);
+        return false;
+    }
+};
+
+const sendMonthlySalesReport = async (chatId, stats) => {
+    if (!bot) return false;
+
+    try {
+        const message =
+            `🏆 *MONTHLY BUSINESS REVIEW*\n` +
+            `📅 _Month: ${new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })}_\n\n` +
+            `💰 *Revenue & Profit*\n` +
+            `• Monthly Total: \`${stats.revenue.toLocaleString()} ETB\`\n` +
+            `• Est. Net Margin: \`${(stats.revenue * 0.25).toLocaleString()} ETB\`\n\n` +
+            `📊 *Sales Insights*\n` +
+            `• Total Transactions: \`${stats.orders}\`\n` +
+            `• Avg Rev per Order: \`${(stats.revenue / (stats.orders || 1)).toFixed(2)} ETB\`\n\n" +
+            "🌟 *Monthly Legend*\n" +
+            "• ${stats.topProduct || 'N/A'}\n" +
+            "📈 Here's to a even more profitable next month! 🥂`;
+
+        await bot.sendMessage(chatId, message, { parse_mode: 'Markdown' });
+        return true;
+    } catch (error) {
+        console.error('Failed to send monthly report:', error);
+        return false;
+    }
+};
+
+const sendCustomNotification = async (chatId, message) => {
+    if (!bot) return false;
+
+    try {
+        await bot.sendMessage(chatId, message, { parse_mode: 'Markdown' });
+        return true;
+    } catch (error) {
+        console.error('Failed to send custom notification:', error);
+        return false;
+    }
+};
+
+// Broadcast to all users
+const broadcastMessage = async (message, roleFilter = null) => {
+    if (!bot) return { success: 0, failed: 0 };
+
+    try {
+        let query = 'SELECT u.telegram_chat_id, u.name FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL';
+        const params = [];
+
+        if (roleFilter) {
+            query += ' AND r.name = ?';
+            params.push(roleFilter);
+        }
+
+        const [users] = await db.pool.query(query, params);
+
+        let success = 0;
+        let failed = 0;
+
+        for (const user of users) {
+            try {
+                await bot.sendMessage(user.telegram_chat_id, message, { parse_mode: 'Markdown' });
+                success++;
+            } catch (error) {
+                console.error(`Failed to send to ${user.name}:`, error.message);
+                failed++;
+            }
+        }
+
+        return { success, failed };
+    } catch (error) {
+        console.error('Broadcast error:', error);
+        return { success: 0, failed: 0 };
+    }
+};
+
+module.exports = {
+    initBot,
+    sendLowStockAlert,
+    sendNewOrderNotification,
+    sendDailySalesReport,
+    sendWeeklySalesReport,
+    sendMonthlySalesReport,
+    sendCustomNotification,
+    broadcastMessage
+};

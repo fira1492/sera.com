@@ -1,0 +1,258 @@
+const { pool } = require('../config/db');
+const { logActivity } = require('../utils/logger');
+const { sendNewOrderNotification, sendLowStockAlert } = require('../utils/telegramBot');
+
+// Create sale
+exports.createSale = async (req, res) => {
+    const connection = await pool.getConnection();
+
+    try {
+        await connection.beginTransaction();
+
+        const { items, payment_method } = req.body;
+        const shopId = req.user.shop_id;
+        const staffId = req.user.id;
+
+        if (!items || items.length === 0) {
+            return res.status(400).json({ success: false, message: 'No items in sale' });
+        }
+
+        let totalAmount = 0;
+
+        // Validate items and calculate total
+        for (const item of items) {
+            const [products] = await connection.query(
+                'SELECT p.name, p.price, i.quantity, i.low_stock_threshold FROM products p JOIN inventory i ON p.id = i.product_id WHERE p.id = ? AND p.shop_id = ?',
+                [item.product_id, shopId]
+            );
+
+            if (products.length === 0) {
+                await connection.rollback();
+                return res.status(404).json({ success: false, message: `Product ${item.product_id} not found` });
+            }
+
+            if (products[0].quantity < item.quantity) {
+                await connection.rollback();
+                return res.status(400).json({ success: false, message: `Insufficient stock for product ${item.product_id}` });
+            }
+
+            totalAmount += products[0].price * item.quantity;
+        }
+
+        // Create sale record
+        const [saleResult] = await connection.query(
+            'INSERT INTO sales (shop_id, staff_id, total_amount, payment_method) VALUES (?, ?, ?, ?)',
+            [shopId, staffId, totalAmount, payment_method || 'cash']
+        );
+
+        const saleId = saleResult.insertId;
+
+        // Insert sale items and update inventory
+        const lowStockItems = [];
+
+        for (const item of items) {
+            const [products] = await connection.query(
+                `SELECT p.name, p.price, i.quantity, i.low_stock_threshold 
+                 FROM products p 
+                 JOIN inventory i ON p.id = i.product_id 
+                 WHERE p.id = ?`,
+                [item.product_id]
+            );
+
+            const product = products[0];
+
+            await connection.query(
+                'INSERT INTO sale_items (sale_id, product_id, quantity, price_at_sale) VALUES (?, ?, ?, ?)',
+                [saleId, item.product_id, item.quantity, product.price]
+            );
+
+            await connection.query(
+                'UPDATE inventory SET quantity = quantity - ? WHERE product_id = ?',
+                [item.quantity, item.product_id]
+            );
+
+            // Check for low stock after update
+            const newQuantity = product.quantity - item.quantity;
+            if (newQuantity <= product.low_stock_threshold) {
+                lowStockItems.push({
+                    name: product.name,
+                    quantity: newQuantity,
+                    min: product.low_stock_threshold
+                });
+            }
+        }
+
+        await connection.commit();
+
+        await logActivity(req.user.id, 'CREATE_SALE', `Sale #${saleId} created - Total: $${totalAmount.toFixed(2)}`, req.ip);
+
+        // Send Telegram Notifications (Fire and Forget)
+        // 1. Get Shop Owner's Chat ID
+        try {
+            const [owners] = await pool.query(
+                'SELECT telegram_chat_id FROM users WHERE shop_id = ? AND role_id = (SELECT id FROM roles WHERE name = "Shop Owner") AND telegram_chat_id IS NOT NULL',
+                [shopId]
+            );
+
+            if (owners.length > 0) {
+                const chatId = owners[0].telegram_chat_id;
+
+                // New Order Notification
+                sendNewOrderNotification(chatId, saleId, totalAmount, items.length);
+
+                // Low Stock Alerts
+                for (const item of lowStockItems) {
+                    sendLowStockAlert(chatId, item.name, item.quantity, item.min);
+                }
+            }
+        } catch (error) {
+            console.error('Telegram notification error:', error);
+        }
+
+        res.status(201).json({
+            success: true,
+            message: 'Sale created successfully',
+            saleId,
+            totalAmount: totalAmount.toFixed(2)
+        });
+    } catch (error) {
+        await connection.rollback();
+        console.error('Create sale error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    } finally {
+        connection.release();
+    }
+};
+
+// Get sales
+exports.getSales = async (req, res) => {
+    try {
+        const shopId = req.user.shop_id;
+        const { start_date, end_date, limit } = req.query;
+
+        let query = `
+            SELECT s.*, u.name as staff_name
+            FROM sales s
+            JOIN users u ON s.staff_id = u.id
+            WHERE s.shop_id = ?
+        `;
+        const params = [shopId];
+
+        if (start_date) {
+            query += ' AND DATE(s.created_at) >= ?';
+            params.push(start_date);
+        }
+
+        if (end_date) {
+            query += ' AND DATE(s.created_at) <= ?';
+            params.push(end_date);
+        }
+
+        query += ' ORDER BY s.created_at DESC';
+
+        if (limit) {
+            query += ' LIMIT ?';
+            params.push(parseInt(limit));
+        }
+
+        const [sales] = await pool.query(query, params);
+
+        res.json({ success: true, sales });
+    } catch (error) {
+        console.error('Get sales error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+// Get sale details
+exports.getSaleDetails = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const shopId = req.user.shop_id;
+
+        const [sales] = await pool.query(
+            `SELECT s.*, u.name as staff_name
+             FROM sales s
+             JOIN users u ON s.staff_id = u.id
+             WHERE s.id = ? AND s.shop_id = ?`,
+            [id, shopId]
+        );
+
+        if (sales.length === 0) {
+            return res.status(404).json({ success: false, message: 'Sale not found' });
+        }
+
+        const [items] = await pool.query(
+            `SELECT si.*, p.name as product_name, p.category
+             FROM sale_items si
+             JOIN products p ON si.product_id = p.id
+             WHERE si.sale_id = ?`,
+            [id]
+        );
+
+        res.json({
+            success: true,
+            sale: { ...sales[0], items }
+        });
+    } catch (error) {
+        console.error('Get sale details error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+// Get sales analytics
+exports.getSalesAnalytics = async (req, res) => {
+    try {
+        const shopId = req.user.shop_id;
+
+        // Daily revenue
+        const [dailyRevenue] = await pool.query(
+            `SELECT DATE(created_at) as date, SUM(total_amount) as revenue
+             FROM sales
+             WHERE shop_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+             GROUP BY DATE(created_at)
+             ORDER BY date DESC`,
+            [shopId]
+        );
+
+        // Monthly revenue
+        const [monthlyRevenue] = await pool.query(
+            `SELECT SUM(total_amount) as revenue
+             FROM sales
+             WHERE shop_id = ? AND MONTH(created_at) = MONTH(NOW()) AND YEAR(created_at) = YEAR(NOW())`,
+            [shopId]
+        );
+
+        // Top selling products
+        const [topProducts] = await pool.query(
+            `SELECT p.name, p.category, SUM(si.quantity) as total_sold, SUM(si.quantity * si.price_at_sale) as revenue
+             FROM sale_items si
+             JOIN products p ON si.product_id = p.id
+             JOIN sales s ON si.sale_id = s.id
+             WHERE s.shop_id = ?
+             GROUP BY si.product_id
+             ORDER BY total_sold DESC
+             LIMIT 10`,
+            [shopId]
+        );
+
+        // Sales count
+        const [salesCount] = await pool.query(
+            'SELECT COUNT(*) as total FROM sales WHERE shop_id = ?',
+            [shopId]
+        );
+
+        res.json({
+            success: true,
+            analytics: {
+                dailyRevenue,
+                monthlyRevenue: monthlyRevenue[0]?.revenue || 0,
+                topProducts,
+                totalSales: salesCount[0].total
+            }
+        });
+    } catch (error) {
+        console.error('Get sales analytics error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};

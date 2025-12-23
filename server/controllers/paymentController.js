@@ -1,0 +1,139 @@
+const axios = require('axios');
+const { pool } = require('../config/db');
+const { logActivity } = require('../utils/logger');
+
+const CHAPA_URL = 'https://api.chapa.co/v1/transaction/initialize';
+const CHAPA_VERIFY_URL = 'https://api.chapa.co/v1/transaction/verify';
+
+exports.initializePayment = async (req, res) => {
+    try {
+        const { amount, email, first_name, last_name, phone_number } = req.body;
+        const userId = req.user.id;
+        const shopId = req.user.shop_id;
+
+        // Generate unique transaction reference
+        const tx_ref = `tx-sera-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+        // Create pending transaction record
+        await pool.query(
+            'INSERT INTO transactions (user_id, shop_id, tx_ref, amount, status) VALUES (?, ?, ?, ?, ?)',
+            [userId, shopId, tx_ref, amount, 'pending']
+        );
+
+        const config = {
+            headers: {
+                Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY}`,
+                'Content-Type': 'application/json',
+            },
+        };
+
+        const data = {
+            amount: amount,
+            currency: 'ETB',
+            email: email,
+            first_name: first_name,
+            last_name: last_name,
+            phone_number: phone_number,
+            tx_ref: tx_ref,
+            callback_url: `http://localhost:3000/api/payment/callback`, // Not used for redirection but for webhook
+            return_url: `http://localhost:3000/payment/verify?tx_ref=${tx_ref}`, // Frontend verify page
+            customization: {
+                title: 'Sera Premium',
+                description: 'Monthly subscription for Sera Inventory',
+            },
+        };
+
+        const response = await axios.post(CHAPA_URL, data, config);
+
+        res.json({
+            success: true,
+            checkout_url: response.data.data.checkout_url,
+        });
+
+    } catch (error) {
+        console.error('Chapa init error:', error.response?.data || error.message);
+        res.status(500).json({ success: false, message: 'Payment initialization failed' });
+    }
+};
+
+exports.verifyPayment = async (req, res) => {
+    try {
+        const { tx_ref } = req.body;
+
+        // Check if transaction exists and is pending
+        const [transactions] = await pool.query('SELECT * FROM transactions WHERE tx_ref = ?', [tx_ref]);
+        if (transactions.length === 0) {
+            return res.status(404).json({ success: false, message: 'Transaction not found' });
+        }
+
+        const transaction = transactions[0];
+        if (transaction.status === 'success') {
+            return res.json({ success: true, message: 'Payment already verified' });
+        }
+
+        // Verify with Chapa
+        const config = {
+            headers: {
+                Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY}`,
+            },
+        };
+
+        const response = await axios.get(`${CHAPA_VERIFY_URL}/${tx_ref}`, config);
+
+        if (response.data.status === 'success') {
+            // Update transaction status
+            await pool.query('UPDATE transactions SET status = "success" WHERE id = ?', [transaction.id]);
+
+            // Determine subscription duration based on amount
+            // 500 ETB = Monthly (30 days), 5000 ETB = Yearly (365 days)
+            const addedDays = transaction.amount >= 5000 ? 365 : 30;
+
+            // Get current expiry
+            const [shops] = await pool.query('SELECT subscription_expiry FROM shops WHERE id = ?', [transaction.shop_id]);
+            let currentExpiry = new Date(shops[0].subscription_expiry);
+
+            if (currentExpiry < new Date()) {
+                currentExpiry = new Date(); // If expired, start from today
+            }
+
+            currentExpiry.setDate(currentExpiry.getDate() + addedDays);
+            const newExpiry = currentExpiry.toISOString().split('T')[0];
+
+            // Update shop subscription
+            await pool.query(
+                'UPDATE shops SET subscription_status = "paid", subscription_expiry = ?, last_payment_date = NOW() WHERE id = ?',
+                [newExpiry, transaction.shop_id]
+            );
+
+            // Add Commission if referred by an agent
+            const [referrals] = await pool.query(
+                'SELECT referred_by FROM users WHERE id = ?',
+                [transaction.user_id]
+            );
+
+            if (referrals.length > 0 && referrals[0].referred_by) {
+                const agentId = referrals[0].referred_by;
+
+                // Fixed commission: 100 for monthly, 500 for yearly
+                // Assuming amount >= 5000 is yearly (based on previous logic in this file)
+                const commissionAmount = transaction.amount >= 5000 ? 500 : 100;
+
+                await pool.query(
+                    'INSERT INTO commissions (agent_id, referred_shop_id, amount, status) VALUES (?, ?, ?, ?)',
+                    [agentId, transaction.shop_id, commissionAmount, 'pending']
+                );
+            }
+
+            await logActivity(transaction.user_id, 'PAYMENT_SUCCESS', `Payment verified: ${tx_ref}`, req.ip);
+
+            return res.json({ success: true, message: 'Payment verified successfully' });
+        } else {
+            await pool.query('UPDATE transactions SET status = "failed" WHERE id = ?', [transaction.id]);
+            return res.status(400).json({ success: false, message: 'Payment verification failed' });
+        }
+
+    } catch (error) {
+        console.error('Chapa verify error:', error.response?.data || error.message);
+        res.status(500).json({ success: false, message: 'Payment verification failed' });
+    }
+};

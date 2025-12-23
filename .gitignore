@@ -1,0 +1,21 @@
+# General
+node_modules/
+.DS_Store
+*.log
+
+# Client
+client/.next/
+client/out/
+client/dist/
+client/build/
+client/.env*
+
+# Server
+server/.env
+server/uploads/*
+!server/uploads/.gitkeep
+
+# Root/Misc
+.env
+v0-smart-inventory-website-main.zip
+temp_3d_site/
