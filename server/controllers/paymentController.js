@@ -30,6 +30,14 @@ exports.initializePayment = async (req, res) => {
         const clientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
         const serverUrl = process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL || 'http://localhost:5000';
 
+        // DEBUG: Check URLs
+        console.log('🔗 Payment URLs:', {
+            clientUrl,
+            serverUrl,
+            callback: `${serverUrl}/api/payment/callback`,
+            return: `${clientUrl}/payment/verify?tx_ref=${tx_ref}`
+        });
+
         const data = {
             amount: amount,
             currency: 'ETB',
