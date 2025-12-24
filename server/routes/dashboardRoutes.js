@@ -43,14 +43,14 @@ router.get('/data', authenticate, async (req, res) => {
             // 2: Total Sales (all time)
             pool.query(`
                 SELECT 
-                    COALESCE(SUM(total_amount), 0) as totalRevenue,
-                    COUNT(*) as totalOrders
+                    COALESCE(SUM(total_amount), 0) as "totalRevenue",
+                    COUNT(*) as "totalOrders"
                 FROM sales 
                 WHERE shop_id = ?
             `, [shopId]),
             // 3: Monthly Revenue (current month only)
             pool.query(`
-                SELECT COALESCE(SUM(total_amount), 0) as monthlyRevenue
+                SELECT COALESCE(SUM(total_amount), 0) as "monthlyRevenue"
                 FROM sales
                 WHERE shop_id = ? 
                 AND MONTH(created_at) = MONTH(CURDATE()) 
@@ -58,7 +58,7 @@ router.get('/data', authenticate, async (req, res) => {
             `, [shopId]),
             // 4: Daily Revenue (Last 30 Days)
             pool.query(`
-                SELECT DATE(created_at) as date, COALESCE(SUM(total_amount), 0) as revenue
+                SELECT DATE(created_at) as "date", COALESCE(SUM(total_amount), 0) as "revenue"
                 FROM sales
                 WHERE shop_id = ? AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
                 GROUP BY DATE(created_at)
