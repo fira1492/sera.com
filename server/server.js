@@ -95,10 +95,12 @@ app.use((req, res) => {
 const { checkExpiredSubscriptions } = require('./utils/subscriptionManager');
 const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
+const fixSchema = require('./utils/schemaFixer');
 
 const startServer = async () => {
     try {
         await testConnection();
+        await fixSchema(); // Auto-fix missing tables (transactions, etc)
         initBot();
         scheduleReports();
         await checkExpiredSubscriptions();
