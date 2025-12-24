@@ -30,6 +30,7 @@ const sendOTP = async (email, otp) => {
 
         // 1. Try Brevo (Sendinblue) API
         if (process.env.BREVO_API_KEY) {
+            console.log('Attempting to send via Brevo API...');
             try {
                 const response = await axios.post(
                     'https://api.brevo.com/v3/smtp/email',
@@ -56,10 +57,13 @@ const sendOTP = async (email, otp) => {
                 console.error('Brevo API Error:', brevoError.response?.data || brevoError.message);
                 // Fallback to next method
             }
+        } else {
+            console.log('Skipping Brevo: BREVO_API_KEY not found');
         }
 
         // 2. Try Resend if API Key exists
         if (process.env.RESEND_API_KEY) {
+            console.log('Attempting to send via Resend...');
             const resend = new Resend(process.env.RESEND_API_KEY);
             const { data, error } = await resend.emails.send({
                 from: process.env.EMAIL_FROM || 'onboarding@resend.dev',
@@ -76,9 +80,12 @@ const sendOTP = async (email, otp) => {
                 console.error('Resend Error:', error);
                 // Fallback to SMTP if Resend fails
             }
+        } else {
+            console.log('Skipping Resend: RESEND_API_KEY not found');
         }
 
         // 3. Fallback to Nodemailer SMTP
+        console.log('Attempting to send via SMTP...');
         const smtpPort = parseInt(process.env.SMTP_PORT) || 587;
         const transporter = nodemailer.createTransport({
             host: process.env.SMTP_HOST || 'sandbox.smtp.mailtrap.io',
@@ -101,7 +108,7 @@ const sendOTP = async (email, otp) => {
         console.log('SMTP: Message sent: %s', info.messageId);
         return true;
     } catch (error) {
-        console.error('Email Service Error:', error);
+        console.error('All Email Services Failed:', error);
         return false;
     }
 };
