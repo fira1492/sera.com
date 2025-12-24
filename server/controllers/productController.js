@@ -105,10 +105,12 @@ exports.updateProduct = async (req, res) => {
             [name, category, price, purchase_price, supplier, barcode, description, id]
         );
 
-        // Update inventory
+        // Update inventory (handle empty date string for Postgres)
+        const validExpiryDate = expiry_date === '' ? null : expiry_date;
+
         await pool.query(
             'UPDATE inventory SET quantity = ?, low_stock_threshold = ?, expiry_date = ? WHERE product_id = ?',
-            [quantity, low_stock_threshold, expiry_date, id]
+            [quantity, low_stock_threshold, validExpiryDate, id]
         );
 
         await logActivity(req.user.id, 'UPDATE_PRODUCT', `Updated product: ${name}`, req.ip);
