@@ -359,16 +359,15 @@ exports.getBroadcasts = async (req, res) => {
 
 exports.getCombinedDashboardData = async (req, res) => {
     try {
-        const [stats, users, broadcasts, logs, paymentSetting, revenueData, agentSystemEnabled, commissions] = await Promise.all([
-            getDashboardStatsData(),
-            getAllUsersData(),
-            getBroadcastsData(10),
-            getActivityLogsData(50),
-            getPaymentSettingData(),
-            getRevenueAnalyticsData(),
-            getAgentSystemSettingData(),
-            getCommissionsData()
-        ]);
+        // Execute sequentially to save DB connections on limited plans
+        const stats = await getDashboardStatsData();
+        const users = await getAllUsersData();
+        const broadcasts = await getBroadcastsData(10);
+        const logs = await getActivityLogsData(50);
+        const paymentSetting = await getPaymentSettingData();
+        const revenueData = await getRevenueAnalyticsData();
+        const agentSystemEnabled = await getAgentSystemSettingData();
+        const commissions = await getCommissionsData();
 
         res.json({
             success: true,
