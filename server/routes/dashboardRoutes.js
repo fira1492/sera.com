@@ -74,7 +74,7 @@ router.get('/data', authenticate, async (req, res) => {
                 GROUP BY p.id, p.name
                 ORDER BY total_sold DESC
                 LIMIT 5
-            `, [shop Id]),
+            `, [shopId]),
             // 6: Staff (only for shop owners)
             role === 'Shop Owner'
                 ? pool.query('SELECT id, name, email, role_id, status FROM users WHERE shop_id = ? AND id != ?', [shopId, userId])
