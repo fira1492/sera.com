@@ -38,18 +38,44 @@ if (isPostgres) {
             let index = 1;
             queryText = queryText.replace(/\?/g, () => `$${index++}`);
         }
+
+        // Core transformations
         queryText = queryText.replace(/"([^"]+)"/g, "'$1'");
         queryText = queryText.replace(/CURDATE\s*\(\s*\)/gi, "CURRENT_DATE");
+        queryText = queryText.replace(/NOW\s*\(\s*\)/gi, "CURRENT_TIMESTAMP");
+
+        // DATE_FORMAT to TO_CHAR conversion
+        // DATE_FORMAT(field, '%b %Y') => TO_CHAR(field, 'Mon YYYY')
+        queryText = queryText.replace(/DATE_FORMAT\s*\(\s*([^,]+)\s*,\s*'%b\s*%Y'\s*\)/gi, "TO_CHAR($1, 'Mon YYYY')");
+        queryText = queryText.replace(/DATE_FORMAT\s*\(\s*([^,]+)\s*,\s*'%Y-%m-%d'\s*\)/gi, "TO_CHAR($1, 'YYYY-MM-DD')");
+        queryText = queryText.replace(/DATE_FORMAT\s*\(\s*([^,]+)\s*,\s*'%Y-%m'\s*\)/gi, "TO_CHAR($1, 'YYYY-MM')");
+
+        // DATE() function
         queryText = queryText.replace(/DATE\s*\(\s*([^)]+)\s*\)/gi, "($1)::date");
+
+        // INTERVAL transformations for DAY
         queryText = queryText.replace(/DATE_SUB\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+|\$\d+)\s*DAY\s*\)/gi, "($1) - (INTERVAL '1 day' * ($2))");
         queryText = queryText.replace(/DATE_ADD\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+|\$\d+)\s*DAY\s*\)/gi, "($1) + (INTERVAL '1 day' * ($2))");
+
+        // INTERVAL transformations for MONTH and YEAR
+        queryText = queryText.replace(/INTERVAL\s*(\d+|\$\d+)\s*MONTH/gi, "(INTERVAL '1 month' * ($1))");
+        queryText = queryText.replace(/INTERVAL\s*(\d+|\$\d+)\s*YEAR/gi, "(INTERVAL '1 year' * ($1))");
+
+        // MONTH() and YEAR() functions
         queryText = queryText.replace(/MONTH\s*\(\s*([^)]+)\s*\)/gi, "EXTRACT(MONTH FROM ($1))");
         queryText = queryText.replace(/YEAR\s*\(\s*([^)]+)\s*\)/gi, "EXTRACT(YEAR FROM ($1))");
-        queryText = queryText.replace(/NOW\(\)/gi, "CURRENT_TIMESTAMP");
+
+        // RETURNING clause for INSERT
         const isInsert = queryText.toUpperCase().startsWith('INSERT');
         if (isInsert && !queryText.toUpperCase().includes('RETURNING')) {
             queryText += ' RETURNING id';
         }
+
+        // Debug logging
+        if (process.env.NODE_ENV === 'development' && text !== queryText) {
+            console.log('🔄 Query transformed:', { original: text.substring(0, 100), transformed: queryText.substring(0, 100) });
+        }
+
         return queryText;
     };
 
