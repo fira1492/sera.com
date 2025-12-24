@@ -98,6 +98,16 @@ router.get('/data', authenticate, async (req, res) => {
             topProducts: topProductsResult[0] || []
         };
 
+        console.log('📊 DEBUG DASHBOARD ANALYTICS:', {
+            shopId,
+            rawTopProducts: topProductsResult[0],
+            rawDaily: dailyRevenueResult[0],
+            rawMonthly: monthlyResult[0],
+            rawTotal: totalStatsResult[0],
+            mappedAnalytics: analytics
+        });
+
+
         res.json({
             success: true,
             data: {
