@@ -123,28 +123,7 @@ export default function LoginPage() {
                             </Button>
                         </form>
 
-                        {/* Demo Accounts */}
-                        <div className={`mt-10 pt-6 border-t ${theme === 'light' ? 'border-slate-100' : 'border-white/5'}`}>
-                            <p className="text-[10px] text-indigo-500 mb-4 font-black uppercase tracking-[0.2em]">{t('quick_demo_access')}</p>
-                            <div className="grid grid-cols-1 gap-3">
-                                <div
-                                    className={`p-4 rounded-xl text-xs flex justify-between items-center group/demo transition-all cursor-pointer ${theme === 'light' ? 'bg-slate-50 border border-slate-200 hover:bg-white hover:shadow-lg' : 'bg-white/[0.02] border border-white/5 hover:bg-white/[0.04]'
-                                        }`}
-                                    onClick={() => setFormData({ email: 'admin@sera.com', password: 'admin123' })}
-                                >
-                                    <span className="font-bold">Admin: <span className={theme === 'light' ? 'text-indigo-600' : 'text-gray-300'}>admin@sera.com</span></span>
-                                    <span className="text-indigo-500 opacity-0 group-hover/demo:opacity-100 transition-opacity font-bold uppercase tracking-tighter">Click to fill</span>
-                                </div>
-                                <div
-                                    className={`p-4 rounded-xl text-xs flex justify-between items-center group/demo transition-all cursor-pointer ${theme === 'light' ? 'bg-slate-50 border border-slate-200 hover:bg-white hover:shadow-lg' : 'bg-white/[0.02] border border-white/5 hover:bg-white/[0.04]'
-                                        }`}
-                                    onClick={() => setFormData({ email: 'owner@demo.com', password: 'demo123' })}
-                                >
-                                    <span className="font-bold">Owner: <span className={theme === 'light' ? 'text-indigo-600' : 'text-gray-300'}>owner@demo.com</span></span>
-                                    <span className="text-indigo-500 opacity-0 group-hover/demo:opacity-100 transition-opacity font-bold uppercase tracking-tighter">Click to fill</span>
-                                </div>
-                            </div>
-                        </div>
+
                     </div>
                 </div>
 

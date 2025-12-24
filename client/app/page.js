@@ -166,12 +166,7 @@ export default function LandingPage() {
               Start Free Trial
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </button>
-            <button
-              onClick={() => router.push('/login')}
-              className="px-8 py-4 bg-white/5 backdrop-blur-md rounded-full font-medium border border-white/10 hover:bg-white/10 hover:scale-105 transition-all duration-300 w-full sm:w-auto text-gray-300 hover:text-white"
-            >
-              View Live Demo
-            </button>
+
           </div>
 
           {/* Stats Bar */}
