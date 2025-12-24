@@ -22,7 +22,7 @@ exports.initializePayment = async (req, res) => {
 
         const config = {
             headers: {
-                Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY}`,
+                Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY?.trim()}`,
                 'Content-Type': 'application/json',
             },
         };
