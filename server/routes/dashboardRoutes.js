@@ -110,10 +110,22 @@ router.get('/data', authenticate, async (req, res) => {
             salesMap.set(dateStr, parseFloat(r.revenue || r.REVENUE || 0));
         });
 
-        const dailyRevenue = last30Days.map(dateStr => ({
-            date: new Date(dateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-            revenue: salesMap.get(dateStr) || 0
-        }));
+        let cumulativeTotal = 0;
+        const dailyRevenue = last30Days.map(dateStr => {
+            const dayRevenue = salesMap.get(dateStr) || 0;
+            // cumulativeTotal += dayRevenue; // UNCOMMENT THIS if you want strictly cumulative from 0
+
+            // However, typically "Daily Revenue" charts show daily fluctuations. 
+            // If the user wants to see "Revenue Reached", we should strictly accumulate.
+            // Based on user request "revenue reched in 39500", they want cumulative.
+
+            cumulativeTotal += dayRevenue;
+
+            return {
+                date: new Date(dateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+                revenue: cumulativeTotal
+            };
+        });
 
         const analytics = {
             totalRevenue: parseFloat(getVal(totalStatsResult[0][0], 'totalRevenue')),
