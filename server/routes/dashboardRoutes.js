@@ -43,14 +43,14 @@ router.get('/data', authenticate, async (req, res) => {
             // 2: Total Sales (all time)
             pool.query(`
                 SELECT 
-                    COALESCE(SUM(total_amount), 0) as "totalRevenue",
-                    COUNT(*) as "totalOrders"
+                    COALESCE(SUM(total_amount), 0) as totalRevenue,
+                    COUNT(*) as totalOrders
                 FROM sales 
                 WHERE shop_id = ?
             `, [shopId]),
             // 3: Monthly Revenue (current month only)
             pool.query(`
-                SELECT COALESCE(SUM(total_amount), 0) as "monthlyRevenue"
+                SELECT COALESCE(SUM(total_amount), 0) as monthlyRevenue
                 FROM sales
                 WHERE shop_id = ? 
                 AND MONTH(created_at) = MONTH(CURDATE()) 
@@ -58,7 +58,7 @@ router.get('/data', authenticate, async (req, res) => {
             `, [shopId]),
             // 4: Daily Revenue (Last 30 Days)
             pool.query(`
-                SELECT DATE(created_at) as "date", COALESCE(SUM(total_amount), 0) as "revenue"
+                SELECT DATE(created_at) as date, COALESCE(SUM(total_amount), 0) as revenue
                 FROM sales
                 WHERE shop_id = ? AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
                 GROUP BY DATE(created_at)
@@ -87,13 +87,19 @@ router.get('/data', authenticate, async (req, res) => {
             pool.query('SELECT * FROM broadcasts ORDER BY sent_at DESC LIMIT 5')
         ]);
 
+        // Helper to safely get value regardless of case (MySQL vs Postgres)
+        const getVal = (obj, key) => {
+            if (!obj) return 0;
+            return obj[key] !== undefined ? obj[key] : (obj[key.toLowerCase()] || 0);
+        };
+
         const analytics = {
-            totalRevenue: parseFloat(totalStatsResult[0][0]?.totalRevenue || 0),
-            totalSales: totalStatsResult[0][0]?.totalOrders || 0,
-            monthlyRevenue: parseFloat(monthlyResult[0][0]?.monthlyRevenue || 0),
+            totalRevenue: parseFloat(getVal(totalStatsResult[0][0], 'totalRevenue')),
+            totalSales: getVal(totalStatsResult[0][0], 'totalOrders'),
+            monthlyRevenue: parseFloat(getVal(monthlyResult[0][0], 'monthlyRevenue')),
             dailyRevenue: dailyRevenueResult[0].map(r => ({
-                date: new Date(r.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-                revenue: parseFloat(r.revenue || 0)
+                date: new Date(r.date || r.DATE).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+                revenue: parseFloat(r.revenue || r.REVENUE || 0)
             })),
             topProducts: topProductsResult[0] || []
         };
