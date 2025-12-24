@@ -28,6 +28,8 @@ exports.initializePayment = async (req, res) => {
         };
 
         const clientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
+        const serverUrl = process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL || 'http://localhost:5000';
+
         const data = {
             amount: amount,
             currency: 'ETB',
@@ -36,13 +38,23 @@ exports.initializePayment = async (req, res) => {
             last_name: last_name,
             phone_number: phone_number,
             tx_ref: tx_ref,
-            callback_url: `${clientUrl}/api/payment/callback`,
-            return_url: `${clientUrl}/payment/verify?tx_ref=${tx_ref}`,
+            callback_url: `${serverUrl}/api/payment/callback`, // Webhook must hit Backend
+            return_url: `${clientUrl}/payment/verify?tx_ref=${tx_ref}`, // User redirect must hit Frontend
             customization: {
                 title: 'Sera Premium',
                 description: 'Monthly subscription for Sera Inventory',
             },
         };
+
+        // DEBUG: Validate Key and Payload in Logs
+        const key = process.env.CHAPA_SECRET_KEY?.trim();
+        console.log('🔍 Debug Chapa Init:', {
+            keyPrefix: key ? key.substring(0, 8) + '...' : 'MISSING',
+            keyLength: key ? key.length : 0,
+            payloadAmount: amount,
+            payloadEmail: email,
+            payloadName: `${first_name} ${last_name}`
+        });
 
         const response = await axios.post(CHAPA_URL, data, config);
 
