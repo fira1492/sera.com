@@ -93,14 +93,33 @@ router.get('/data', authenticate, async (req, res) => {
             return obj[key] !== undefined ? obj[key] : (obj[key.toLowerCase()] || 0);
         };
 
+
+        // Fill in missing days for the last 30 days
+        const last30Days = [];
+        for (let i = 29; i >= 0; i--) {
+            const date = new Date();
+            date.setDate(date.getDate() - i);
+            last30Days.push(date.toISOString().split('T')[0]);
+        }
+
+        const salesMap = new Map();
+        dailyRevenueResult[0].forEach(r => {
+            // Handle both MySQL Date object and PostgreSQL string/Date
+            const dateObj = new Date(r.date || r.DATE);
+            const dateStr = dateObj.toISOString().split('T')[0];
+            salesMap.set(dateStr, parseFloat(r.revenue || r.REVENUE || 0));
+        });
+
+        const dailyRevenue = last30Days.map(dateStr => ({
+            date: new Date(dateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+            revenue: salesMap.get(dateStr) || 0
+        }));
+
         const analytics = {
             totalRevenue: parseFloat(getVal(totalStatsResult[0][0], 'totalRevenue')),
             totalSales: getVal(totalStatsResult[0][0], 'totalOrders'),
             monthlyRevenue: parseFloat(getVal(monthlyResult[0][0], 'monthlyRevenue')),
-            dailyRevenue: dailyRevenueResult[0].map(r => ({
-                date: new Date(r.date || r.DATE).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-                revenue: parseFloat(r.revenue || r.REVENUE || 0)
-            })),
+            dailyRevenue,
             topProducts: topProductsResult[0] || []
         };
 

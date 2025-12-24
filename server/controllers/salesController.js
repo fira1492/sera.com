@@ -9,7 +9,7 @@ exports.createSale = async (req, res) => {
     try {
         await connection.beginTransaction();
 
-        const { items, payment_method } = req.body;
+        const { items, payment_method, discount } = req.body;
         const shopId = req.user.shop_id;
         const staffId = req.user.id;
 
@@ -17,7 +17,7 @@ exports.createSale = async (req, res) => {
             return res.status(400).json({ success: false, message: 'No items in sale' });
         }
 
-        let totalAmount = 0;
+        let originalTotal = 0;
 
         // Validate items and calculate total
         for (const item of items) {
@@ -36,13 +36,16 @@ exports.createSale = async (req, res) => {
                 return res.status(400).json({ success: false, message: `Insufficient stock for product ${item.product_id}` });
             }
 
-            totalAmount += products[0].price * item.quantity;
+            originalTotal += products[0].price * item.quantity;
         }
+
+        const discountAmount = parseFloat(discount || 0);
+        const finalAmount = Math.max(0, originalTotal - discountAmount);
 
         // Create sale record
         const [saleResult] = await connection.query(
-            'INSERT INTO sales (shop_id, staff_id, total_amount, payment_method) VALUES (?, ?, ?, ?)',
-            [shopId, staffId, totalAmount, payment_method || 'cash']
+            'INSERT INTO sales (shop_id, staff_id, total_amount, original_total, discount_amount, payment_method) VALUES (?, ?, ?, ?, ?, ?)',
+            [shopId, staffId, finalAmount, originalTotal, discountAmount, payment_method || 'cash']
         );
 
         const saleId = saleResult.insertId;
@@ -84,7 +87,7 @@ exports.createSale = async (req, res) => {
 
         await connection.commit();
 
-        await logActivity(req.user.id, 'CREATE_SALE', `Sale #${saleId} created - Total: $${totalAmount.toFixed(2)}`, req.ip);
+        await logActivity(req.user.id, 'CREATE_SALE', `Sale #${saleId} created - Total: $${finalAmount.toFixed(2)}`, req.ip);
 
         // Send Telegram Notifications (Fire and Forget)
         // 1. Get Shop Owner's Chat ID
@@ -98,7 +101,7 @@ exports.createSale = async (req, res) => {
                 const chatId = owners[0].telegram_chat_id;
 
                 // New Order Notification
-                sendNewOrderNotification(chatId, saleId, totalAmount, items.length);
+                sendNewOrderNotification(chatId, saleId, finalAmount, items.length);
 
                 // Low Stock Alerts
                 for (const item of lowStockItems) {
@@ -113,7 +116,7 @@ exports.createSale = async (req, res) => {
             success: true,
             message: 'Sale created successfully',
             saleId,
-            totalAmount: totalAmount.toFixed(2)
+            totalAmount: finalAmount.toFixed(2)
         });
     } catch (error) {
         await connection.rollback();
