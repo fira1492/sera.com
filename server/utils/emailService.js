@@ -21,12 +21,44 @@ const generateOTPTemplate = (otp) => `
     </div>
 `;
 
+const axios = require('axios');
+
 const sendOTP = async (email, otp) => {
     try {
         const html = generateOTPTemplate(otp);
         const subject = 'Your Verification Code - Sera Inventory';
 
-        // 1. Try Resend if API Key exists
+        // 1. Try Brevo (Sendinblue) API
+        if (process.env.BREVO_API_KEY) {
+            try {
+                const response = await axios.post(
+                    'https://api.brevo.com/v3/smtp/email',
+                    {
+                        sender: {
+                            name: "Sera Inventory",
+                            email: process.env.EMAIL_FROM || "no-reply@sera-inventory.com"
+                        },
+                        to: [{ email: email }],
+                        subject: subject,
+                        htmlContent: html
+                    },
+                    {
+                        headers: {
+                            'accept': 'application/json',
+                            'api-key': process.env.BREVO_API_KEY,
+                            'content-type': 'application/json'
+                        }
+                    }
+                );
+                console.log('Brevo: Email sent successfully', response.data.messageId);
+                return true;
+            } catch (brevoError) {
+                console.error('Brevo API Error:', brevoError.response?.data || brevoError.message);
+                // Fallback to next method
+            }
+        }
+
+        // 2. Try Resend if API Key exists
         if (process.env.RESEND_API_KEY) {
             const resend = new Resend(process.env.RESEND_API_KEY);
             const { data, error } = await resend.emails.send({
@@ -46,7 +78,7 @@ const sendOTP = async (email, otp) => {
             }
         }
 
-        // 2. Fallback to Nodemailer SMTP
+        // 3. Fallback to Nodemailer SMTP
         const smtpPort = parseInt(process.env.SMTP_PORT) || 587;
         const transporter = nodemailer.createTransport({
             host: process.env.SMTP_HOST || 'sandbox.smtp.mailtrap.io',
