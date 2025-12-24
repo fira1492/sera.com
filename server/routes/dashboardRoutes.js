@@ -12,16 +12,17 @@ router.get('/data', authenticate, async (req, res) => {
 
         // Parallel queries for better performance
         const [
-            productsResult,
-            lowStockResult,
-            statsResult,
-            dailyRevenueResult,
-            topProductsResult,
-            staffResult,
-            shopResult,
-            broadcastsResult
+            productsResult,         // 0
+            lowStockResult,         // 1
+            totalStatsResult,       // 2
+            monthlyResult,          // 3
+            dailyRevenueResult,     // 4
+            topProductsResult,      // 5
+            staffResult,            // 6
+            shopResult,             // 7
+            broadcastsResult        // 8
         ] = await Promise.all([
-            // Products (limit to 50 for performance)
+            // 0: Products (limit to 50 for performance)
             pool.query(
                 `SELECT p.*, i.quantity, i.low_stock_threshold 
                  FROM products p 
@@ -30,7 +31,7 @@ router.get('/data', authenticate, async (req, res) => {
                  ORDER BY p.created_at DESC LIMIT 50`,
                 [shopId]
             ),
-            // Low stock products
+            // 1: Low stock products
             pool.query(
                 `SELECT p.*, i.quantity, i.low_stock_threshold 
                  FROM products p 
@@ -39,16 +40,23 @@ router.get('/data', authenticate, async (req, res) => {
                  LIMIT 20`,
                 [shopId]
             ),
-            // Sales analytics
+            // 2: Total Sales (all time)
             pool.query(`
                 SELECT 
-                    COALESCE(SUM(total_amount), 0) as totalSales,
-                    COALESCE(SUM(total_amount), 0) as monthlyRevenue,
+                    COALESCE(SUM(total_amount), 0) as totalRevenue,
                     COUNT(*) as totalOrders
                 FROM sales 
-                WHERE shop_id = ? AND DATE(created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+                WHERE shop_id = ?
             `, [shopId]),
-            // Daily Revenue (Last 30 Days)
+            // 3: Monthly Revenue (current month only)
+            pool.query(`
+                SELECT COALESCE(SUM(total_amount), 0) as monthlyRevenue
+                FROM sales
+                WHERE shop_id = ? 
+                AND MONTH(created_at) = MONTH(CURDATE()) 
+                AND YEAR(created_at) = YEAR(CURDATE())
+            `, [shopId]),
+            // 4: Daily Revenue (Last 30 Days)
             pool.query(`
                 SELECT DATE(created_at) as date, COALESCE(SUM(total_amount), 0) as revenue
                 FROM sales
@@ -56,7 +64,7 @@ router.get('/data', authenticate, async (req, res) => {
                 GROUP BY DATE(created_at)
                 ORDER BY date ASC
             `, [shopId]),
-            // Top Products
+            // 5: Top Products
             pool.query(`
                 SELECT p.name, SUM(si.quantity) as total_sold
                 FROM sale_items si
@@ -66,26 +74,28 @@ router.get('/data', authenticate, async (req, res) => {
                 GROUP BY p.id, p.name
                 ORDER BY total_sold DESC
                 LIMIT 5
-            `, [shopId]),
-            // Staff (only for shop owners)
+            `, [shop Id]),
+            // 6: Staff (only for shop owners)
             role === 'Shop Owner'
                 ? pool.query('SELECT id, name, email, role_id, status FROM users WHERE shop_id = ? AND id != ?', [shopId, userId])
                 : Promise.resolve([[]]),
-            // Shop details (only for shop owners)
+            // 7: Shop details (only for shop owners)
             role === 'Shop Owner'
                 ? pool.query('SELECT * FROM shops WHERE id = ?', [shopId])
                 : Promise.resolve([[]]),
-            // Latest broadcasts
+            // 8: Latest broadcasts
             pool.query('SELECT * FROM broadcasts ORDER BY sent_at DESC LIMIT 5')
         ]);
 
         const analytics = {
-            ...statsResult[0][0],
+            totalRevenue: parseFloat(totalStatsResult[0][0]?.totalRevenue || 0),
+            totalOrders: totalStatsResult[0][0]?.totalOrders || 0,
+            monthlyRevenue: parseFloat(monthlyResult[0][0]?.monthlyRevenue || 0),
             dailyRevenue: dailyRevenueResult[0].map(r => ({
                 date: new Date(r.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-                revenue: parseFloat(r.revenue)
+                revenue: parseFloat(r.revenue || 0)
             })),
-            topProducts: topProductsResult[0]
+            topProducts: topProductsResult[0] || []
         };
 
         res.json({
@@ -96,7 +106,7 @@ router.get('/data', authenticate, async (req, res) => {
                 analytics,
                 staff: staffResult[0],
                 shop: shopResult[0][0] || null,
-                broadcasts: broadcastsResult ? broadcastsResult[0] : []
+                broadcasts: broadcastsResult[0] || []
             }
         });
     } catch (error) {
