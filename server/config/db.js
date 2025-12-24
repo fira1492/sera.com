@@ -57,8 +57,17 @@ if (isPostgres) {
         queryText = queryText.replace(/DATE_SUB\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+|\$\d+)\s*DAY\s*\)/gi, "($1) - (INTERVAL '1 day' * ($2))");
         queryText = queryText.replace(/DATE_ADD\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+|\$\d+)\s*DAY\s*\)/gi, "($1) + (INTERVAL '1 day' * ($2))");
 
-        // INTERVAL transformations for MONTH and YEAR
+        // INTERVAL transformations for MONTH
+        queryText = queryText.replace(/DATE_SUB\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+|\$\d+)\s*MONTH\s*\)/gi, "($1) - (INTERVAL '1 month' * ($2))");
+        queryText = queryText.replace(/DATE_ADD\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+|\$\d+)\s*MONTH\s*\)/gi, "($1) + (INTERVAL '1 month' * ($2))");
+
+        // INTERVAL transformations for YEAR
+        queryText = queryText.replace(/DATE_SUB\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+|\$\d+)\s*YEAR\s*\)/gi, "($1) - (INTERVAL '1 year' * ($2))");
+        queryText = queryText.replace(/DATE_ADD\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+|\$\d+)\s*YEAR\s*\)/gi, "($1) + (INTERVAL '1 year' * ($2))");
+
+        // Plain INTERVAL transformations (if standalone)
         queryText = queryText.replace(/INTERVAL\s*(\d+|\$\d+)\s*MONTH/gi, "(INTERVAL '1 month' * ($1))");
+
         queryText = queryText.replace(/INTERVAL\s*(\d+|\$\d+)\s*YEAR/gi, "(INTERVAL '1 year' * ($1))");
 
         // MONTH() and YEAR() functions

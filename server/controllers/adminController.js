@@ -81,55 +81,67 @@ exports.sendAgentReport = async (req, res) => {
 
 // Helper methods for internal data fetching
 async function getDashboardStatsData() {
-    const [
-        [shopCount],
-        [userCount],
-        [mauResult],
-        [subscriptionStats],
-        [revenueResult],
-        [churnResult]
-    ] = await Promise.all([
-        pool.query('SELECT COUNT(*) as total FROM shops'),
-        pool.query('SELECT COUNT(*) as total FROM users WHERE role_id != 1'),
-        pool.query(
-            `SELECT COUNT(DISTINCT user_id) as mau 
-             FROM activity_logs 
-             WHERE action = 'LOGIN' AND created_at >= NOW() - INTERVAL '30 days'`
-        ),
-        pool.query(
-            `SELECT 
-                subscription_status,
-                COUNT(*) as count
-             FROM shops
-             GROUP BY subscription_status`
-        ),
-        pool.query(
-            `SELECT COUNT(*) * 29.99 as revenue FROM shops WHERE subscription_status = 'paid'`
-        ),
-        pool.query(
-            `SELECT COUNT(*) as churned 
-             FROM shops 
-             WHERE subscription_status = 'expired' 
-             AND subscription_expiry >= DATE_SUB(NOW(), INTERVAL 30 DAY)`
-        )
-    ]);
+    try {
+        const [
+            [shopCount],
+            [userCount],
+            [mauResult],
+            [subscriptionStats],
+            [revenueResult],
+            [churnResult]
+        ] = await Promise.all([
+            pool.query('SELECT COUNT(*) as total FROM shops'),
+            pool.query('SELECT COUNT(*) as total FROM users WHERE role_id != 1'),
+            pool.query(
+                `SELECT COUNT(DISTINCT user_id) as mau 
+                FROM activity_logs 
+                WHERE action = 'LOGIN' AND created_at >= NOW() - INTERVAL '30 days'`
+            ),
+            pool.query(
+                `SELECT 
+                    subscription_status,
+                    COUNT(*) as count
+                FROM shops
+                GROUP BY subscription_status`
+            ),
+            pool.query(
+                `SELECT COUNT(*) * 29.99 as revenue FROM shops WHERE subscription_status = 'paid'`
+            ),
+            pool.query(
+                `SELECT COUNT(*) as churned 
+                FROM shops 
+                WHERE subscription_status = 'expired' 
+                AND subscription_expiry >= DATE_SUB(NOW(), INTERVAL 30 DAY)`
+            )
+        ]);
 
-    const totalPaidShops = subscriptionStats.find(s => s.subscription_status === 'paid')?.count || 0;
-    const churnedShops = churnResult[0].churned;
-    const totalBase = totalPaidShops + churnedShops;
+        const totalPaidShops = subscriptionStats.find(s => s.subscription_status === 'paid')?.count || 0;
+        const churnedShops = churnResult[0].churned;
+        const totalBase = totalPaidShops + churnedShops;
 
-    // Churn Rate = (Lost Customers / Total Customers at Start of Period) * 100
-    // We approximate Start Count as (Current Paid + Lost recently)
-    const churnRate = totalBase > 0 ? ((churnedShops / totalBase) * 100).toFixed(2) : 0;
+        // Churn Rate = (Lost Customers / Total Customers at Start of Period) * 100
+        // We approximate Start Count as (Current Paid + Lost recently)
+        const churnRate = totalBase > 0 ? ((churnedShops / totalBase) * 100).toFixed(2) : 0;
 
-    return {
-        totalShops: shopCount[0].total,
-        totalUsers: userCount[0].total,
-        monthlyActiveUsers: mauResult[0].mau,
-        revenue: parseFloat(revenueResult[0].revenue || 0).toFixed(2),
-        subscriptionBreakdown: subscriptionStats.filter(s => s.subscription_status !== 'free'),
-        churnRate: `${churnRate}%`
-    };
+        return {
+            totalShops: shopCount[0].total,
+            totalUsers: userCount[0].total,
+            monthlyActiveUsers: mauResult[0].mau,
+            revenue: parseFloat(revenueResult[0].revenue || 0).toFixed(2),
+            subscriptionBreakdown: subscriptionStats.filter(s => s.subscription_status !== 'free'),
+            churnRate: `${churnRate}%`
+        };
+    } catch (error) {
+        console.warn('Failed to fetch dashboard stats:', error.message);
+        return {
+            totalShops: 0,
+            totalUsers: 0,
+            monthlyActiveUsers: 0,
+            revenue: 0,
+            subscriptionBreakdown: [],
+            churnRate: '0%'
+        };
+    }
 }
 
 async function getAllUsersData() {
@@ -174,71 +186,88 @@ async function getPaymentSettingData() {
 }
 
 async function getRevenueAnalyticsData() {
-    const [
-        [totalRevenue],
-        [activeSubscriptions],
-        [actualRevenue],
-        [currentMonth],
-        [lastMonth],
-        [paymentStats],
-        [planData],
-        [topCustomers]
-    ] = await Promise.all([
-        pool.query(`SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE status = 'success'`),
-        pool.query(`SELECT COUNT(DISTINCT id) as count FROM shops WHERE subscription_status = 'paid' AND subscription_expiry >= CURDATE()`),
-        pool.query(`SELECT DATE_FORMAT(created_at, '%b %Y') as month, COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND created_at >= DATE_SUB(NOW(), INTERVAL 12 MONTH) GROUP BY month`),
-        pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE())`),
-        pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND MONTH(created_at) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND YEAR(created_at) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH))`),
-        pool.query(`SELECT COUNT(*) as total, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) as successful, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed FROM transactions`),
-        pool.query(`SELECT CASE WHEN amount >= 5000 THEN 'Yearly' ELSE 'Monthly' END as plan_type, COALESCE(SUM(amount), 0) as total_revenue FROM transactions WHERE status = 'success' GROUP BY plan_type`),
-        pool.query(`SELECT s.name as shop_name, u.name as owner_name, COALESCE(SUM(t.amount), 0) as total_paid, COUNT(t.id) as payment_count FROM transactions t LEFT JOIN shops s ON t.shop_id = s.id LEFT JOIN users u ON s.owner_id = u.id WHERE t.status = 'success' GROUP BY t.shop_id, s.name, u.name ORDER BY total_paid DESC LIMIT 5`)
-    ]);
+    try {
+        const [
+            [totalRevenue],
+            [activeSubscriptions],
+            [actualRevenue],
+            [currentMonth],
+            [lastMonth],
+            [paymentStats],
+            [planData],
+            [topCustomers]
+        ] = await Promise.all([
+            pool.query(`SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE status = 'success'`),
+            pool.query(`SELECT COUNT(DISTINCT id) as count FROM shops WHERE subscription_status = 'paid' AND subscription_expiry >= CURDATE()`),
+            pool.query(`SELECT DATE_FORMAT(created_at, '%b %Y') as month, COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND created_at >= DATE_SUB(NOW(), INTERVAL 12 MONTH) GROUP BY month`),
+            pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE())`),
+            pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND MONTH(created_at) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND YEAR(created_at) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH))`),
+            pool.query(`SELECT COUNT(*) as total, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) as successful, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed FROM transactions`),
+            pool.query(`SELECT CASE WHEN amount >= 5000 THEN 'Yearly' ELSE 'Monthly' END as plan_type, COALESCE(SUM(amount), 0) as total_revenue FROM transactions WHERE status = 'success' GROUP BY plan_type`),
+            pool.query(`SELECT s.name as shop_name, u.name as owner_name, COALESCE(SUM(t.amount), 0) as total_paid, COUNT(t.id) as payment_count FROM transactions t LEFT JOIN shops s ON t.shop_id = s.id LEFT JOIN users u ON s.owner_id = u.id WHERE t.status = 'success' GROUP BY t.shop_id, s.name, u.name ORDER BY total_paid DESC LIMIT 5`)
+        ]);
 
-    const mrr = (activeSubscriptions[0]?.count || 0) * 500;
-    const arr = mrr * 12;
+        const mrr = (activeSubscriptions[0]?.count || 0) * 500;
+        const arr = mrr * 12;
 
-    const months = [];
-    for (let i = 11; i >= 0; i--) {
-        const d = new Date();
-        d.setMonth(d.getMonth() - i);
-        months.push(d.toLocaleString('default', { month: 'short', year: 'numeric' }));
-    }
+        const months = [];
+        for (let i = 11; i >= 0; i--) {
+            const d = new Date();
+            d.setMonth(d.getMonth() - i);
+            months.push(d.toLocaleString('default', { month: 'short', year: 'numeric' }));
+        }
 
-    const revenueByMonth = months.map(m => {
-        const found = actualRevenue.find(r => r.month === m);
+        const revenueByMonth = months.map(m => {
+            const found = actualRevenue.find(r => r.month === m);
+            return {
+                month: m,
+                revenue: found ? parseFloat(found.revenue) : 0
+            };
+        });
+
+        const currentRev = parseFloat(currentMonth[0]?.revenue || 0);
+        const lastRev = parseFloat(lastMonth[0]?.revenue || 0);
+        const growthRate = lastRev > 0 ? ((currentRev - lastRev) / lastRev * 100).toFixed(2) : 0;
+        const totalPayments = paymentStats[0]?.total || 0;
+        const successfulPayments = paymentStats[0]?.successful || 0;
+        const successRate = totalPayments > 0 ? ((successfulPayments / totalPayments) * 100).toFixed(2) : 100;
+
         return {
-            month: m,
-            revenue: found ? parseFloat(found.revenue) : 0
+            totalRevenue: parseFloat(totalRevenue[0]?.total || 0),
+            mrr: parseFloat(mrr),
+            arr: parseFloat(arr),
+            currentMonthRevenue: currentRev,
+            lastMonthRevenue: lastRev,
+            growthRate: parseFloat(growthRate),
+            revenueByMonth,
+            paymentStats: {
+                total: totalPayments,
+                successful: successfulPayments,
+                failed: paymentStats[0]?.failed || 0
+            },
+            successRate: parseFloat(successRate),
+            revenueByPlan: planData.map(p => ({
+                plan_type: p.plan_type,
+                total_revenue: parseFloat(p.total_revenue)
+            })),
+            topCustomers: topCustomers || []
         };
-    });
-
-    const currentRev = parseFloat(currentMonth[0]?.revenue || 0);
-    const lastRev = parseFloat(lastMonth[0]?.revenue || 0);
-    const growthRate = lastRev > 0 ? ((currentRev - lastRev) / lastRev * 100).toFixed(2) : 0;
-    const totalPayments = paymentStats[0]?.total || 0;
-    const successfulPayments = paymentStats[0]?.successful || 0;
-    const successRate = totalPayments > 0 ? ((successfulPayments / totalPayments) * 100).toFixed(2) : 100;
-
-    return {
-        totalRevenue: parseFloat(totalRevenue[0]?.total || 0),
-        mrr: parseFloat(mrr),
-        arr: parseFloat(arr),
-        currentMonthRevenue: currentRev,
-        lastMonthRevenue: lastRev,
-        growthRate: parseFloat(growthRate),
-        revenueByMonth,
-        paymentStats: {
-            total: totalPayments,
-            successful: successfulPayments,
-            failed: paymentStats[0]?.failed || 0
-        },
-        successRate: parseFloat(successRate),
-        revenueByPlan: planData.map(p => ({
-            plan_type: p.plan_type,
-            total_revenue: parseFloat(p.total_revenue)
-        })),
-        topCustomers: topCustomers || []
-    };
+    } catch (error) {
+        console.warn('Failed to fetch revenue stats (likely missing transactions table):', error.message);
+        return {
+            totalRevenue: 0,
+            mrr: 0,
+            arr: 0,
+            currentMonthRevenue: 0,
+            lastMonthRevenue: 0,
+            growthRate: 0,
+            revenueByMonth: [],
+            paymentStats: { total: 0, successful: 0, failed: 0 },
+            successRate: 0,
+            revenueByPlan: [],
+            topCustomers: []
+        };
+    }
 }
 
 async function getAgentSystemSettingData() {
@@ -250,14 +279,19 @@ async function getAgentSystemSettingData() {
 }
 
 async function getCommissionsData() {
-    const [commissions] = await pool.query(
-        `SELECT c.*, u.name as agent_name, u.email as agent_email, s.name as shop_name
-         FROM commissions c
-         JOIN users u ON c.agent_id = u.id
-         JOIN shops s ON c.referred_shop_id = s.id
-         ORDER BY c.created_at DESC`
-    );
-    return commissions;
+    try {
+        const [commissions] = await pool.query(
+            `SELECT c.*, u.name as agent_name, u.email as agent_email, s.name as shop_name
+            FROM commissions c
+            JOIN users u ON c.agent_id = u.id
+            JOIN shops s ON c.referred_shop_id = s.id
+            ORDER BY c.created_at DESC`
+        );
+        return commissions;
+    } catch (error) {
+        console.warn('Failed to fetch commissions (likely missing commissions table):', error.message);
+        return [];
+    }
 }
 
 // Public API methods
