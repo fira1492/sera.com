@@ -89,7 +89,7 @@ router.get('/data', authenticate, async (req, res) => {
 
         const analytics = {
             totalRevenue: parseFloat(totalStatsResult[0][0]?.totalRevenue || 0),
-            totalOrders: totalStatsResult[0][0]?.totalOrders || 0,
+            totalSales: totalStatsResult[0][0]?.totalOrders || 0,
             monthlyRevenue: parseFloat(monthlyResult[0][0]?.monthlyRevenue || 0),
             dailyRevenue: dailyRevenueResult[0].map(r => ({
                 date: new Date(r.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
