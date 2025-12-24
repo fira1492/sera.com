@@ -52,7 +52,13 @@ exports.initializePayment = async (req, res) => {
         });
 
     } catch (error) {
+        const errorMsg = error.response?.data?.message || error.message;
         console.error('Chapa init error:', error.response?.data || error.message);
+
+        // Return 400 for bad requests (invalid key, etc)
+        if (error.response?.status === 400 || error.response?.status === 401 || error.response?.status === 404) {
+            return res.status(400).json({ success: false, message: `Payment Provider Error: ${errorMsg}` });
+        }
         res.status(500).json({ success: false, message: 'Payment initialization failed' });
     }
 };
