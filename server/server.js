@@ -30,6 +30,12 @@ app.use(cors({
     credentials: true
 }));
 
+// Simple Request Logger for Debugging
+app.use((req, res, next) => {
+    console.log(`[REQ] ${req.method} ${req.url}`);
+    next();
+});
+
 // Body parser
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
