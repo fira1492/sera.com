@@ -89,7 +89,7 @@ const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
 
-// Triggering deployment for offline sync and user schema updates v10 (Beast Offline Sync)
+// Triggering deployment for offline sync and user schema updates v11 (Sync Recovery Update)
 const startServer = async () => {
     try {
         console.log('⏳ Initializing server...');

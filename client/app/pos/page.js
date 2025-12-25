@@ -355,7 +355,9 @@ export default function POSPage() {
                                 <ShoppingCart className="w-6 h-6 text-white" />
                             </div>
                             <div>
-                                <h1 className={`text-2xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{t('pos')}</h1>
+                                <h1 className={`text-2xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                                    {t('pos')} <span className="text-[10px] opacity-20 font-mono">v11</span>
+                                </h1>
                                 <div className="flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                                     <p className={`text-xs font-bold ${theme === 'light' ? 'text-slate-500' : 'text-indigo-200/60'}`}>
