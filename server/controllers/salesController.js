@@ -69,7 +69,13 @@ exports.createSale = async (req, res) => {
             [shopId, staffId, finalAmount, originalTotal, discountAmount, payment_method || 'cash', offline_id || null]
         );
 
-        const saleId = saleResult.insertId;
+        // Handle both MySQL (insertId on object/array) and Postgres (result[0].id via wrapper)
+        const saleId = saleResult.insertId || saleResult[0]?.id;
+
+        if (!saleId) {
+            console.error('Sale ID missing. Result:', saleResult);
+            throw new Error('Failed to retrieve Sale ID from database');
+        }
 
         // Insert sale items and update inventory
         const lowStockItems = [];

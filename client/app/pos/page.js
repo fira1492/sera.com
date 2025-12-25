@@ -356,7 +356,7 @@ export default function POSPage() {
                             </div>
                             <div>
                                 <h1 className={`text-2xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                                    {t('pos')} <span className="text-[10px] opacity-20 font-mono">v11</span>
+                                    {t('pos')} <span className="text-[10px] opacity-20 font-mono">v12</span>
                                 </h1>
                                 <div className="flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
