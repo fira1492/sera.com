@@ -26,7 +26,6 @@ exports.createSale = async (req, res) => {
 
             if (existingSales.length > 0) {
                 await connection.rollback();
-                connection.release();
                 // Return 200/201 to tell the client it was successful (already synced)
                 return res.status(200).json({
                     success: true,
@@ -47,13 +46,11 @@ exports.createSale = async (req, res) => {
 
             if (products.length === 0) {
                 await connection.rollback();
-                connection.release();
                 return res.status(404).json({ success: false, message: `Product ${item.product_id} not found` });
             }
 
             if (products[0].quantity < item.quantity) {
                 await connection.rollback();
-                connection.release();
                 return res.status(400).json({ success: false, message: `Insufficient stock for product ${item.product_id}` });
             }
 

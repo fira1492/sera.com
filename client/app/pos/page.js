@@ -167,7 +167,9 @@ export default function POSPage() {
         // "Claim" the queue by clearing it in localStorage immediately
         // This prevents double-syncing if the button is clicked again or if re-renders occur
         localStorage.setItem('pending_sales', '[]');
+        setPendingCount(0); // Update UI count immediately
         setProcessing(true);
+        const syncToast = toast.loading(`Syncing ${queue.length} sales...`);
 
         let successCount = 0;
         const failedQueue = [];
@@ -177,7 +179,7 @@ export default function POSPage() {
                 await api.post('/sales', sale);
                 successCount++;
             } catch (error) {
-                console.error('Offline sync failed for sale:', error);
+                console.error('Offline sync failed for sale:', error.response?.data?.message || error.message);
                 failedQueue.push(sale);
             }
         }
@@ -193,6 +195,7 @@ export default function POSPage() {
         }
 
         setProcessing(false);
+        toast.dismiss(syncToast);
 
         if (successCount > 0) {
             toast.success(`Synced ${successCount} offline sales!`);

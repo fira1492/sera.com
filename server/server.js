@@ -97,6 +97,7 @@ const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
 
+// Triggering deployment for offline sync updates
 const startServer = async () => {
     try {
         await testConnection();
