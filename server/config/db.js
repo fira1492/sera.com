@@ -90,47 +90,67 @@ if (isPostgres) {
 
     const wrapResult = (result, isInsert) => {
         const rows = result.rows;
-        if (isInsert && rows.length > 0) {
+        if (isInsert && rows && rows.length > 0) {
             const id = rows[0].id || rows[0].insertId;
             rows.insertId = id;
-            rows[0].insertId = id;
+            if (rows[0]) rows[0].insertId = id;
         }
-        return [rows, result.fields];
+        return [rows || [], result.fields];
     };
 
-    const originalPoolQuery = pool.query.bind(pool);
-    pool.query = async (text, params) => {
-        const queryText = transformQuery(text, params);
-        const isInsert = queryText.toUpperCase().startsWith('INSERT');
-        try {
-            const result = await originalPoolQuery(queryText, params);
-            return wrapResult(result, isInsert);
-        } catch (error) {
-            console.error('Postgres Query Error:', error.message);
-            throw error;
-        }
-    };
-
-    pool.getConnection = async () => {
-        const client = await pool.connect();
-        const originalClientQuery = client.query.bind(client);
-        client.query = async (text, params) => {
+    // Only patch pool.query once
+    if (!pool._isPatched) {
+        const originalPoolQuery = pool.query.bind(pool);
+        pool.query = async (text, params) => {
             const queryText = transformQuery(text, params);
             const isInsert = queryText.toUpperCase().startsWith('INSERT');
             try {
-                const result = await originalClientQuery(queryText, params);
+                const result = await originalPoolQuery(queryText, params);
                 return wrapResult(result, isInsert);
             } catch (error) {
-                console.error('Postgres Transaction Error:', error.message);
+                console.error('Postgres Query Error:', error.message);
                 throw error;
             }
         };
-        client.beginTransaction = () => client.query('BEGIN');
-        client.commit = () => client.query('COMMIT');
-        client.rollback = () => client.query('ROLLBACK');
-        client.release = client.release.bind(client);
-        return client;
-    };
+        pool._isPatched = true;
+    }
+
+    // Only patch pool.connect/getConnection once to provide a patched client
+    if (!pool._isConnectorPatched) {
+        const originalConnect = pool.connect.bind(pool);
+
+        pool.connect = async () => {
+            const client = await originalConnect();
+
+            // Only patch this specific client if not already patched
+            if (!client._isPatched) {
+                const originalClientQuery = client.query.bind(client);
+                client.query = async (text, params) => {
+                    const queryText = transformQuery(text, params);
+                    const isInsert = queryText.toUpperCase().startsWith('INSERT');
+                    try {
+                        const result = await originalClientQuery(queryText, params);
+                        return wrapResult(result, isInsert);
+                    } catch (error) {
+                        console.error('Postgres Transaction Error:', error.message);
+                        throw error;
+                    }
+                };
+                client.beginTransaction = () => client.query('BEGIN');
+                client.commit = () => client.query('COMMIT');
+                client.rollback = () => client.query('ROLLBACK');
+                client._isPatched = true;
+            }
+
+            return client;
+        };
+
+        pool.getConnection = async () => {
+            return await pool.connect();
+        };
+
+        pool._isConnectorPatched = true;
+    }
 }
 
 // Test connection

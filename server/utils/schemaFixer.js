@@ -42,6 +42,7 @@ const fixSchema = async () => {
                 await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_account VARCHAR(100)`);
                 await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code VARCHAR(20)`);
                 await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by INT`);
+                await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active'`);
             } catch (e) { console.log('Users column checks: ' + e.message); }
 
             // Ensure essential roles exist
@@ -98,7 +99,8 @@ const fixSchema = async () => {
                 'ALTER TABLE users ADD COLUMN phone VARCHAR(20) NULL',
                 'ALTER TABLE users ADD COLUMN bank_account VARCHAR(100) NULL',
                 'ALTER TABLE users ADD COLUMN referral_code VARCHAR(20) NULL',
-                'ALTER TABLE users ADD COLUMN referred_by INT NULL'
+                'ALTER TABLE users ADD COLUMN referred_by INT NULL',
+                'ALTER TABLE users ADD COLUMN status VARCHAR(20) DEFAULT "active"'
             ];
             for (const colQuery of mysqlUserCols) {
                 try { await pool.query(colQuery); } catch (e) { /* ignore duplicate */ }
