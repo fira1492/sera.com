@@ -56,6 +56,7 @@ export function AuthProvider({ children }) {
                 return true;
             }
         } catch (error) {
+            console.error('Login error detail:', error.response?.data || error.message);
             toast.error(error.response?.data?.message || 'Login failed');
             return false;
         }

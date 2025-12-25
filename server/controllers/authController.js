@@ -97,69 +97,95 @@ exports.register = async (req, res) => {
 
 // Login user
 exports.login = async (req, res) => {
+    const { email, password } = req.body;
+    console.log(`🔑 Login attempt for: ${email}`);
+
     try {
-        const { email, password } = req.body;
+        // Step 1: Fetch User
+        console.log('Step 1: Fetching user from DB...');
+        let users;
+        try {
+            [users] = await pool.query(
+                `SELECT u.*, r.name as role_name, s.subscription_status, s.subscription_expiry 
+                 FROM users u 
+                 JOIN roles r ON u.role_id = r.id 
+                 LEFT JOIN shops s ON u.shop_id = s.id
+                 WHERE u.email = ?`,
+                [email]
+            );
+        } catch (dbErr) {
+            console.error('❌ DB Query Error during login:', dbErr.message);
+            return res.status(500).json({ success: false, message: 'Database query failed', error: dbErr.message });
+        }
 
-        // Get user and shop details
-        const [users] = await pool.query(
-            `SELECT u.*, r.name as role_name, s.subscription_status, s.subscription_expiry 
-             FROM users u 
-             JOIN roles r ON u.role_id = r.id 
-             LEFT JOIN shops s ON u.shop_id = s.id
-             WHERE u.email = ?`,
-            [email]
-        );
-
-        if (users.length === 0) {
+        if (!users || users.length === 0) {
+            console.log(`❌ Login failed: User ${email} not found`);
             return res.status(401).json({ success: false, message: 'Invalid credentials' });
         }
 
         const user = users[0];
+        console.log(`✅ User found (ID: ${user.id}, Role: ${user.role_name})`);
 
-        // Check if user is active (allow 'pending' to login so they can verify OTP)
+        // Step 2: Check Status
         if (user.status !== 'active' && user.status !== 'pending') {
-            return res.status(403).json({ success: false, message: 'Account is inactive or banned' });
+            console.log(`❌ Login failed: Account status is ${user.status}`);
+            return res.status(403).json({ success: false, message: `Account is ${user.status}` });
         }
 
-        // Verify password
+        // Step 3: Verify password
+        console.log('Step 3: Verifying password...');
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
+            console.log('❌ Login failed: Incorrect password');
             return res.status(401).json({ success: false, message: 'Invalid credentials' });
         }
+        console.log('✅ Password verified');
 
-        // Check Subscription Expiry
+        // Step 4: Handle Subscription (for Shop Owners)
         if (user.role_name === 'Shop Owner' && user.subscription_expiry) {
-            if (new Date(user.subscription_expiry) < new Date() && user.subscription_status !== 'expired') {
-                // Mark as expired if not already
+            const expiry = new Date(user.subscription_expiry);
+            if (expiry < new Date() && user.subscription_status !== 'expired') {
+                console.log('⚠️ Subscription expired - updating DB...');
                 await pool.query("UPDATE shops SET subscription_status = 'expired' WHERE id = ?", [user.shop_id]);
-                user.subscription_status = 'expired'; // Update local object
+                user.subscription_status = 'expired';
             }
         }
 
-        // Generate OTP
+        // Step 5: OTP Generation
+        console.log('Step 5: Generating OTP...');
         const otp = generateOTP();
-        const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
+        const otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
 
-        // Save OTP
-        await pool.query('UPDATE users SET otp_code = ?, otp_expiry = ? WHERE id = ?', [otp, otpExpiry, user.id]);
+        try {
+            await pool.query('UPDATE users SET otp_code = ?, otp_expiry = ? WHERE id = ?', [otp, otpExpiry, user.id]);
+        } catch (otpDbErr) {
+            console.error('❌ Failed to save OTP to DB:', otpDbErr.message);
+            return res.status(500).json({ success: false, message: 'Failed to generate verification code' });
+        }
 
-        // Send OTP in Background (Don't wait for it to finish to respond to user)
-        // This makes login much faster.
+        // Step 6: Trigger background email
+        console.log('Step 6: Triggering background OTP email...');
         sendOTP(email, otp).then(sent => {
-            if (!sent) console.error(`Failed to send background OTP email to ${email}`);
+            if (sent) console.log(`📧 OTP email sent to ${email}`);
+            else console.error(`📧 Failed to send background OTP to ${email}`);
         }).catch(err => {
-            console.error(`Background OTP sending error for ${email}:`, err.message);
+            console.error(`📧 Background Mailer Error:`, err.message);
         });
 
+        console.log('🏁 Login request successful, returning response to client.');
         res.json({
             success: true,
             message: 'Verification code sent to your email',
             requireOtp: true,
-            email: user.email
+            email: email
         });
     } catch (error) {
-        console.error('Login error:', error);
-        res.status(500).json({ success: false, message: 'Server error' });
+        console.error('💥 UNEXPECTED LOGIN FATAL ERROR:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Internal server error during login',
+            debug: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
     }
 };
 

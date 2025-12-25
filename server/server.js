@@ -79,10 +79,18 @@ app.get('/api/health', (req, res) => {
 
 // Error handler
 app.use((err, req, res, next) => {
-    console.error('Error:', err);
+    console.error('💥 GLOBAL ERROR:', {
+        message: err.message,
+        stack: err.stack,
+        path: req.path,
+        method: req.method
+    });
+
     res.status(err.status || 500).json({
         success: false,
-        message: err.message || 'Internal server error'
+        message: err.message || 'Internal server error',
+        error: process.env.NODE_ENV === 'production' ? 'Server Error' : err.message,
+        stack: process.env.NODE_ENV === 'production' ? null : err.stack
     });
 });
 
