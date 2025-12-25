@@ -23,32 +23,16 @@ const PORT = process.env.PORT || 5000;
 app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
+
+// Robust CORS
 app.use(cors({
-    origin: [
-        'http://localhost:3000',
-        'https://sera-com.vercel.app',
-        /\.vercel\.app$/, // Allow any Vercel preview branch
-        process.env.CLIENT_URL
-    ].filter(Boolean),
+    origin: true,
     credentials: true
 }));
 
-// Rate limiting
-const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 500,
-    message: 'Too many requests from this IP, please try again later.'
-});
-
-const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 100,
-    message: 'Too many authentication attempts, please try again later.'
-});
-
 // Body parser
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
 // API Routes (with /api prefix)
 app.use('/api/auth', authRoutes);
