@@ -30,6 +30,8 @@ export default function POSPage() {
     const [showBroadcastsModal, setShowBroadcastsModal] = useState(false);
     const [hasUnreadBroadcasts, setHasUnreadBroadcasts] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
+    const [showOfflineQueue, setShowOfflineQueue] = useState(false);
+    const [offlineQueueItems, setOfflineQueueItems] = useState([]);
 
     useEffect(() => {
         if (!authLoading && !user) {
@@ -154,6 +156,66 @@ export default function POSPage() {
         const queue = JSON.parse(localStorage.getItem('pending_sales') || '[]');
         setPendingCount(queue.length);
     }, [cart, lastSale]);
+
+    const openOfflineQueue = () => {
+        const rawQueue = localStorage.getItem('pending_sales');
+        const queue = rawQueue ? JSON.parse(rawQueue) : [];
+        setOfflineQueueItems(queue);
+        setShowOfflineQueue(true);
+    };
+
+    const syncIndividualSale = async (sale, index) => {
+        if (processing) return;
+
+        setProcessing(true);
+        const toastId = toast.loading("Syncing selected sale...");
+
+        try {
+            // Validate
+            if (!sale || !sale.items || sale.items.length === 0) {
+                // Corrupt data cleanup
+                removeSaleFromQueue(sale.offline_id);
+                toast.error("Removed corrupt data", { id: toastId });
+                setProcessing(false);
+                return;
+            }
+
+            const payload = {
+                items: sale.items.map(it => ({ product_id: it.product_id, quantity: it.quantity })),
+                payment_method: sale.payment_method || 'cash',
+                discount: parseFloat(sale.discount || 0),
+                offline_id: sale.offline_id
+            };
+
+            await api.post('/sales', payload);
+
+            // Success: Remove from queue
+            removeSaleFromQueue(sale.offline_id);
+
+            toast.success("Sale synced successfully!", { id: toastId });
+            fetchProducts(); // Refresh stock
+
+        } catch (error) {
+            const errMsg = error.response?.data?.message || '';
+            if (errMsg.includes('already synced')) {
+                removeSaleFromQueue(sale.offline_id);
+                toast.success("Already synced (Removed duplicate)", { id: toastId });
+            } else {
+                console.error('Sync failed:', error);
+                toast.error(`Failed: ${errMsg || 'Connection Error'}`, { id: toastId });
+            }
+        } finally {
+            setProcessing(false);
+        }
+    };
+
+    const removeSaleFromQueue = (offlineId) => {
+        const currentQueue = JSON.parse(localStorage.getItem('pending_sales') || '[]');
+        const updatedQueue = currentQueue.filter(s => s.offline_id !== offlineId);
+        localStorage.setItem('pending_sales', JSON.stringify(updatedQueue));
+        setPendingCount(updatedQueue.length);
+        setOfflineQueueItems(updatedQueue); // Update UI list
+    };
 
     const syncSales = async () => {
         if (processing) return;
@@ -353,7 +415,7 @@ export default function POSPage() {
                             </div>
                             <div>
                                 <h1 className={`text-2xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                                    {t('pos')} <span className="text-[10px] opacity-20 font-mono">v13</span>
+                                    {t('pos')} <span className="text-[10px] opacity-20 font-mono">v14</span>
                                 </h1>
                                 <div className="flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -367,11 +429,10 @@ export default function POSPage() {
                             {pendingCount > 0 && (
                                 <div className="flex items-center gap-2">
                                     <button
-                                        onClick={syncSales}
-                                        disabled={processing}
+                                        onClick={openOfflineQueue}
                                         className={`px-6 py-3 rounded-2xl font-bold transition-all text-sm flex items-center gap-2 animate-pulse shadow-xl ${theme === 'light' ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-emerald-50 text-emerald-500 hover:bg-emerald-100'}`}
                                     >
-                                        <TrendingUp className="w-4 h-4" />
+                                        <TrendingUp className="w-4 h-4 ml-2" />
                                         {t('sync_data')} ({pendingCount})
                                     </button>
                                     <button
@@ -841,6 +902,67 @@ export default function POSPage() {
                     </Button>
                 </div>
             </Modal>
+
+            {/* Offline Queue Modal */}
+            <Modal
+                isOpen={showOfflineQueue}
+                onClose={() => setShowOfflineQueue(false)}
+                title={`Pending Offline Sales (${offlineQueueItems.length})`}
+                maxWidth="3xl"
+            >
+                <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar p-2">
+                    {offlineQueueItems.length === 0 ? (
+                        <div className="text-center py-10 opacity-50">
+                            <p>All clean! No pending sales.</p>
+                        </div>
+                    ) : (
+                        offlineQueueItems.map((sale, idx) => (
+                            <div key={idx} className={`p-4 rounded-2xl border ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'} flex items-center justify-between`}>
+                                <div>
+                                    <div className="flex items-center gap-2 mb-1">
+                                        <div className="text-xs font-mono opacity-50">{sale.offline_id}</div>
+                                        <div className="text-xs font-bold bg-amber-100 text-amber-600 px-2 py-0.5 rounded-full">Pending</div>
+                                    </div>
+                                    <h3 className="font-bold text-lg">
+                                        {(sale.total || 0).toLocaleString()} <span className="text-xs font-normal opacity-50">ETB</span>
+                                    </h3>
+                                    <p className="text-xs opacity-60 font-bold uppercase tracking-wider">
+                                        {sale.items?.length || 0} Items • {new Date().toLocaleDateString()}
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <Button
+                                        size="sm"
+                                        disabled={processing}
+                                        onClick={() => syncIndividualSale(sale, idx)}
+                                        className={theme === 'light' ? 'bg-indigo-600 text-white' : 'bg-indigo-500 text-white'}
+                                    >
+                                        <TrendingUp className={`w-4 h-4 mr-2 ${processing ? 'animate-spin' : ''}`} />
+                                        Sync Now
+                                    </Button>
+                                    <button
+                                        onClick={() => {
+                                            if (confirm('Delete this offline sale forever?')) removeSaleFromQueue(sale.offline_id);
+                                        }}
+                                        className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
+                                    >
+                                        <Trash2 className="w-5 h-5" />
+                                    </button>
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+                <div className="mt-6 flex justify-end">
+                    <Button
+                        variant="secondary"
+                        onClick={() => setShowOfflineQueue(false)}
+                    >
+                        Close Manager
+                    </Button>
+                </div>
+            </Modal>
+
         </div>
     );
 }
