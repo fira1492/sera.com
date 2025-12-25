@@ -10,7 +10,16 @@ router.get('/data', authenticate, async (req, res) => {
         const shopId = req.user.shop_id;
         const role = req.user.role_name;
 
-        // Parallel queries for better performance
+        // Parallel queries for better performance with individual error handling
+        const wrapInfo = async (promise, name) => {
+            try {
+                return await promise;
+            } catch (err) {
+                console.error(`⚠️ Dashboard Sub-query failed (${name}):`, err.message);
+                return [[], []]; // Return empty results
+            }
+        };
+
         const [
             productsResult,         // 0
             lowStockResult,         // 1
@@ -22,50 +31,50 @@ router.get('/data', authenticate, async (req, res) => {
             shopResult,             // 7
             broadcastsResult        // 8
         ] = await Promise.all([
-            // 0: Products (limit to 50 for performance)
-            pool.query(
+            // 0: Products
+            wrapInfo(pool.query(
                 `SELECT p.*, i.quantity, i.low_stock_threshold 
                  FROM products p 
                  LEFT JOIN inventory i ON p.id = i.product_id 
                  WHERE p.shop_id = ? 
                  ORDER BY p.created_at DESC LIMIT 50`,
                 [shopId]
-            ),
+            ), 'Products'),
             // 1: Low stock products
-            pool.query(
+            wrapInfo(pool.query(
                 `SELECT p.*, i.quantity, i.low_stock_threshold 
                  FROM products p 
                  JOIN inventory i ON p.id = i.product_id 
                  WHERE p.shop_id = ? AND i.quantity <= i.low_stock_threshold 
                  LIMIT 20`,
                 [shopId]
-            ),
+            ), 'LowStock'),
             // 2: Total Sales (all time)
-            pool.query(`
+            wrapInfo(pool.query(`
                 SELECT 
                     COALESCE(SUM(total_amount), 0) as totalRevenue,
                     COUNT(*) as totalOrders
                 FROM sales 
                 WHERE shop_id = ?
-            `, [shopId]),
+            `, [shopId]), 'TotalStats'),
             // 3: Monthly Revenue (current month only)
-            pool.query(`
+            wrapInfo(pool.query(`
                 SELECT COALESCE(SUM(total_amount), 0) as monthlyRevenue
                 FROM sales
                 WHERE shop_id = ? 
                 AND MONTH(created_at) = MONTH(CURDATE()) 
                 AND YEAR(created_at) = YEAR(CURDATE())
-            `, [shopId]),
+            `, [shopId]), 'MonthlyRevenue'),
             // 4: Daily Revenue (Last 30 Days)
-            pool.query(`
+            wrapInfo(pool.query(`
                 SELECT DATE(created_at) as date, COALESCE(SUM(total_amount), 0) as revenue
                 FROM sales
                 WHERE shop_id = ? AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
                 GROUP BY DATE(created_at)
                 ORDER BY date ASC
-            `, [shopId]),
+            `, [shopId]), 'DailyRevenue'),
             // 5: Top Products
-            pool.query(`
+            wrapInfo(pool.query(`
                 SELECT p.name, SUM(si.quantity) as total_sold
                 FROM sale_items si
                 JOIN sales s ON si.sale_id = s.id
@@ -74,17 +83,17 @@ router.get('/data', authenticate, async (req, res) => {
                 GROUP BY p.id, p.name
                 ORDER BY total_sold DESC
                 LIMIT 5
-            `, [shopId]),
-            // 6: Staff (only for shop owners)
+            `, [shopId]), 'TopProducts'),
+            // 6: Staff
             role === 'Shop Owner'
-                ? pool.query('SELECT id, name, email, role_id, status FROM users WHERE shop_id = ? AND id != ?', [shopId, userId])
+                ? wrapInfo(pool.query('SELECT id, name, email, role_id, status FROM users WHERE shop_id = ? AND id != ?', [shopId, userId]), 'Staff')
                 : Promise.resolve([[]]),
-            // 7: Shop details (only for shop owners)
+            // 7: Shop details
             role === 'Shop Owner'
-                ? pool.query('SELECT * FROM shops WHERE id = ?', [shopId])
+                ? wrapInfo(pool.query('SELECT * FROM shops WHERE id = ?', [shopId]), 'ShopDetails')
                 : Promise.resolve([[]]),
             // 8: Latest broadcasts
-            pool.query('SELECT * FROM broadcasts ORDER BY sent_at DESC LIMIT 5')
+            wrapInfo(pool.query('SELECT * FROM broadcasts ORDER BY sent_at DESC LIMIT 5'), 'Broadcasts')
         ]);
 
         // Helper to safely get value regardless of case (MySQL vs Postgres)
