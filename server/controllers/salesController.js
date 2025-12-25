@@ -144,8 +144,21 @@ exports.createSale = async (req, res) => {
             totalAmount: finalAmount.toFixed(2)
         });
     } catch (error) {
-        if (connection) await connection.rollback();
-        console.error('Create sale error:', error);
+        if (connection) {
+            try { await connection.rollback(); } catch (rbErr) { console.error('Rollback failed:', rbErr.message); }
+        }
+
+        console.error('💥 CREATE_SALE ERROR:', error.code || error.message);
+
+        // Specific handling for duplicate offline_id (Postgres 23505 / MySQL 1062)
+        if (error.code === '23505' || error.errno === 1062 || error.message?.includes('unique constraint')) {
+            return res.status(200).json({
+                success: true,
+                message: 'Sale already synced',
+                recovered: true
+            });
+        }
+
         res.status(500).json({ success: false, message: error.message || 'Server error' });
     } finally {
         if (connection) connection.release();
