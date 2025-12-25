@@ -34,6 +34,30 @@ const fixSchema = async () => {
                 await pool.query(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS offline_id VARCHAR(255) UNIQUE`);
             } catch (e) { console.log('Sales column checks: ' + e.message); }
 
+            // NEW: Ensure Users table has all columns (OTP, Agents, etc)
+            try {
+                await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS otp_code VARCHAR(10)`);
+                await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS otp_expiry TIMESTAMP`);
+                await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(20)`);
+                await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_account VARCHAR(100)`);
+                await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code VARCHAR(20)`);
+                await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by INT`);
+            } catch (e) { console.log('Users column checks: ' + e.message); }
+
+            // Ensure essential roles exist
+            try {
+                const roles = [
+                    ['Admin', 'Super Administrator'],
+                    ['Shop Owner', 'Owner of a grocery shop'],
+                    ['Cashier', 'Staff member handling sales'],
+                    ['Inventory Manager', 'Staff member managing inventory'],
+                    ['Agent', 'Partner who refers shops']
+                ];
+                for (const [name, desc] of roles) {
+                    await pool.query(`INSERT INTO roles (name, description) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING`, [name, desc]);
+                }
+            } catch (e) { console.log('Roles check: ' + e.message); }
+
         } else {
             // MySQL: Create transactions table
             await pool.query(`
@@ -66,6 +90,33 @@ const fixSchema = async () => {
             } catch (e) {
                 // Ignore duplicate column
             }
+
+            // NEW: Ensure Users table has all columns for MySQL
+            const mysqlUserCols = [
+                'ALTER TABLE users ADD COLUMN otp_code VARCHAR(10) NULL',
+                'ALTER TABLE users ADD COLUMN otp_expiry DATETIME NULL',
+                'ALTER TABLE users ADD COLUMN phone VARCHAR(20) NULL',
+                'ALTER TABLE users ADD COLUMN bank_account VARCHAR(100) NULL',
+                'ALTER TABLE users ADD COLUMN referral_code VARCHAR(20) NULL',
+                'ALTER TABLE users ADD COLUMN referred_by INT NULL'
+            ];
+            for (const colQuery of mysqlUserCols) {
+                try { await pool.query(colQuery); } catch (e) { /* ignore duplicate */ }
+            }
+
+            // Ensure essential roles exist for MySQL
+            try {
+                const mysqlRoles = [
+                    ['Admin', 'Super Administrator'],
+                    ['Shop Owner', 'Owner of a grocery shop'],
+                    ['Cashier', 'Staff member handling sales'],
+                    ['Inventory Manager', 'Staff member managing inventory'],
+                    ['Agent', 'Partner who refers shops']
+                ];
+                for (const [name, desc] of mysqlRoles) {
+                    await pool.query(`INSERT IGNORE INTO roles (name, description) VALUES (?, ?)`, [name, desc]);
+                }
+            } catch (e) { /* ignore */ }
         }
 
         console.log('✅ Schema Fixer completed: transactions table ensured.');
