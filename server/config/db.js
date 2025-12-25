@@ -46,6 +46,13 @@ const transformQuery = (text, params) => {
     queryText = queryText.replace(/DATE_FORMAT\s*\(\s*([^,]+)\s*,\s*'%Y-%m'\s*\)/gi, "TO_CHAR($1, 'YYYY-MM')");
     queryText = queryText.replace(/DATE\s*\(\s*([^)]+)\s*\)/gi, "($1)::date");
 
+    // Additional translations for dashboard functionality
+    queryText = queryText.replace(/DATE_SUB\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+|\$\d+)\s*DAY\s*\)/gi, "($1) - (INTERVAL '1 day' * ($2))");
+    queryText = queryText.replace(/DATE_ADD\s*\(\s*([^,]+)\s*,\s*INTERVAL\s*(\d+|\$\d+)\s*DAY\s*\)/gi, "($1) + (INTERVAL '1 day' * ($2))");
+    queryText = queryText.replace(/INTERVAL\s*(\d+|\$\d+)\s*DAY/gi, "(INTERVAL '1 day' * ($1))");
+    queryText = queryText.replace(/MONTH\s*\(\s*([^)]+)\s*\)/gi, "EXTRACT(MONTH FROM ($1))");
+    queryText = queryText.replace(/YEAR\s*\(\s*([^)]+)\s*\)/gi, "EXTRACT(YEAR FROM ($1))");
+
     // RETURNING clause for simple INSERTs (one statement only)
     const isSimpleInsert = queryText.toUpperCase().startsWith('INSERT') && !queryText.includes(';');
     if (isSimpleInsert && !queryText.toUpperCase().includes('RETURNING')) {
