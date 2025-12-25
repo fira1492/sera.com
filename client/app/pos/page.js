@@ -197,7 +197,8 @@ export default function POSPage() {
             items: saleData.items,
             total: saleData.total,
             discount: saleData.discount,
-            date: new Date()
+            date: new Date(),
+            isOffline: true
         });
         setShowReceipt(true);
         setCart([]);
@@ -641,15 +642,23 @@ export default function POSPage() {
             {/* Receipt Modal */}
             {showReceipt && lastSale && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 print:p-0 bg-black/80 backdrop-blur-md print:bg-white overflow-y-auto">
-                    <div className="bg-white text-slate-900 rounded-[2.5rem] shadow-2xl w-full max-w-md p-8 animate-scale-in print:shadow-none print:rounded-none">
+                    <div className="bg-white text-slate-900 rounded-[2.5rem] shadow-2xl w-full max-w-md p-8 animate-scale-in print:shadow-none print:rounded-none relative">
+                        {/* Close button */}
+                        <button
+                            onClick={() => setShowReceipt(false)}
+                            className="absolute top-6 right-6 p-2 rounded-full hover:bg-slate-100 transition-colors print:hidden"
+                        >
+                            <X className="w-6 h-6 text-slate-400" />
+                        </button>
+
                         <div className="text-center mb-8">
                             <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-200">
                                 <div className="text-3xl font-black">S.</div>
                             </div>
                             <h2 className="text-2xl font-black uppercase tracking-tighter">{t('transaction_success')}</h2>
                             <p className="text-sm font-bold text-slate-400 mt-1 italic">{t('record')} #{lastSale.saleId}</p>
-                            <div className="mt-4 inline-block px-4 py-1 bg-emerald-100 text-emerald-600 rounded-full text-[10px] font-black uppercase tracking-[0.2em]">
-                                {t('verified_by_sera')}
+                            <div className={`mt-4 inline-block px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.2em] ${lastSale.isOffline ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'}`}>
+                                {lastSale.isOffline ? 'Offline Record' : t('verified_by_sera')}
                             </div>
                         </div>
 
@@ -698,7 +707,7 @@ export default function POSPage() {
                                 onClick={() => setShowReceipt(false)}
                                 className="py-4"
                             >
-                                {t('abort')}
+                                Next Sale
                             </Button>
                             <Button
                                 onClick={printReceipt}
