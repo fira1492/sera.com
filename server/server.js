@@ -97,29 +97,56 @@ const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
 
-// Triggering deployment for offline sync and user schema updates v4 (Stability Fix)
+// Triggering deployment for offline sync and user schema updates v5 (Boot Sequence Fix)
 const startServer = async () => {
     try {
+        console.log('⏳ Initializing server...');
         await testConnection();
-        await fixSchema(); // Auto-fix missing tables (transactions, etc)
-        initBot();
-        scheduleReports();
-        await checkExpiredSubscriptions();
 
+        // Start listening IMMEDIATELY after DB connection is verified
+        // This tells Render/Vercel that the server is alive
+        const server = app.listen(PORT, () => {
+            console.log(`🚀 Server running on port ${PORT}`);
+            console.log(`📦 Environment: ${process.env.NODE_ENV || 'production'}`);
+        });
+
+        // Run maintenance tasks in background/sequentially
+        console.log('⚙️  Running background maintenance tasks...');
+
+        try {
+            await fixSchema();
+            console.log('✅ Schema synchronization complete');
+        } catch (err) {
+            console.error('❌ Schema sync failed:', err.message);
+        }
+
+        try {
+            initBot();
+            console.log('✅ Telegram bot initialized');
+        } catch (err) {
+            console.error('⚠️  Telegram bot failed to start:', err.message);
+        }
+
+        scheduleReports();
+
+        try {
+            await checkExpiredSubscriptions();
+            console.log('✅ Subscription check complete');
+        } catch (err) {
+            console.error('⚠️  Subscription check failed:', err.message);
+        }
+
+        // Periodic subscription check
         setInterval(async () => {
             try {
                 await checkExpiredSubscriptions();
             } catch (error) {
-                console.error('Subscription check error:', error);
+                console.error('Periodic subscription check error:', error);
             }
         }, 60 * 60 * 1000);
 
-        app.listen(PORT, () => {
-            console.log(`🚀 Server running on port ${PORT}`);
-            console.log(`📦 Environment: ${process.env.NODE_ENV || 'development'}`);
-        });
     } catch (error) {
-        console.error('Failed to start server:', error);
+        console.error('🛑 Failed to start server:', error);
         process.exit(1);
     }
 };
