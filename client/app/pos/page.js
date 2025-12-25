@@ -158,6 +158,7 @@ export default function POSPage() {
     const syncSales = async () => {
         if (processing) return;
 
+        // Fresh check of the queue
         const queue = JSON.parse(localStorage.getItem('pending_sales') || '[]');
         if (queue.length === 0) {
             setPendingCount(0);
@@ -168,39 +169,50 @@ export default function POSPage() {
         const syncToast = toast.loading(`Syncing ${queue.length} sales...`);
 
         let successCount = 0;
-        let failedCount = 0;
+        let errorMessages = [];
 
         try {
-            // Create a copy of the queue to work with
-            let remainingQueue = [...queue];
-
+            // We loop through the queue and process one by one
             for (const sale of queue) {
                 try {
+                    // Ensure the sale has an offline_id for idempotency on the server
+                    if (!sale.offline_id) {
+                        sale.offline_id = `RECOVERY-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+                    }
+
                     await api.post('/sales', sale);
                     successCount++;
-                    // Remove first item from queue after successful sync
-                    remainingQueue = remainingQueue.filter(s => s.offline_id !== sale.offline_id);
-                    localStorage.setItem('pending_sales', JSON.stringify(remainingQueue));
-                    setPendingCount(remainingQueue.length);
+
+                    // ON SUCCESS: Immediately remove THIS specific sale from localStorage
+                    const currentQueue = JSON.parse(localStorage.getItem('pending_sales') || '[]');
+                    const filteredQueue = currentQueue.filter(s =>
+                        (s.offline_id && s.offline_id !== sale.offline_id) ||
+                        (!s.offline_id && s.saleId !== sale.saleId)
+                    );
+                    localStorage.setItem('pending_sales', JSON.stringify(filteredQueue));
+                    setPendingCount(filteredQueue.length);
+
                 } catch (error) {
-                    console.error('Offline sync failed for sale:', error.response?.data?.message || error.message);
-                    failedCount++;
-                    // If one fails, stop this batch to let the user see the error
-                    break;
+                    const msg = error.response?.data?.message || 'Server connection error';
+                    console.error('Offline sync failed for item:', msg);
+                    if (!errorMessages.includes(msg)) errorMessages.push(msg);
+                    // We continue to the next item so other sales can succeed
                 }
             }
         } catch (globalError) {
             console.error('Global sync error:', globalError);
+            toast.error('Global sync error. Please check your connection.');
         } finally {
             setProcessing(false);
             toast.dismiss(syncToast);
 
             if (successCount > 0) {
-                toast.success(`Synced ${successCount} offline sales!`);
+                toast.success(`Successfully synced ${successCount} sales!`);
                 fetchProducts(); // Refresh stock
             }
-            if (failedCount > 0) {
-                toast.error(`Sync stopped: Some sales failed to sync.`);
+
+            if (errorMessages.length > 0) {
+                toast.error(`Remaining items: ${errorMessages[0]}`, { duration: 5000 });
             }
         }
     };
