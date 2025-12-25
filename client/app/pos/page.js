@@ -207,12 +207,19 @@ export default function POSPage() {
             toast.dismiss(syncToast);
 
             if (successCount > 0) {
-                toast.success(`Successfully synced ${successCount} sales!`);
-                fetchProducts(); // Refresh stock
+                toast.success(`Synced ${successCount} sales!`);
+                fetchProducts();
             }
 
             if (errorMessages.length > 0) {
-                toast.error(`Remaining items: ${errorMessages[0]}`, { duration: 5000 });
+                const errorText = errorMessages.length === 1
+                    ? `Issue: ${errorMessages[0]}`
+                    : `${errorMessages.length} items failed. First error: ${errorMessages[0]}`;
+                toast.error(errorText, { duration: 6000 });
+            }
+
+            if (successCount === 0 && errorMessages.length === 0 && queue.length > 0) {
+                toast.error("Sync failed. No response from server.");
             }
         }
     };

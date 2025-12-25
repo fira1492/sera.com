@@ -46,12 +46,15 @@ exports.createSale = async (req, res) => {
 
             if (products.length === 0) {
                 await connection.rollback();
-                return res.status(404).json({ success: false, message: `Product ${item.product_id} not found` });
+                return res.status(404).json({ success: false, message: `Product "${item.name || item.product_id}" not found` });
             }
 
             if (products[0].quantity < item.quantity) {
                 await connection.rollback();
-                return res.status(400).json({ success: false, message: `Insufficient stock for product ${item.product_id}` });
+                return res.status(400).json({
+                    success: false,
+                    message: `Insufficient stock for "${products[0].name}". Available: ${products[0].quantity}, Requested: ${item.quantity}`
+                });
             }
 
             originalTotal += products[0].price * item.quantity;
@@ -141,11 +144,11 @@ exports.createSale = async (req, res) => {
             totalAmount: finalAmount.toFixed(2)
         });
     } catch (error) {
-        await connection.rollback();
+        if (connection) await connection.rollback();
         console.error('Create sale error:', error);
-        res.status(500).json({ success: false, message: 'Server error' });
+        res.status(500).json({ success: false, message: error.message || 'Server error' });
     } finally {
-        connection.release();
+        if (connection) connection.release();
     }
 };
 
