@@ -105,7 +105,11 @@ exports.createSale = async (req, res) => {
 
         await connection.commit();
 
-        await logActivity(req.user.id, 'CREATE_SALE', `Sale #${saleId} created - Total: $${finalAmount.toFixed(2)}`, req.ip);
+        const logMsg = offline_id
+            ? `Offline Sale #${saleId} synced (Original ID: ${offline_id}) - Total: $${finalAmount.toFixed(2)}`
+            : `Sale #${saleId} created - Total: $${finalAmount.toFixed(2)}`;
+
+        await logActivity(req.user.id, 'CREATE_SALE', logMsg, req.ip);
 
         // Send Telegram Notifications (Fire and Forget)
         // 1. Get Shop Owner's Chat ID

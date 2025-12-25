@@ -164,46 +164,44 @@ export default function POSPage() {
             return;
         }
 
-        // "Claim" the queue by clearing it in localStorage immediately
-        // This prevents double-syncing if the button is clicked again or if re-renders occur
-        localStorage.setItem('pending_sales', '[]');
-        setPendingCount(0); // Update UI count immediately
         setProcessing(true);
         const syncToast = toast.loading(`Syncing ${queue.length} sales...`);
 
         let successCount = 0;
-        const failedQueue = [];
+        let failedCount = 0;
 
-        for (const sale of queue) {
-            try {
-                await api.post('/sales', sale);
-                successCount++;
-            } catch (error) {
-                console.error('Offline sync failed for sale:', error.response?.data?.message || error.message);
-                failedQueue.push(sale);
+        try {
+            // Create a copy of the queue to work with
+            let remainingQueue = [...queue];
+
+            for (const sale of queue) {
+                try {
+                    await api.post('/sales', sale);
+                    successCount++;
+                    // Remove first item from queue after successful sync
+                    remainingQueue = remainingQueue.filter(s => s.offline_id !== sale.offline_id);
+                    localStorage.setItem('pending_sales', JSON.stringify(remainingQueue));
+                    setPendingCount(remainingQueue.length);
+                } catch (error) {
+                    console.error('Offline sync failed for sale:', error.response?.data?.message || error.message);
+                    failedCount++;
+                    // If one fails, stop this batch to let the user see the error
+                    break;
+                }
             }
-        }
+        } catch (globalError) {
+            console.error('Global sync error:', globalError);
+        } finally {
+            setProcessing(false);
+            toast.dismiss(syncToast);
 
-        // Put failed items back in the queue
-        if (failedQueue.length > 0) {
-            const currentQueue = JSON.parse(localStorage.getItem('pending_sales') || '[]');
-            const restoredQueue = [...failedQueue, ...currentQueue];
-            localStorage.setItem('pending_sales', JSON.stringify(restoredQueue));
-            setPendingCount(restoredQueue.length);
-        } else {
-            setPendingCount(0);
-        }
-
-        setProcessing(false);
-        toast.dismiss(syncToast);
-
-        if (successCount > 0) {
-            toast.success(`Synced ${successCount} offline sales!`);
-            fetchProducts(); // Refresh stock
-        }
-
-        if (failedQueue.length > 0) {
-            toast.error(`Could not sync ${failedQueue.length} sales. They are kept in queue.`);
+            if (successCount > 0) {
+                toast.success(`Synced ${successCount} offline sales!`);
+                fetchProducts(); // Refresh stock
+            }
+            if (failedCount > 0) {
+                toast.error(`Sync stopped: Some sales failed to sync.`);
+            }
         }
     };
 
