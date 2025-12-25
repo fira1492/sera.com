@@ -48,7 +48,8 @@ const sendOTP = async (email, otp) => {
                             'accept': 'application/json',
                             'api-key': process.env.BREVO_API_KEY,
                             'content-type': 'application/json'
-                        }
+                        },
+                        timeout: 5000 // 5 seconds timeout
                     }
                 );
                 console.log('Brevo: Email sent successfully', response.data.messageId);
@@ -65,20 +66,26 @@ const sendOTP = async (email, otp) => {
         if (process.env.RESEND_API_KEY) {
             console.log('Attempting to send via Resend...');
             const resend = new Resend(process.env.RESEND_API_KEY);
-            const { data, error } = await resend.emails.send({
-                from: process.env.EMAIL_FROM || 'onboarding@resend.dev',
-                to: email,
-                subject: subject,
-                html: html
-            });
+            try {
+                const { data, error } = await Promise.race([
+                    resend.emails.send({
+                        from: process.env.EMAIL_FROM || 'onboarding@resend.dev',
+                        to: email,
+                        subject: subject,
+                        html: html
+                    }),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('Resend timeout')), 5000))
+                ]);
 
-            if (data) {
-                console.log('Resend: Email sent successfully', data.id);
-                return true;
-            }
-            if (error) {
-                console.error('Resend Error:', error);
-                // Fallback to SMTP if Resend fails
+                if (data) {
+                    console.log('Resend: Email sent successfully', data.id);
+                    return true;
+                }
+                if (error) {
+                    console.error('Resend Error:', error);
+                }
+            } catch (resendError) {
+                console.error('Resend Exception:', resendError.message);
             }
         } else {
             console.log('Skipping Resend: RESEND_API_KEY not found');
@@ -94,7 +101,10 @@ const sendOTP = async (email, otp) => {
             auth: {
                 user: process.env.SMTP_USER,
                 pass: process.env.SMTP_PASS
-            }
+            },
+            connectionTimeout: 5000, // 5 seconds
+            greetingTimeout: 5000,
+            socketTimeout: 5000
         });
 
         const mailOptions = {

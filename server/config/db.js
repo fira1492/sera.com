@@ -14,7 +14,7 @@ if (process.env.DATABASE_URL) {
         ssl: { rejectUnauthorized: false },
         connectionTimeoutMillis: 5000,
         idleTimeoutMillis: 30000,
-        max: 5 // Reduced from 20 to 5 to prevent max connection errors on free/shared tiers
+        max: 10 // Increased from 5 to 10 for better parallelism
     };
     pool = new Pool(poolConfig);
 } else {

@@ -79,13 +79,14 @@ exports.register = async (req, res) => {
             await pool.query('UPDATE users SET shop_id = ? WHERE id = ?', [shopId, userId]);
         }
 
-        // Send OTP
-        await sendOTP(email, otp);
+        // Send OTP in Background
+        sendOTP(email, otp).catch(e => console.error('Background Registration OTP Error:', e));
+
         await logActivity(userId, 'REGISTER_INIT', `User started registration: ${email} as ${roleName}`, req.ip);
 
         res.status(201).json({
             success: true,
-            message: 'Registration successful. Please check your email for verification code.',
+            message: 'Registration successful. Please check your email for the verification code.',
             email: email
         });
     } catch (error) {
@@ -142,16 +143,17 @@ exports.login = async (req, res) => {
         // Save OTP
         await pool.query('UPDATE users SET otp_code = ?, otp_expiry = ? WHERE id = ?', [otp, otpExpiry, user.id]);
 
-        // Send OTP
-        const sent = await sendOTP(email, otp);
-
-        if (!sent) {
-            return res.status(500).json({ success: false, message: 'Failed to send OTP email' });
-        }
+        // Send OTP in Background (Don't wait for it to finish to respond to user)
+        // This makes login much faster.
+        sendOTP(email, otp).then(sent => {
+            if (!sent) console.error(`Failed to send background OTP email to ${email}`);
+        }).catch(err => {
+            console.error(`Background OTP sending error for ${email}:`, err.message);
+        });
 
         res.json({
             success: true,
-            message: 'OTP sent to email',
+            message: 'Verification code sent to your email',
             requireOtp: true,
             email: user.email
         });
