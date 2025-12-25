@@ -89,13 +89,18 @@ if (isPostgres) {
     };
 
     const wrapResult = (result, isInsert) => {
-        const rows = result.rows;
-        if (isInsert && rows && rows.length > 0) {
+        if (!result) {
+            console.error('⚠️ DB Driver returned null result');
+            return [[], []];
+        }
+
+        const rows = result.rows || [];
+        if (isInsert && rows.length > 0) {
             const id = rows[0].id || rows[0].insertId;
             rows.insertId = id;
             if (rows[0]) rows[0].insertId = id;
         }
-        return [rows || [], result.fields];
+        return [rows, result.fields || []];
     };
 
     // Only patch pool.query once
