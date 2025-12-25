@@ -158,7 +158,7 @@ export default function POSPage() {
     const syncSales = async () => {
         if (processing) return;
 
-        // 1. Snapshot the current queue
+        // 1. Get current queue
         const rawQueue = localStorage.getItem('pending_sales');
         if (!rawQueue) {
             setPendingCount(0);
@@ -171,72 +171,69 @@ export default function POSPage() {
             return;
         }
 
+        // STRICT ONE-BY-ONE MODE
         setProcessing(true);
-        const syncToast = toast.loading(`Starting sync of ${queue.length} sales...`);
-
-        let successCount = 0;
-        let failCount = 0;
-        let lastError = null;
+        const currentSale = queue[0]; // Take only the first item
+        const toastId = toast.loading(`Syncing 1 of ${queue.length}...`);
 
         try {
-            // SEQUENTIAL WORKER: Process one item at a time for maximum reliability
-            for (const sale of queue) {
-                try {
-                    // Update toast with progress
-                    toast.loading(`Syncing item ${successCount + failCount + 1} of ${queue.length}...`, { id: syncToast });
-
-                    // Sanitize payload (ensure we only send what the server expects)
-                    const payload = {
-                        items: sale.items.map(it => ({ product_id: it.product_id, quantity: it.quantity })),
-                        payment_method: sale.payment_method || 'cash',
-                        discount: sale.discount || 0,
-                        offline_id: sale.offline_id
-                    };
-
-                    await api.post('/sales', payload);
-
-                    // SUCCESS: Increment and move on
-                    successCount++;
-
-                    // ATOMIC REMOVAL: Remove THIS item from the local persistent queue immediately
-                    const currentQueue = JSON.parse(localStorage.getItem('pending_sales') || '[]');
-                    const updatedQueue = currentQueue.filter(s => s.offline_id !== sale.offline_id);
-                    localStorage.setItem('pending_sales', JSON.stringify(updatedQueue));
-                    setPendingCount(updatedQueue.length);
-
-                } catch (error) {
-                    // If server says "Already synced", treat as success
-                    const errMsg = error.response?.data?.message || '';
-                    if (errMsg.includes('already synced')) {
-                        successCount++;
-                        const currentQueue = JSON.parse(localStorage.getItem('pending_sales') || '[]');
-                        const updatedQueue = currentQueue.filter(s => s.offline_id !== sale.offline_id);
-                        localStorage.setItem('pending_sales', JSON.stringify(updatedQueue));
-                        setPendingCount(updatedQueue.length);
-                        continue;
-                    }
-
-                    failCount++;
-                    lastError = errMsg || error.message;
-                    console.error(`Sync item failure (${sale.offline_id}):`, lastError);
-                    // Keep the item in queue and continue to next
-                }
+            // Validate
+            if (!currentSale || !currentSale.items || currentSale.items.length === 0) {
+                // If corrupt, remove it and recurse
+                const nextQueue = queue.slice(1);
+                localStorage.setItem('pending_sales', JSON.stringify(nextQueue));
+                setPendingCount(nextQueue.length);
+                toast.dismiss(toastId);
+                setProcessing(false);
+                setTimeout(syncSales, 500);
+                return;
             }
-        } catch (globalErr) {
-            console.error('Critical sync worker error:', globalErr);
-            toast.error("Sync interrupted. Check connection.");
-        } finally {
+
+            const payload = {
+                items: currentSale.items.map(it => ({ product_id: it.product_id, quantity: it.quantity })),
+                payment_method: currentSale.payment_method || 'cash',
+                discount: parseFloat(currentSale.discount || 0),
+                offline_id: currentSale.offline_id
+            };
+
+            await api.post('/sales', payload);
+
+            // SUCCESS: Remove ONLY this item
+            const nextQueue = queue.slice(1);
+            localStorage.setItem('pending_sales', JSON.stringify(nextQueue));
+            setPendingCount(nextQueue.length);
+
+            toast.success("Item synced!");
+            fetchProducts();
+
+            // Wait 500ms then trigger next one
+            toast.dismiss(toastId);
             setProcessing(false);
-            toast.dismiss(syncToast);
-
-            if (successCount > 0) {
-                toast.success(`Successfully synced ${successCount} sales!`);
-                fetchProducts(); // Refresh stock levels
+            if (nextQueue.length > 0) {
+                setTimeout(syncSales, 500);
             }
 
-            if (failCount > 0) {
-                toast.error(`${failCount} sales failed to sync. Reason: ${lastError}`, { duration: 6000 });
+        } catch (error) {
+            // Check for "Already Synced"
+            const errMsg = error.response?.data?.message || '';
+            if (errMsg.includes('already synced')) {
+                const nextQueue = queue.slice(1);
+                localStorage.setItem('pending_sales', JSON.stringify(nextQueue));
+                setPendingCount(nextQueue.length);
+                toast.success("Skipped duplicate.");
+
+                toast.dismiss(toastId);
+                setProcessing(false);
+                if (nextQueue.length > 0) {
+                    setTimeout(syncSales, 500);
+                }
+                return;
             }
+
+            console.error('Sync failed:', error);
+            toast.error(`Sync Stuck: ${errMsg || 'Connection Error'}`, { id: toastId, duration: 5000 });
+            setProcessing(false);
+            // STOP HERE. Do not continue. User must fix or retry.
         }
     };
 
@@ -356,7 +353,7 @@ export default function POSPage() {
                             </div>
                             <div>
                                 <h1 className={`text-2xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                                    {t('pos')} <span className="text-[10px] opacity-20 font-mono">v12</span>
+                                    {t('pos')} <span className="text-[10px] opacity-20 font-mono">v13</span>
                                 </h1>
                                 <div className="flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
