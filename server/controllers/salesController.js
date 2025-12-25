@@ -9,12 +9,31 @@ exports.createSale = async (req, res) => {
     try {
         await connection.beginTransaction();
 
-        const { items, payment_method, discount } = req.body;
+        const { items, payment_method, discount, offline_id } = req.body;
         const shopId = req.user.shop_id;
         const staffId = req.user.id;
 
         if (!items || items.length === 0) {
             return res.status(400).json({ success: false, message: 'No items in sale' });
+        }
+
+        // Idempotency check: If offline_id is provided, check if it already exists
+        if (offline_id) {
+            const [existingSales] = await connection.query(
+                'SELECT id FROM sales WHERE offline_id = ? AND shop_id = ?',
+                [offline_id, shopId]
+            );
+
+            if (existingSales.length > 0) {
+                await connection.rollback();
+                connection.release();
+                // Return 200/201 to tell the client it was successful (already synced)
+                return res.status(200).json({
+                    success: true,
+                    message: 'Sale already synced',
+                    saleId: existingSales[0].id
+                });
+            }
         }
 
         let originalTotal = 0;
@@ -28,11 +47,13 @@ exports.createSale = async (req, res) => {
 
             if (products.length === 0) {
                 await connection.rollback();
+                connection.release();
                 return res.status(404).json({ success: false, message: `Product ${item.product_id} not found` });
             }
 
             if (products[0].quantity < item.quantity) {
                 await connection.rollback();
+                connection.release();
                 return res.status(400).json({ success: false, message: `Insufficient stock for product ${item.product_id}` });
             }
 
@@ -44,8 +65,8 @@ exports.createSale = async (req, res) => {
 
         // Create sale record
         const [saleResult] = await connection.query(
-            'INSERT INTO sales (shop_id, staff_id, total_amount, original_total, discount_amount, payment_method) VALUES (?, ?, ?, ?, ?, ?)',
-            [shopId, staffId, finalAmount, originalTotal, discountAmount, payment_method || 'cash']
+            'INSERT INTO sales (shop_id, staff_id, total_amount, original_total, discount_amount, payment_method, offline_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [shopId, staffId, finalAmount, originalTotal, discountAmount, payment_method || 'cash', offline_id || null]
         );
 
         const saleId = saleResult.insertId;

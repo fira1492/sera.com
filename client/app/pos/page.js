@@ -156,44 +156,70 @@ export default function POSPage() {
     }, [cart, lastSale]);
 
     const syncSales = async () => {
-        const queue = JSON.parse(localStorage.getItem('pending_sales') || '[]');
-        if (queue.length === 0) return;
+        if (processing) return;
 
+        const queue = JSON.parse(localStorage.getItem('pending_sales') || '[]');
+        if (queue.length === 0) {
+            setPendingCount(0);
+            return;
+        }
+
+        // "Claim" the queue by clearing it in localStorage immediately
+        // This prevents double-syncing if the button is clicked again or if re-renders occur
+        localStorage.setItem('pending_sales', '[]');
         setProcessing(true);
+
         let successCount = 0;
-        const remainingQueue = [];
+        const failedQueue = [];
 
         for (const sale of queue) {
             try {
                 await api.post('/sales', sale);
                 successCount++;
             } catch (error) {
-                remainingQueue.push(sale);
+                console.error('Offline sync failed for sale:', error);
+                failedQueue.push(sale);
             }
         }
 
-        localStorage.setItem('pending_sales', JSON.stringify(remainingQueue));
-        setPendingCount(remainingQueue.length);
+        // Put failed items back in the queue
+        if (failedQueue.length > 0) {
+            const currentQueue = JSON.parse(localStorage.getItem('pending_sales') || '[]');
+            const restoredQueue = [...failedQueue, ...currentQueue];
+            localStorage.setItem('pending_sales', JSON.stringify(restoredQueue));
+            setPendingCount(restoredQueue.length);
+        } else {
+            setPendingCount(0);
+        }
+
         setProcessing(false);
 
         if (successCount > 0) {
             toast.success(`Synced ${successCount} offline sales!`);
             fetchProducts(); // Refresh stock
         }
-        if (remainingQueue.length > 0) {
-            toast.error(`Failed to sync ${remainingQueue.length} sales. Will retry later.`);
+
+        if (failedQueue.length > 0) {
+            toast.error(`Could not sync ${failedQueue.length} sales. They are kept in queue.`);
         }
     };
 
     const recordOfflineSale = (saleData) => {
         const queue = JSON.parse(localStorage.getItem('pending_sales') || '[]');
-        queue.push(saleData);
+        const offlineId = `OFF-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+        const saleWithId = {
+            ...saleData,
+            offline_id: offlineId
+        };
+
+        queue.push(saleWithId);
         localStorage.setItem('pending_sales', JSON.stringify(queue));
         setPendingCount(queue.length);
 
         toast.success('Offline: Sale recorded and queued for sync!');
         setLastSale({
-            saleId: 'OFF-' + Date.now(),
+            saleId: offlineId,
             items: saleData.items,
             total: saleData.total,
             discount: saleData.discount,
@@ -304,14 +330,29 @@ export default function POSPage() {
                         </div>
                         <div className="hidden lg:flex items-center gap-4">
                             {pendingCount > 0 && (
-                                <button
-                                    onClick={syncSales}
-                                    disabled={processing}
-                                    className={`px-6 py-3 rounded-2xl font-bold transition-all text-sm flex items-center gap-2 animate-pulse shadow-xl ${theme === 'light' ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-emerald-50 text-emerald-500 hover:bg-emerald-100'}`}
-                                >
-                                    <TrendingUp className="w-4 h-4" />
-                                    {t('sync_data')} ({pendingCount})
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        onClick={syncSales}
+                                        disabled={processing}
+                                        className={`px-6 py-3 rounded-2xl font-bold transition-all text-sm flex items-center gap-2 animate-pulse shadow-xl ${theme === 'light' ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-emerald-50 text-emerald-500 hover:bg-emerald-100'}`}
+                                    >
+                                        <TrendingUp className="w-4 h-4" />
+                                        {t('sync_data')} ({pendingCount})
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            if (confirm('Are you sure you want to clear these pending syncs? This will delete the offline sales permanently.')) {
+                                                localStorage.setItem('pending_sales', '[]');
+                                                setPendingCount(0);
+                                                toast.success('Offline queue cleared');
+                                            }
+                                        }}
+                                        className={`p-3 rounded-2xl border transition-all ${theme === 'light' ? 'bg-rose-50 border-rose-100 text-rose-500 hover:bg-rose-100' : 'bg-rose-500/10 border-rose-500/20 text-rose-400 hover:bg-rose-500/20'}`}
+                                        title="Clear Offline Queue"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </button>
+                                </div>
                             )}
 
                             {/* Theme & Language Toggles */}

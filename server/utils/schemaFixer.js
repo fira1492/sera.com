@@ -29,6 +29,11 @@ const fixSchema = async () => {
                 await pool.query(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS last_payment_date TIMESTAMP`);
             } catch (e) { console.log('Column checks: ' + e.message); }
 
+            // Fix: Add offline_id to sales for idempotency
+            try {
+                await pool.query(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS offline_id VARCHAR(255) UNIQUE`);
+            } catch (e) { console.log('Sales column checks: ' + e.message); }
+
         } else {
             // MySQL: Create transactions table
             await pool.query(`
@@ -54,6 +59,12 @@ const fixSchema = async () => {
                 await pool.query(`ALTER TABLE shops ADD COLUMN last_payment_date DATETIME NULL`);
             } catch (e) {
                 // Ignore "start with Duplicate column" error
+            }
+
+            try {
+                await pool.query(`ALTER TABLE sales ADD COLUMN offline_id VARCHAR(255) UNIQUE`);
+            } catch (e) {
+                // Ignore duplicate column
             }
         }
 
