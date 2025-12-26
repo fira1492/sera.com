@@ -268,7 +268,7 @@ exports.getProfile = async (req, res) => {
         const [users] = await pool.query(
             `SELECT u.id, u.name, u.email, u.role_id, u.shop_id, u.status, u.created_at,
              u.phone, u.bank_account, u.referral_code,
-             r.name as role_name, s.name as shop_name, s.subscription_status, s.subscription_expiry
+             r.name as role_name, r.name as role, s.name as shop_name, s.subscription_status, s.subscription_expiry
              FROM users u 
              JOIN roles r ON u.role_id = r.id 
              LEFT JOIN shops s ON u.shop_id = s.id 
