@@ -63,6 +63,7 @@ const fixSchema = async () => {
                 await pool.query(`ALTER TABLE commissions ADD COLUMN IF NOT EXISTS referred_shop_id INT`);
                 await pool.query(`ALTER TABLE commissions ADD COLUMN IF NOT EXISTS agent_id INT`);
                 await pool.query(`ALTER TABLE commissions ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'pending'`);
+                await pool.query(`ALTER TABLE commissions ADD COLUMN IF NOT EXISTS payment_date TIMESTAMP`);
             } catch (e) { console.log('Commissions column sync: ' + e.message); }
 
             // Ensure essential roles exist

@@ -198,10 +198,10 @@ async function getRevenueAnalyticsData() {
             [topCustomers]
         ] = await Promise.all([
             pool.query(`SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE status = 'success'`),
-            pool.query(`SELECT COUNT(DISTINCT id) as count FROM shops WHERE subscription_status = 'paid' AND subscription_expiry >= CURDATE()`),
-            pool.query(`SELECT DATE_FORMAT(created_at, '%b %Y') as month, COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND created_at >= DATE_SUB(NOW(), INTERVAL 12 MONTH) GROUP BY month`),
-            pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE())`),
-            pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND MONTH(created_at) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND YEAR(created_at) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH))`),
+            pool.query(`SELECT COUNT(DISTINCT id) as count FROM shops WHERE subscription_status = 'paid' AND subscription_expiry >= CURRENT_DATE`),
+            pool.query(`SELECT TO_CHAR(created_at, 'Mon YYYY') as month, COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND created_at >= CURRENT_DATE - INTERVAL '12 months' GROUP BY month`),
+            pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND EXTRACT(MONTH FROM created_at) = EXTRACT(MONTH FROM CURRENT_DATE) AND EXTRACT(YEAR FROM created_at) = EXTRACT(YEAR FROM CURRENT_DATE)`),
+            pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND EXTRACT(MONTH FROM created_at) = EXTRACT(MONTH FROM CURRENT_DATE - INTERVAL '1 month') AND EXTRACT(YEAR FROM created_at) = EXTRACT(YEAR FROM CURRENT_DATE - INTERVAL '1 month')`),
             pool.query(`SELECT COUNT(*) as total, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) as successful, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed FROM transactions`),
             pool.query(`SELECT CASE WHEN amount >= 5000 THEN 'Yearly' ELSE 'Monthly' END as plan_type, COALESCE(SUM(amount), 0) as total_revenue FROM transactions WHERE status = 'success' GROUP BY plan_type`),
             pool.query(`SELECT s.name as shop_name, u.name as owner_name, COALESCE(SUM(t.amount), 0) as total_paid, COUNT(t.id) as payment_count FROM transactions t LEFT JOIN shops s ON t.shop_id = s.id LEFT JOIN users u ON s.owner_id = u.id WHERE t.status = 'success' GROUP BY t.shop_id, s.name, u.name ORDER BY total_paid DESC LIMIT 5`)
