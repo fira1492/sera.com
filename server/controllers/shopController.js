@@ -62,7 +62,7 @@ exports.addStaff = async (req, res) => {
         // Count existing staff (excluding owner)
         const [staffCount] = await pool.query('SELECT COUNT(*) as count FROM users WHERE shop_id = ? AND id != ?', [shopId, shop[0].owner_id]);
 
-        if (shop[0].subscription_status !== 'active' && staffCount[0].count >= 1) {
+        if (!['paid', 'trial'].includes(shop[0].subscription_status) && staffCount[0].count >= 1) {
             return res.status(403).json({ success: false, message: 'Free limit reached (1 Staff). Upgrade to Premium for unlimited staff!' });
         }
 

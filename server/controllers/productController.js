@@ -51,7 +51,7 @@ exports.addProduct = async (req, res) => {
         const [shops] = await pool.query('SELECT subscription_status FROM shops WHERE id = ?', [shopId]);
         const status = shops[0]?.subscription_status;
 
-        if (status !== 'active') {
+        if (!['paid', 'trial'].includes(status)) {
             const [countResult] = await pool.query('SELECT COUNT(*) as count FROM products WHERE shop_id = ?', [shopId]);
             const count = countResult[0].count;
 
