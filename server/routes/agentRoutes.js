@@ -4,16 +4,17 @@ const { pool } = require('../config/db');
 const { authenticate, authorize } = require('../middleware/authMiddleware');
 
 // Get agent stats and referrals
-// Get agent stats and referrals (Resilient Partial Loading)
+// Get agent stats and referrals (Resilient Partial Loading with Debugging)
 router.get('/stats', authenticate, authorize('Agent'), async (req, res) => {
-    // Initialize default response structure
+    // Initialize response with error tracking
     const responseData = {
         stats: { total_referrals: 0, earned_commissions: 0, pending_commissions: 0 },
         referrals: [],
         commissions: [],
         broadcasts: [],
         telegramConnected: false,
-        telegramChatId: null
+        telegramChatId: null,
+        _errors: [] // Debugging errors
     };
 
     const agentId = req.user.id;
@@ -29,7 +30,10 @@ router.get('/stats', authenticate, authorize('Agent'), async (req, res) => {
                 [agentId, agentId, agentId]
             );
             if (stats && stats[0]) responseData.stats = stats[0];
-        } catch (err) { console.error('Agent Stats Fetch Error:', err.message); }
+        } catch (err) {
+            responseData._errors.push({ section: 'stats', error: err.message });
+            console.error('Agent Stats Fetch Error:', err.message);
+        }
 
         // 2. Get Referrals
         try {
@@ -42,7 +46,10 @@ router.get('/stats', authenticate, authorize('Agent'), async (req, res) => {
                 [agentId]
             );
             responseData.referrals = referrals || [];
-        } catch (err) { console.error('Agent Referrals Fetch Error:', err.message); }
+        } catch (err) {
+            responseData._errors.push({ section: 'referrals', error: err.message });
+            console.error('Agent Referrals Fetch Error:', err.message);
+        }
 
         // 3. Get Commissions
         try {
@@ -55,7 +62,10 @@ router.get('/stats', authenticate, authorize('Agent'), async (req, res) => {
                 [agentId]
             );
             responseData.commissions = commissions || [];
-        } catch (err) { console.error('Agent Commissions Fetch Error:', err.message); }
+        } catch (err) {
+            responseData._errors.push({ section: 'commissions', error: err.message });
+            console.error('Agent Commissions Fetch Error:', err.message);
+        }
 
         // 4. Get Broadcasts (Non-critical)
         try {
@@ -63,14 +73,18 @@ router.get('/stats', authenticate, authorize('Agent'), async (req, res) => {
                 'SELECT * FROM broadcasts ORDER BY sent_at DESC LIMIT 5'
             );
             responseData.broadcasts = broadcasts || [];
-        } catch (err) { console.error('Agent Broadcasts Fetch Error:', err.message); }
+        } catch (err) {
+            responseData._errors.push({ section: 'broadcasts', error: err.message });
+        }
 
         // 5. Get Telegram Status
         try {
             const [userDetails] = await pool.query('SELECT telegram_chat_id FROM users WHERE id = ?', [agentId]);
             responseData.telegramConnected = !!userDetails[0]?.telegram_chat_id;
             responseData.telegramChatId = userDetails[0]?.telegram_chat_id;
-        } catch (err) { console.error('Agent Telegram Fetch Error:', err.message); }
+        } catch (err) {
+            responseData._errors.push({ section: 'telegram', error: err.message });
+        }
 
         res.json({
             success: true,
@@ -79,8 +93,7 @@ router.get('/stats', authenticate, authorize('Agent'), async (req, res) => {
 
     } catch (globalError) {
         console.error('Critical Agent Dashboard Error:', globalError);
-        // Even in critical failure, return empty structure to prevent frontend crash
-        res.json({ success: true, data: responseData });
+        res.json({ success: true, data: responseData, _critical: globalError.message });
     }
 });
 
