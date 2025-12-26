@@ -4,62 +4,83 @@ const { pool } = require('../config/db');
 const { authenticate, authorize } = require('../middleware/authMiddleware');
 
 // Get agent stats and referrals
+// Get agent stats and referrals (Resilient Partial Loading)
 router.get('/stats', authenticate, authorize('Agent'), async (req, res) => {
+    // Initialize default response structure
+    const responseData = {
+        stats: { total_referrals: 0, earned_commissions: 0, pending_commissions: 0 },
+        referrals: [],
+        commissions: [],
+        broadcasts: [],
+        telegramConnected: false,
+        telegramChatId: null
+    };
+
+    const agentId = req.user.id;
+
     try {
-        const agentId = req.user.id;
+        // 1. Get Stats (Critical)
+        try {
+            const [stats] = await pool.query(
+                `SELECT 
+                    (SELECT COUNT(*) FROM users WHERE referred_by = ?) as total_referrals,
+                    (SELECT COALESCE(SUM(amount), 0) FROM commissions WHERE agent_id = ? AND status = 'paid') as earned_commissions,
+                    (SELECT COALESCE(SUM(amount), 0) FROM commissions WHERE agent_id = ? AND status = 'pending') as pending_commissions`,
+                [agentId, agentId, agentId]
+            );
+            if (stats && stats[0]) responseData.stats = stats[0];
+        } catch (err) { console.error('Agent Stats Fetch Error:', err.message); }
 
-        // Get stats
-        const [stats] = await pool.query(
-            `SELECT 
-                (SELECT COUNT(*) FROM users WHERE referred_by = ?) as total_referrals,
-                (SELECT COALESCE(SUM(amount), 0) FROM commissions WHERE agent_id = ? AND status = 'paid') as earned_commissions,
-                (SELECT COALESCE(SUM(amount), 0) FROM commissions WHERE agent_id = ? AND status = 'pending') as pending_commissions`,
-            [agentId, agentId, agentId]
-        );
+        // 2. Get Referrals
+        try {
+            const [referrals] = await pool.query(
+                `SELECT u.name, u.email, u.created_at, s.subscription_status
+                 FROM users u
+                 LEFT JOIN shops s ON u.shop_id = s.id
+                 WHERE u.referred_by = ?
+                 ORDER BY u.created_at DESC LIMIT 50`,
+                [agentId]
+            );
+            responseData.referrals = referrals || [];
+        } catch (err) { console.error('Agent Referrals Fetch Error:', err.message); }
 
-        // Get referral list
-        const [referrals] = await pool.query(
-            `SELECT u.name, u.email, u.created_at, s.subscription_status
-             FROM users u
-             LEFT JOIN shops s ON u.shop_id = s.id
-             WHERE u.referred_by = ?
-             ORDER BY u.created_at DESC`,
-            [agentId]
-        );
+        // 3. Get Commissions
+        try {
+            const [commissions] = await pool.query(
+                `SELECT c.*, s.name as shop_name
+                 FROM commissions c
+                 JOIN shops s ON c.referred_shop_id = s.id
+                 WHERE c.agent_id = ?
+                 ORDER BY c.created_at DESC LIMIT 50`,
+                [agentId]
+            );
+            responseData.commissions = commissions || [];
+        } catch (err) { console.error('Agent Commissions Fetch Error:', err.message); }
 
-        // Get recent commissions
-        const [commissions] = await pool.query(
-            `SELECT c.*, s.name as shop_name
-             FROM commissions c
-             JOIN shops s ON c.referred_shop_id = s.id
-             WHERE c.agent_id = ?
-             ORDER BY c.created_at DESC`,
-            [agentId]
-        );
+        // 4. Get Broadcasts (Non-critical)
+        try {
+            const [broadcasts] = await pool.query(
+                'SELECT * FROM broadcasts ORDER BY sent_at DESC LIMIT 5'
+            );
+            responseData.broadcasts = broadcasts || [];
+        } catch (err) { console.error('Agent Broadcasts Fetch Error:', err.message); }
 
-        // Get recent broadcasts
-        const [broadcasts] = await pool.query(
-            'SELECT * FROM broadcasts ORDER BY sent_at DESC LIMIT 5'
-        );
-
-        // Get user details for Telegram status
-        const [userDetails] = await pool.query('SELECT telegram_chat_id FROM users WHERE id = ?', [agentId]);
-        const telegramConnected = !!userDetails[0]?.telegram_chat_id;
+        // 5. Get Telegram Status
+        try {
+            const [userDetails] = await pool.query('SELECT telegram_chat_id FROM users WHERE id = ?', [agentId]);
+            responseData.telegramConnected = !!userDetails[0]?.telegram_chat_id;
+            responseData.telegramChatId = userDetails[0]?.telegram_chat_id;
+        } catch (err) { console.error('Agent Telegram Fetch Error:', err.message); }
 
         res.json({
             success: true,
-            data: {
-                stats: stats[0],
-                referrals,
-                commissions,
-                broadcasts,
-                telegramConnected,
-                telegramChatId: userDetails[0]?.telegram_chat_id
-            }
+            data: responseData
         });
-    } catch (error) {
-        console.error('Agent stats error:', error);
-        res.status(500).json({ success: false, message: 'Server error' });
+
+    } catch (globalError) {
+        console.error('Critical Agent Dashboard Error:', globalError);
+        // Even in critical failure, return empty structure to prevent frontend crash
+        res.json({ success: true, data: responseData });
     }
 });
 
