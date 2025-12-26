@@ -226,9 +226,9 @@ export default function SubscriptionPage() {
 
                         <Button
                             onClick={handleUpgrade}
-                            disabled={loading || isCurrentCycle}
+                            disabled={loading || isPaid}
                             fullWidth
-                            className={`font-semibold py-4 rounded-xl shadow-lg ${isCurrentCycle
+                            className={`font-semibold py-4 rounded-xl shadow-lg ${isPaid
                                 ? 'bg-green-600 hover:bg-green-600 text-white cursor-default'
                                 : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-indigo-600/20'
                                 }`}
@@ -236,6 +236,10 @@ export default function SubscriptionPage() {
                             {isCurrentCycle ? (
                                 <span className="flex items-center justify-center gap-2">
                                     <Check className="w-5 h-5" /> Current Plan
+                                </span>
+                            ) : isPaid ? (
+                                <span className="flex items-center justify-center gap-2">
+                                    <Check className="w-5 h-5" /> Active Premium {isLikelyYearly ? '(Yearly)' : '(Monthly)'}
                                 </span>
                             ) : loading ? 'Processing...' : (
                                 <span className="flex items-center justify-center gap-2">
