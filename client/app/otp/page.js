@@ -42,10 +42,7 @@ export default function OTPPage() {
 
         setLoading(true);
         const success = await verifyOTP(otp);
-        if (success) {
-            // Redirect handled in AuthContext or here
-            toast.success('Verification successful!');
-        } else {
+        if (!success) {
             setLoading(false);
         }
     };
@@ -125,8 +122,8 @@ export default function OTPPage() {
                             onClick={handleResendOTP}
                             disabled={countdown > 0 || resendLoading}
                             className={`flex items-center gap-2 text-sm transition-colors ${countdown > 0
-                                    ? 'text-gray-600 cursor-not-allowed'
-                                    : 'text-indigo-400 hover:text-indigo-300'
+                                ? 'text-gray-600 cursor-not-allowed'
+                                : 'text-indigo-400 hover:text-indigo-300'
                                 }`}
                         >
                             <Timer className="w-4 h-4" />

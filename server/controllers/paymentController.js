@@ -113,7 +113,8 @@ exports.verifyPayment = async (req, res) => {
 
             // Determine subscription duration based on amount
             // 500 ETB = Monthly (30 days), 5000 ETB = Yearly (365 days)
-            const addedDays = transaction.amount >= 5000 ? 365 : 30;
+            // Fix: If user pays >= 4500, count as Yearly Upgrade (365 days)
+            const addedDays = transaction.amount >= 4500 ? 365 : 30;
 
             // Get current expiry
             const [shops] = await pool.query('SELECT subscription_expiry FROM shops WHERE id = ?', [transaction.shop_id]);
