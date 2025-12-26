@@ -276,11 +276,17 @@ exports.getProfile = async (req, res) => {
             [req.user.id]
         );
 
-        if (users.length === 0) {
-            return res.status(404).json({ success: false, message: 'User not found' });
+        const user = users[0];
+
+        // Self-Healing: Generate referral code if missing for Agents
+        if (user.role_name === 'Agent' && !user.referral_code) {
+            console.log(`🔧 Generating missing referral code for Agent ID: ${user.id}`);
+            const newCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+            await pool.query('UPDATE users SET referral_code = ? WHERE id = ?', [newCode, user.id]);
+            user.referral_code = newCode;
         }
 
-        res.json({ success: true, user: users[0] });
+        res.json({ success: true, user: user });
     } catch (error) {
         console.error('Get profile error:', error);
         res.status(500).json({ success: false, message: 'Server error' });
