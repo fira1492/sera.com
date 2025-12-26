@@ -16,6 +16,14 @@ export default function SubscriptionPage() {
     const [loading, setLoading] = useState(false);
     const [billingCycle, setBillingCycle] = useState('monthly'); // 'monthly' or 'yearly'
 
+    // Logic for Plan Recognition
+    const expiryDate = new Date(user?.subscription_expiry);
+    const now = new Date();
+    const daysRemaining = Math.max(0, Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24)));
+    const isPaid = user?.subscription_status === 'paid';
+    const isLikelyYearly = isPaid && daysRemaining > 45; // Heuristic: more than 45 days left means they likely have a year
+    const isLikelyMonthly = isPaid && !isLikelyYearly;
+
     if (!mounted) return null;
 
     const handleUpgrade = async () => {
@@ -23,7 +31,11 @@ export default function SubscriptionPage() {
             setLoading(true);
 
             // Plan details based on billing cycle
-            const amount = billingCycle === 'monthly' ? 500 : 5000; // 500 ETB monthly, 5000 ETB yearly
+            // Upgrade Logic: If they are monthly and want yearly, give it for 4500
+            let amount = billingCycle === 'monthly' ? 500 : 5000;
+            if (isLikelyMonthly && billingCycle === 'yearly') {
+                amount = 4500;
+            }
 
             // Assuming user has name properties or we split the name
             const [firstName, ...lastNameParts] = (user?.name || '').split(' ');
@@ -34,7 +46,7 @@ export default function SubscriptionPage() {
                 email: user?.email,
                 first_name: firstName,
                 last_name: lastName,
-                phone_number: '0900000000', // You might want to collect this if not in user profile
+                phone_number: user?.phone || '0900000000',
             };
 
             const { data } = await api.post('/payment/initialize', payload);
@@ -55,6 +67,10 @@ export default function SubscriptionPage() {
     };
 
     const isExpired = user?.subscription_status === 'expired';
+    const isYearlySelected = billingCycle === 'yearly';
+
+    // Determine if the selected cycle is the user's current one
+    const isCurrentCycle = (isLikelyMonthly && !isYearlySelected) || (isLikelyYearly && isYearlySelected);
 
     return (
         <div className="min-h-screen bg-[#030712] text-white">
@@ -93,12 +109,14 @@ export default function SubscriptionPage() {
                         <Zap className={`w-8 h-8 ${isExpired ? 'text-red-500' : 'text-indigo-400'}`} />
                     </div>
                     <h1 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400 mb-4">
-                        {isExpired ? 'Your Trial Has Ended' : 'Upgrade Your Shop'}
+                        {isExpired ? 'Your Trial Has Ended' : isLikelyMonthly && isYearlySelected ? 'Upgrade to Yearly' : 'Upgrade Your Shop'}
                     </h1>
                     <p className={`text-lg max-w-2xl mx-auto ${isExpired ? 'text-red-400 font-medium' : 'text-gray-400'}`}>
                         {isExpired
                             ? 'Your access has been locked. Please upgrade to Premium to restore access to your dashboard and data.'
-                            : 'Unlock powerful features to grow your business with our Premium Plan. Scale without limits.'}
+                            : isLikelyMonthly && isYearlySelected
+                                ? 'Upgrade to our Yearly Plan for a discounted price and save more in the long run!'
+                                : 'Unlock powerful features to grow your business with our Premium Plan. Scale without limits.'}
                     </p>
                 </div>
 
@@ -177,7 +195,7 @@ export default function SubscriptionPage() {
 
                             <div className="flex items-baseline justify-center mt-2">
                                 <span className="text-4xl font-bold text-white">
-                                    {billingCycle === 'monthly' ? '500' : '5,000'} ETB
+                                    {billingCycle === 'monthly' ? '500' : (isLikelyMonthly ? '4,500' : '5,000')} ETB
                                 </span>
                                 <span className="text-indigo-200/60 ml-2">/ {billingCycle === 'monthly' ? 'month' : 'year'}</span>
                             </div>
@@ -208,20 +226,20 @@ export default function SubscriptionPage() {
 
                         <Button
                             onClick={handleUpgrade}
-                            disabled={loading || user?.subscription_status === 'paid'}
+                            disabled={loading || isCurrentCycle}
                             fullWidth
-                            className={`font-semibold py-4 rounded-xl shadow-lg ${user?.subscription_status === 'paid'
+                            className={`font-semibold py-4 rounded-xl shadow-lg ${isCurrentCycle
                                 ? 'bg-green-600 hover:bg-green-600 text-white cursor-default'
                                 : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-indigo-600/20'
                                 }`}
                         >
-                            {user?.subscription_status === 'paid' ? (
+                            {isCurrentCycle ? (
                                 <span className="flex items-center justify-center gap-2">
                                     <Check className="w-5 h-5" /> Current Plan
                                 </span>
                             ) : loading ? 'Processing...' : (
                                 <span className="flex items-center justify-center gap-2">
-                                    Upgrade with Chapa <CreditCard className="w-4 h-4" />
+                                    {isLikelyMonthly && isYearlySelected ? 'Upgrade to Yearly' : 'Upgrade with Chapa'} <CreditCard className="w-4 h-4" />
                                 </span>
                             )}
                         </Button>
