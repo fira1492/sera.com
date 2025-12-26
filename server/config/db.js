@@ -11,9 +11,9 @@ if (process.env.DATABASE_URL) {
     rawPool = new Pool({
         connectionString: process.env.DATABASE_URL,
         ssl: { rejectUnauthorized: false },
-        connectionTimeoutMillis: 5000,
-        idleTimeoutMillis: 30000,
-        max: 15
+        connectionTimeoutMillis: 2000, // Fail fast if pool is full
+        idleTimeoutMillis: 5000,       // Release idle clients quickly
+        max: 4                         // Strictly limit pool size for Render Free Tier
     });
 } else {
     rawPool = mysql.createPool({
