@@ -164,19 +164,20 @@ export default function POSPage() {
         setShowOfflineQueue(true);
     };
 
-    const syncIndividualSale = async (sale, index) => {
-        if (processing) return;
+    const [syncingIds, setSyncingIds] = useState(new Set());
 
-        setProcessing(true);
+    const syncIndividualSale = async (sale) => {
+        if (!sale?.offline_id) return;
+        if (syncingIds.has(sale.offline_id)) return;
+
+        setSyncingIds(prev => new Set(prev).add(sale.offline_id));
         const toastId = toast.loading("Syncing selected sale...");
 
         try {
             // Validate
-            if (!sale || !sale.items || sale.items.length === 0) {
-                // Corrupt data cleanup
+            if (!sale.items || sale.items.length === 0) {
                 removeSaleFromQueue(sale.offline_id);
                 toast.error("Removed corrupt data", { id: toastId });
-                setProcessing(false);
                 return;
             }
 
@@ -191,9 +192,8 @@ export default function POSPage() {
 
             // Success: Remove from queue
             removeSaleFromQueue(sale.offline_id);
-
             toast.success("Sale synced successfully!", { id: toastId });
-            fetchProducts(); // Refresh stock
+            fetchProducts();
 
         } catch (error) {
             const errMsg = error.response?.data?.message || '';
@@ -205,7 +205,11 @@ export default function POSPage() {
                 toast.error(`Failed: ${errMsg || 'Connection Error'}`, { id: toastId });
             }
         } finally {
-            setProcessing(false);
+            setSyncingIds(prev => {
+                const next = new Set(prev);
+                next.delete(sale.offline_id);
+                return next;
+            });
         }
     };
 
@@ -415,7 +419,7 @@ export default function POSPage() {
                             </div>
                             <div>
                                 <h1 className={`text-2xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                                    {t('pos')} <span className="text-[10px] opacity-20 font-mono">v14</span>
+                                    {t('pos')} <span className="text-[10px] opacity-20 font-mono">v16</span>
                                 </h1>
                                 <div className="flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -933,12 +937,12 @@ export default function POSPage() {
                                 <div className="flex items-center gap-3">
                                     <Button
                                         size="sm"
-                                        disabled={processing}
-                                        onClick={() => syncIndividualSale(sale, idx)}
+                                        disabled={syncingIds.has(sale.offline_id)}
+                                        onClick={() => syncIndividualSale(sale)}
                                         className={theme === 'light' ? 'bg-indigo-600 text-white' : 'bg-indigo-500 text-white'}
                                     >
-                                        <TrendingUp className={`w-4 h-4 mr-2 ${processing ? 'animate-spin' : ''}`} />
-                                        Sync Now
+                                        <TrendingUp className={`w-4 h-4 mr-2 ${syncingIds.has(sale.offline_id) ? 'animate-spin' : ''}`} />
+                                        {syncingIds.has(sale.offline_id) ? 'Syncing...' : 'Sync Now'}
                                     </Button>
                                     <button
                                         onClick={() => {
