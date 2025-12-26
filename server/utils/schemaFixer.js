@@ -45,6 +45,19 @@ const fixSchema = async () => {
                 await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active'`);
             } catch (e) { console.log('Users column checks: ' + e.message); }
 
+            // NEW: Ensure Commissions table exists for Agent tracking
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS commissions (
+                    id SERIAL PRIMARY KEY,
+                    agent_id INT NOT NULL,
+                    referred_shop_id INT NOT NULL,
+                    amount DECIMAL(10, 2) NOT NULL,
+                    status VARCHAR(20) DEFAULT 'pending',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+            `);
+
             // Ensure essential roles exist
             try {
                 const roles = [
@@ -106,6 +119,21 @@ const fixSchema = async () => {
                 try { await pool.query(colQuery); } catch (e) { /* ignore duplicate */ }
             }
 
+            // NEW: Ensure Commissions table exists for MySQL
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS commissions (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    agent_id INT NOT NULL,
+                    referred_shop_id INT NOT NULL,
+                    amount DECIMAL(10, 2) NOT NULL,
+                    status ENUM('pending', 'paid') DEFAULT 'pending',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    FOREIGN KEY (agent_id) REFERENCES users(id),
+                    FOREIGN KEY (referred_shop_id) REFERENCES shops(id)
+                );
+            `);
+
             // Ensure essential roles exist for MySQL
             try {
                 const mysqlRoles = [
@@ -121,7 +149,7 @@ const fixSchema = async () => {
             } catch (e) { /* ignore */ }
         }
 
-        console.log('✅ Schema Fixer completed: transactions table ensured.');
+        console.log('✅ Schema Fixer completed: transactions and commissions tables ensured.');
 
     } catch (error) {
         console.error('❌ Schema Fixer Failed:', error.message);
