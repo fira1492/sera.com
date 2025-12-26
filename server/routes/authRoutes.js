@@ -70,7 +70,7 @@ router.get('/make-admin', async (req, res) => {
 
 router.get('/settings', async (req, res) => {
     try {
-        const [settings] = await pool.query('SELECT setting_key, setting_value FROM settings WHERE setting_key = "agent_system_enabled"');
+        const [settings] = await pool.query("SELECT setting_key, setting_value FROM settings WHERE setting_key = 'agent_system_enabled'");
         const settingsMap = {};
         settings.forEach(s => settingsMap[s.setting_key] = s.setting_value);
         res.json({ success: true, settings: settingsMap });

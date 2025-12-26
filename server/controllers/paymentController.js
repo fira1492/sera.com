@@ -126,9 +126,8 @@ exports.verifyPayment = async (req, res) => {
             currentExpiry.setDate(currentExpiry.getDate() + addedDays);
             const newExpiry = currentExpiry.toISOString().split('T')[0];
 
-            // Update shop subscription
             await pool.query(
-                'UPDATE shops SET subscription_status = "paid", subscription_expiry = ?, last_payment_date = NOW() WHERE id = ?',
+                "UPDATE shops SET subscription_status = 'paid', subscription_expiry = ?, last_payment_date = NOW() WHERE id = ?",
                 [newExpiry, transaction.shop_id]
             );
 
@@ -155,7 +154,7 @@ exports.verifyPayment = async (req, res) => {
 
             return res.json({ success: true, message: 'Payment verified successfully' });
         } else {
-            await pool.query('UPDATE transactions SET status = "failed" WHERE id = ?', [transaction.id]);
+            await pool.query("UPDATE transactions SET status = 'failed' WHERE id = ?", [transaction.id]);
             return res.status(400).json({ success: false, message: 'Payment verification failed' });
         }
 

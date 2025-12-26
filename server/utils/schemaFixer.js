@@ -120,7 +120,7 @@ const fixSchema = async () => {
                 'ALTER TABLE users ADD COLUMN bank_account VARCHAR(100) NULL',
                 'ALTER TABLE users ADD COLUMN referral_code VARCHAR(20) NULL',
                 'ALTER TABLE users ADD COLUMN referred_by INT NULL',
-                'ALTER TABLE users ADD COLUMN status VARCHAR(20) DEFAULT "active"'
+                'ALTER TABLE users ADD COLUMN status VARCHAR(20) DEFAULT \'active\''
             ];
             for (const colQuery of mysqlUserCols) {
                 try { await pool.query(colQuery); } catch (e) { /* ignore duplicate */ }
