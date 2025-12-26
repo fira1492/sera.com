@@ -42,15 +42,17 @@ export function AuthProvider({ children }) {
                 setUser(data.user);
                 toast.success('Login successful!');
 
-                // Redirect based on role
-                if (data.user.role === 'Admin') {
-                    router.push('/admin');
-                } else if (data.user.role === 'Agent') {
-                    router.push('/agent');
-                } else if (data.user.role === 'Shop Owner') {
-                    router.push('/dashboard');
-                } else {
-                    router.push('/pos');
+                // Redirect based on role (Forcing Hard Redirect to bypass soft-routing 404s)
+                if (typeof window !== 'undefined') {
+                    if (data.user.role === 'Admin') {
+                        window.location.href = '/admin';
+                    } else if (data.user.role === 'Agent') {
+                        window.location.href = '/agent';
+                    } else if (data.user.role === 'Shop Owner') {
+                        window.location.href = '/dashboard';
+                    } else {
+                        window.location.href = '/pos';
+                    }
                 }
 
                 return true;
@@ -109,15 +111,17 @@ export function AuthProvider({ children }) {
                     return true;
                 }
 
-                // Redirect based on role
-                if (data.user.role === 'Admin') {
-                    router.push('/admin');
-                } else if (data.user.role === 'Agent') {
-                    router.push('/agent');
-                } else if (data.user.role === 'Shop Owner') {
-                    router.push('/dashboard');
-                } else {
-                    router.push('/pos');
+                // Redirect based on role (Forcing Hard Redirect to bypass soft-routing 404s)
+                if (typeof window !== 'undefined') {
+                    if (data.user.role === 'Admin') {
+                        window.location.href = '/admin';
+                    } else if (data.user.role === 'Agent') {
+                        window.location.href = '/agent';
+                    } else if (data.user.role === 'Shop Owner') {
+                        window.location.href = '/dashboard';
+                    } else {
+                        window.location.href = '/pos';
+                    }
                 }
                 return true;
             }
