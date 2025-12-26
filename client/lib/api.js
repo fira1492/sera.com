@@ -28,10 +28,17 @@ api.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response?.status === 401) {
-            if (typeof window !== 'undefined') {
-                localStorage.removeItem('token');
-                localStorage.removeItem('user');
-                window.location.href = '/login';
+            // Only auto-logout if it's truly an invalid token, not a temporary server/DB glich
+            const errMsg = error.response?.data?.message || '';
+            const errDetail = error.response?.data?.error || '';
+
+            // If it's a DB connection error masquerading as 401, DON'T logout
+            if (!errDetail.includes('Connection') && !errDetail.includes('MaxClients')) {
+                if (typeof window !== 'undefined') {
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    window.location.href = '/login';
+                }
             }
         }
 
