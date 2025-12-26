@@ -58,6 +58,13 @@ const fixSchema = async () => {
                 );
             `);
 
+            // Agression Fix: Ensure the specific column exists even if table was created differently before
+            try {
+                await pool.query(`ALTER TABLE commissions ADD COLUMN IF NOT EXISTS referred_shop_id INT`);
+                await pool.query(`ALTER TABLE commissions ADD COLUMN IF NOT EXISTS agent_id INT`);
+                await pool.query(`ALTER TABLE commissions ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'pending'`);
+            } catch (e) { console.log('Commissions column sync: ' + e.message); }
+
             // Ensure essential roles exist
             try {
                 const roles = [
