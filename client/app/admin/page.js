@@ -27,7 +27,9 @@ import {
     Search,
     Filter,
     Clock,
-    Zap
+    Zap,
+    Activity,
+    ArrowRight
 } from 'lucide-react';
 
 export default function AdminDashboard() {
