@@ -96,7 +96,7 @@ const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
 
-// Triggering deployment for offline sync and user schema updates v33 (Enterprise Suite)
+// Triggering deployment for offline sync and user schema updates v34 (Enterprise UI Suite)
 const startServer = async () => {
     try {
         console.log('⏳ Initializing server...');

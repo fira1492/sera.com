@@ -188,12 +188,12 @@ export default function AdminRevenuePage() {
 
                     {/* Growth Rate */}
                     <div className={`group relative overflow-hidden rounded-2xl backdrop-blur-xl border border-white/20 p-6 hover:scale-105 transition-transform duration-300 shadow-2xl ${revenueData?.growthRate >= 0
-                            ? 'bg-gradient-to-br from-emerald-500/20 to-teal-500/20'
-                            : 'bg-gradient-to-br from-red-500/20 to-orange-500/20'
+                        ? 'bg-gradient-to-br from-emerald-500/20 to-teal-500/20'
+                        : 'bg-gradient-to-br from-red-500/20 to-orange-500/20'
                         }`}>
                         <div className={`absolute inset-0 transition-all duration-300 ${revenueData?.growthRate >= 0
-                                ? 'bg-gradient-to-br from-emerald-600/0 to-teal-600/0 group-hover:from-emerald-600/10 group-hover:to-teal-600/10'
-                                : 'bg-gradient-to-br from-red-600/0 to-orange-600/0 group-hover:from-red-600/10 group-hover:to-orange-600/10'
+                            ? 'bg-gradient-to-br from-emerald-600/0 to-teal-600/0 group-hover:from-emerald-600/10 group-hover:to-teal-600/10'
+                            : 'bg-gradient-to-br from-red-600/0 to-orange-600/0 group-hover:from-red-600/10 group-hover:to-orange-600/10'
                             }`}></div>
                         <div className="relative">
                             <div className="flex items-center justify-between mb-4">
@@ -376,6 +376,96 @@ export default function AdminRevenuePage() {
                                     </div>
                                 </div>
                             ))}
+                        </div>
+                    </div>
+
+                    {/* Agent Leaderboard */}
+                    <div className="bg-white/5 backdrop-blur-xl p-8 rounded-3xl border border-white/10 shadow-2xl hover:shadow-purple-500/20 transition-all duration-500">
+                        <h3 className="text-xl font-bold text-white mb-6 flex items-center">
+                            <div className="bg-purple-500/30 p-2 rounded-lg mr-3">
+                                <TrendingUp className="w-5 h-5 text-purple-300" />
+                            </div>
+                            🏆 Top Agent Leaderboard
+                        </h3>
+                        <div className="space-y-3">
+                            {(revenueData?.agentLeaderboard || []).length > 0 ? (
+                                revenueData.agentLeaderboard.map((agent, index) => (
+                                    <div
+                                        key={index}
+                                        className="flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 rounded-xl border border-white/10 transition-all duration-300 hover:scale-[1.02]"
+                                    >
+                                        <div className="flex items-center flex-1">
+                                            <div className={`rounded-full w-10 h-10 flex items-center justify-center mr-4 font-bold text-white shadow-lg ${index === 0 ? 'bg-gradient-to-br from-yellow-500 to-amber-500' :
+                                                    index === 1 ? 'bg-gradient-to-br from-gray-400 to-gray-500' :
+                                                        index === 2 ? 'bg-gradient-to-br from-amber-600 to-yellow-700' :
+                                                            'bg-gradient-to-br from-purple-500 to-pink-500'
+                                                }`}>
+                                                #{index + 1}
+                                            </div>
+                                            <div>
+                                                <p className="font-semibold text-white">{agent.name}</p>
+                                                <p className="text-sm text-gray-400">{agent.email}</p>
+                                            </div>
+                                        </div>
+                                        <div className="text-right mr-6">
+                                            <p className="font-bold text-green-400 text-lg">
+                                                {parseFloat(agent.total_earned || 0).toLocaleString()} ETB
+                                            </p>
+                                            <p className="text-xs text-gray-400">{agent.referral_count} referrals</p>
+                                        </div>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="text-center py-8 text-gray-400">
+                                    <p>No agent commissions data yet</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Live Activity Feed */}
+                    <div className="lg:col-span-2 bg-white/5 backdrop-blur-xl p-8 rounded-3xl border border-white/10 shadow-2xl hover:shadow-blue-500/20 transition-all duration-500">
+                        <h3 className="text-xl font-bold text-white mb-6 flex items-center">
+                            <div className="bg-blue-500/30 p-2 rounded-lg mr-3">
+                                <Clock className="w-5 h-5 text-blue-300" />
+                            </div>
+                            📡 Live Activity Feed
+                        </h3>
+                        <div className="space-y-3 max-h-96 overflow-y-auto custom-scrollbar">
+                            {(revenueData?.recentActivity || []).length > 0 ? (
+                                revenueData.recentActivity.map((activity, index) => (
+                                    <div
+                                        key={index}
+                                        className="flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 rounded-xl border border-white/10 transition-all duration-300"
+                                    >
+                                        <div className="flex items-center flex-1">
+                                            <div className="bg-green-500/20 p-3 rounded-lg mr-4">
+                                                <DollarSign className="w-5 h-5 text-green-400" />
+                                            </div>
+                                            <div>
+                                                <p className="font-semibold text-white">{activity.shop_name} just made a sale</p>
+                                                <p className="text-xs text-gray-400">
+                                                    {new Date(activity.created_at).toLocaleString('en-US', {
+                                                        month: 'short',
+                                                        day: 'numeric',
+                                                        hour: '2-digit',
+                                                        minute: '2-digit'
+                                                    })}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className="font-bold text-green-400 text-lg">
+                                                +{parseFloat(activity.total_amount || 0).toLocaleString()} ETB
+                                            </p>
+                                        </div>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="text-center py-8 text-gray-400">
+                                    <p>No recent sales activity</p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

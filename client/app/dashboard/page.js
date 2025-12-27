@@ -582,6 +582,53 @@ export default function ShopDashboard() {
                     />
                 </div>
 
+                {/* Profit Analytics Row */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
+                            ? 'bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200'
+                            : 'bg-gradient-to-br from-emerald-500/10 to-green-500/10 border-emerald-500/30'
+                        }`}>
+                        <div className="flex items-center justify-between mb-4">
+                            <div>
+                                <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`}>
+                                    💰 Total Profit (All Time)
+                                </p>
+                                <p className={`text-3xl font-black ${theme === 'light' ? 'text-emerald-700' : 'text-emerald-300'}`}>
+                                    {parseFloat(stats.totalProfit || 0).toLocaleString()} {t('etb')}
+                                </p>
+                            </div>
+                            <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-emerald-100' : 'bg-emerald-500/20'}`}>
+                                <DollarSign className={`w-8 h-8 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`} />
+                            </div>
+                        </div>
+                        <p className={`text-xs ${theme === 'light' ? 'text-emerald-600/70' : 'text-emerald-400/70'}`}>
+                            Revenue minus cost of goods sold
+                        </p>
+                    </div>
+
+                    <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
+                            ? 'bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200'
+                            : 'bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border-blue-500/30'
+                        }`}>
+                        <div className="flex items-center justify-between mb-4">
+                            <div>
+                                <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`}>
+                                    📊 Monthly Profit
+                                </p>
+                                <p className={`text-3xl font-black ${theme === 'light' ? 'text-blue-700' : 'text-blue-300'}`}>
+                                    {parseFloat(stats.monthlyProfit || 0).toLocaleString()} {t('etb')}
+                                </p>
+                            </div>
+                            <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-blue-100' : 'bg-blue-500/20'}`}>
+                                <TrendingUp className={`w-8 h-8 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`} />
+                            </div>
+                        </div>
+                        <p className={`text-xs ${theme === 'light' ? 'text-blue-600/70' : 'text-blue-400/70'}`}>
+                            Your actual earnings this month
+                        </p>
+                    </div>
+                </div>
+
                 {/* Charts */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
                     <Card title={t('daily_revenue_chart')} icon={TrendingUp}>
