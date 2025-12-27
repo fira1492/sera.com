@@ -29,4 +29,9 @@ router.post('/agents/:agentId/report', adminController.sendAgentReport);
 router.post('/broadcasts', adminController.sendBroadcast);
 router.get('/broadcasts', adminController.getBroadcasts);
 
+// Enterprise Admin Controls
+const enterpriseControls = require('../controllers/adminEnterpriseControls');
+router.post('/grant-access', enterpriseControls.grantFreeAccess);
+router.get('/churn-warnings', enterpriseControls.getChurnWarnings);
+
 module.exports = router;
