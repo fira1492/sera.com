@@ -31,6 +31,7 @@ import {
     Megaphone,
     Menu,
     X,
+    FileText
 } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useSettings } from '@/context/SettingsContext';
@@ -311,6 +312,9 @@ export default function ShopDashboard() {
                                         PRO
                                     </span>
                                 )}
+                                <span className={`${theme === 'light' ? 'bg-slate-100 text-slate-500' : 'bg-white/10 text-indigo-300'} text-[10px] font-mono px-2 py-1 rounded-lg border border-white/5`}>
+                                    ID: #{user?.shop_id}
+                                </span>
                             </div>
                             <p className={`${theme === 'light' ? 'text-slate-500' : 'text-indigo-200'} mt-1`}>{t('welcome')}, {user?.name}</p>
                         </div>
@@ -365,6 +369,16 @@ export default function ShopDashboard() {
                             >
                                 <Send className="w-4 h-4 md:mr-2" />
                                 <span className="hidden md:inline">{t('telegram')}</span>
+                            </Button>
+
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => router.push('/settings/receipt')}
+                                className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'}
+                            >
+                                <FileText className="w-4 h-4 md:mr-2" />
+                                <span className="hidden md:inline">Receipt Designer</span>
                             </Button>
 
                             {/* Theme & Language Toggles */}
@@ -463,6 +477,15 @@ export default function ShopDashboard() {
                                     >
                                         <Send className="w-4 h-4 mr-2" />
                                         {t('telegram')}
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => { router.push('/settings/receipt'); setShowMobileMenu(false); }}
+                                        className="w-full justify-start"
+                                    >
+                                        <FileText className="w-4 h-4 mr-2" />
+                                        Receipt Designer
                                     </Button>
                                 </div>
                             )}
@@ -643,8 +666,8 @@ export default function ShopDashboard() {
                 {/* Smart Inventory Forecast */}
                 {inventoryForecast.length > 0 && (
                     <div className={`mb-8 p-6 rounded-2xl border backdrop-blur-xl ${theme === 'light'
-                            ? 'bg-white border-slate-200'
-                            : 'bg-white/5 border-white/10'
+                        ? 'bg-white border-slate-200'
+                        : 'bg-white/5 border-white/10'
                         }`}>
                         <h3 className={`text-lg font-bold mb-4 flex items-center ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                             <TrendingDown className="w-5 h-5 mr-2 text-purple-500" />
@@ -655,26 +678,26 @@ export default function ShopDashboard() {
                                 <div
                                     key={forecast.product_id}
                                     className={`p-4 rounded-xl border transition-all ${forecast.alert_level === 'critical'
-                                            ? 'bg-red-50 border-red-300 dark:bg-red-500/10 dark:border-red-500/30'
-                                            : forecast.alert_level === 'warning'
-                                                ? 'bg-yellow-50 border-yellow-300 dark:bg-yellow-500/10 dark:border-yellow-500/30'
-                                                : 'bg-green-50 border-green-300 dark:bg-green-500/10 dark:border-green-500/30'
+                                        ? 'bg-red-50 border-red-300 dark:bg-red-500/10 dark:border-red-500/30'
+                                        : forecast.alert_level === 'warning'
+                                            ? 'bg-yellow-50 border-yellow-300 dark:bg-yellow-500/10 dark:border-yellow-500/30'
+                                            : 'bg-green-50 border-green-300 dark:bg-green-500/10 dark:border-green-500/30'
                                         }`}
                                 >
                                     <div className="flex justify-between items-start mb-2">
                                         <h4 className={`font-bold ${forecast.alert_level === 'critical'
-                                                ? 'text-red-700 dark:text-red-400'
-                                                : forecast.alert_level === 'warning'
-                                                    ? 'text-yellow-700 dark:text-yellow-400'
-                                                    : 'text-green-700 dark:text-green-400'
+                                            ? 'text-red-700 dark:text-red-400'
+                                            : forecast.alert_level === 'warning'
+                                                ? 'text-yellow-700 dark:text-yellow-400'
+                                                : 'text-green-700 dark:text-green-400'
                                             }`}>
                                             {forecast.product_name}
                                         </h4>
                                         <span className={`px-2 py-1 rounded-full text-xs font-bold ${forecast.alert_level === 'critical'
-                                                ? 'bg-red-200 text-red-800 dark:bg-red-500/30 dark:text-red-300'
-                                                : forecast.alert_level === 'warning'
-                                                    ? 'bg-yellow-200 text-yellow-800 dark:bg-yellow-500/30 dark:text-yellow-300'
-                                                    : 'bg-green-200 text-green-800 dark:bg-green-500/30 dark:text-green-300'
+                                            ? 'bg-red-200 text-red-800 dark:bg-red-500/30 dark:text-red-300'
+                                            : forecast.alert_level === 'warning'
+                                                ? 'bg-yellow-200 text-yellow-800 dark:bg-yellow-500/30 dark:text-yellow-300'
+                                                : 'bg-green-200 text-green-800 dark:bg-green-500/30 dark:text-green-300'
                                             }`}>
                                             {forecast.current_stock}
                                         </span>

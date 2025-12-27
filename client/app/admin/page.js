@@ -464,6 +464,7 @@ export default function AdminDashboard() {
                                     <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest">Email</th>
                                     <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest">Role</th>
                                     <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest">Status</th>
+                                    <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest text-right">Shop ID</th>
                                     <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest text-right">Actions</th>
                                 </tr>
                             </thead>
@@ -480,6 +481,9 @@ export default function AdminDashboard() {
                                                 }`}>
                                                 {user.status}
                                             </span>
+                                        </td>
+                                        <td className="py-4 px-4 text-sm text-right font-mono text-indigo-300">
+                                            #{user.shop_id || 'N/A'}
                                         </td>
                                         <td className="py-4 px-4 text-right">
                                             <Button
