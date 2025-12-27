@@ -146,7 +146,7 @@ async function getDashboardStatsData() {
 
 async function getAllUsersData() {
     const [users] = await pool.query(
-        `SELECT u.id, u.name, u.email, u.status, u.created_at,
+        `SELECT u.id, u.name, u.email, u.status, u.created_at, u.shop_id,
          r.name as role, s.name as shop_name, s.subscription_status
          FROM users u
          JOIN roles r ON u.role_id = r.id
