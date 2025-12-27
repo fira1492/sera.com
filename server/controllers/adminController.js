@@ -12,7 +12,7 @@ exports.sendBroadcast = async (req, res) => {
         if (!message) return res.status(400).json({ success: false, message: 'Message is required' });
 
         // Save to DB
-        await pool.query('INSERT INTO broadcasts (message, type) VALUES (?, ?)', [message, type || 'info']);
+        await pool.query('INSERT INTO broadcasts (message, type, target_role) VALUES (?, ?, ?)', [message, type || 'info', target_role || 'All']);
 
         // Send via Telegram
         // If target_role is 'Agent', we filter for Agents. Otherwise send to all (or handle per logic).

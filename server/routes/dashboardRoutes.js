@@ -92,8 +92,14 @@ router.get('/data', authenticate, async (req, res) => {
             role === 'Shop Owner'
                 ? wrapInfo(pool.query('SELECT * FROM shops WHERE id = ?', [shopId]), 'ShopDetails')
                 : Promise.resolve([[]]),
-            // 8: Latest broadcasts
-            wrapInfo(pool.query('SELECT * FROM broadcasts ORDER BY sent_at DESC LIMIT 5'), 'Broadcasts')
+            // 8: Latest broadcasts (Filtered by role and registration date)
+            wrapInfo(pool.query(
+                `SELECT * FROM broadcasts 
+                 WHERE (target_role = 'All' OR target_role = ? OR target_role IS NULL)
+                 AND sent_at >= ?
+                 ORDER BY sent_at DESC LIMIT 5`,
+                [req.user.role_name, req.user.created_at]
+            ), 'Broadcasts')
         ]);
 
         // Helper to safely get value regardless of case (MySQL vs Postgres)

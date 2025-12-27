@@ -67,10 +67,14 @@ router.get('/stats', authenticate, authorize('Agent'), async (req, res) => {
             console.error('Agent Commissions Fetch Error:', err.message);
         }
 
-        // 4. Get Broadcasts (Non-critical)
+        // 4. Get Broadcasts (Filtered by role and registration date)
         try {
             const [broadcasts] = await pool.query(
-                'SELECT * FROM broadcasts ORDER BY sent_at DESC LIMIT 5'
+                `SELECT * FROM broadcasts 
+                 WHERE (target_role = 'All' OR target_role = 'Agent' OR target_role IS NULL)
+                 AND sent_at >= ?
+                 ORDER BY sent_at DESC LIMIT 5`,
+                [req.user.created_at]
             );
             responseData.broadcasts = broadcasts || [];
         } catch (err) {

@@ -66,6 +66,11 @@ const fixSchema = async () => {
                 await pool.query(`ALTER TABLE commissions ADD COLUMN IF NOT EXISTS payment_date TIMESTAMP`);
             } catch (e) { console.log('Commissions column sync: ' + e.message); }
 
+            // BROADCASTS Update
+            try {
+                await pool.query(`ALTER TABLE broadcasts ADD COLUMN IF NOT EXISTS target_role VARCHAR(50) DEFAULT 'All'`);
+            } catch (e) { console.log('Broadcasts column sync: ' + e.message); }
+
             // Ensure essential roles exist
             try {
                 const roles = [
@@ -141,6 +146,10 @@ const fixSchema = async () => {
                     FOREIGN KEY (referred_shop_id) REFERENCES shops(id)
                 );
             `);
+
+            try {
+                await pool.query(`ALTER TABLE broadcasts ADD COLUMN target_role VARCHAR(50) DEFAULT 'All'`);
+            } catch (e) { /* ignore */ }
 
             // Ensure essential roles exist for MySQL
             try {
