@@ -18,9 +18,16 @@ import {
     LogOut,
     Bell,
     Settings as SettingsIcon,
-    Activity,
+    Calendar,
+    CheckCircle,
+    XCircle,
     Send,
-    ArrowRight,
+    MessageSquare,
+    ChevronRight,
+    Search,
+    Filter,
+    Clock,
+    Zap
 } from 'lucide-react';
 
 export default function AdminDashboard() {
