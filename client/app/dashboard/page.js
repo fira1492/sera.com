@@ -45,6 +45,7 @@ export default function ShopDashboard() {
     const [staff, setStaff] = useState([]);
     const [broadcasts, setBroadcasts] = useState([]);
     const [shopSubscription, setShopSubscription] = useState(null);
+    const [inventoryForecast, setInventoryForecast] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showAddProduct, setShowAddProduct] = useState(false);
     const [showAddStaff, setShowAddStaff] = useState(false);
@@ -85,6 +86,7 @@ export default function ShopDashboard() {
                 return;
             }
             fetchData();
+            fetchInventoryForecast();
         }
     }, [user, authLoading, router]);
 
@@ -120,6 +122,15 @@ export default function ShopDashboard() {
                 toast.error('Failed to load dashboard data');
             }
             setLoading(false);
+        }
+    };
+
+    const fetchInventoryForecast = async () => {
+        try {
+            const response = await api.get('/shop/inventory-forecast');
+            setInventoryForecast(response.data.forecasts || []);
+        } catch (error) {
+            console.error('Error fetching forecast:', error);
         }
     };
 
@@ -585,8 +596,8 @@ export default function ShopDashboard() {
                 {/* Profit Analytics Row */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                     <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
-                            ? 'bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200'
-                            : 'bg-gradient-to-br from-emerald-500/10 to-green-500/10 border-emerald-500/30'
+                        ? 'bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200'
+                        : 'bg-gradient-to-br from-emerald-500/10 to-green-500/10 border-emerald-500/30'
                         }`}>
                         <div className="flex items-center justify-between mb-4">
                             <div>
@@ -607,8 +618,8 @@ export default function ShopDashboard() {
                     </div>
 
                     <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
-                            ? 'bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200'
-                            : 'bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border-blue-500/30'
+                        ? 'bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200'
+                        : 'bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border-blue-500/30'
                         }`}>
                         <div className="flex items-center justify-between mb-4">
                             <div>
@@ -628,6 +639,62 @@ export default function ShopDashboard() {
                         </p>
                     </div>
                 </div>
+
+                {/* Smart Inventory Forecast */}
+                {inventoryForecast.length > 0 && (
+                    <div className={`mb-8 p-6 rounded-2xl border backdrop-blur-xl ${theme === 'light'
+                            ? 'bg-white border-slate-200'
+                            : 'bg-white/5 border-white/10'
+                        }`}>
+                        <h3 className={`text-lg font-bold mb-4 flex items-center ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                            <TrendingDown className="w-5 h-5 mr-2 text-purple-500" />
+                            📊 Smart Stock Forecast
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {inventoryForecast.slice(0, 6).map((forecast) => (
+                                <div
+                                    key={forecast.product_id}
+                                    className={`p-4 rounded-xl border transition-all ${forecast.alert_level === 'critical'
+                                            ? 'bg-red-50 border-red-300 dark:bg-red-500/10 dark:border-red-500/30'
+                                            : forecast.alert_level === 'warning'
+                                                ? 'bg-yellow-50 border-yellow-300 dark:bg-yellow-500/10 dark:border-yellow-500/30'
+                                                : 'bg-green-50 border-green-300 dark:bg-green-500/10 dark:border-green-500/30'
+                                        }`}
+                                >
+                                    <div className="flex justify-between items-start mb-2">
+                                        <h4 className={`font-bold ${forecast.alert_level === 'critical'
+                                                ? 'text-red-700 dark:text-red-400'
+                                                : forecast.alert_level === 'warning'
+                                                    ? 'text-yellow-700 dark:text-yellow-400'
+                                                    : 'text-green-700 dark:text-green-400'
+                                            }`}>
+                                            {forecast.product_name}
+                                        </h4>
+                                        <span className={`px-2 py-1 rounded-full text-xs font-bold ${forecast.alert_level === 'critical'
+                                                ? 'bg-red-200 text-red-800 dark:bg-red-500/30 dark:text-red-300'
+                                                : forecast.alert_level === 'warning'
+                                                    ? 'bg-yellow-200 text-yellow-800 dark:bg-yellow-500/30 dark:text-yellow-300'
+                                                    : 'bg-green-200 text-green-800 dark:bg-green-500/30 dark:text-green-300'
+                                            }`}>
+                                            {forecast.current_stock}
+                                        </span>
+                                    </div>
+                                    <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-slate-700' : 'text-white/80'}`}>
+                                        {forecast.message}
+                                    </p>
+                                    <p className={`text-xs ${theme === 'light' ? 'text-slate-500' : 'text-white/50'}`}>
+                                        Avg: {forecast.daily_average}/day
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                        {inventoryForecast.length > 6 && (
+                            <p className={`text-center text-sm mt-4 ${theme === 'light' ? 'text-slate-500' : 'text-white/50'}`}>
+                                Showing top 6 items. {inventoryForecast.length - 6} more products tracked.
+                            </p>
+                        )}
+                    </div>
+                )}
 
                 {/* Charts */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">

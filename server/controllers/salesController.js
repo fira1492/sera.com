@@ -9,7 +9,7 @@ exports.createSale = async (req, res) => {
     try {
         await connection.beginTransaction();
 
-        const { items, payment_method, discount, offline_id } = req.body;
+        const { items, payment_method, discount, offline_id, customer_id } = req.body;
         const shopId = req.user.shop_id;
         const staffId = req.user.id;
 
@@ -65,9 +65,18 @@ exports.createSale = async (req, res) => {
 
         // Create sale record
         const [saleResult] = await connection.query(
-            'INSERT INTO sales (shop_id, staff_id, total_amount, original_total, discount_amount, payment_method, offline_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [shopId, staffId, finalAmount, originalTotal, discountAmount, payment_method || 'cash', offline_id || null]
+            'INSERT INTO sales (shop_id, staff_id, total_amount, original_total, discount_amount, payment_method, offline_id, customer_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [shopId, staffId, finalAmount, originalTotal, discountAmount, payment_method || 'cash', offline_id || null, customer_id || null]
         );
+
+        // Update customer points if customer_id exists
+        if (customer_id) {
+            // Give 1 point per 1 ETB spent
+            await connection.query(
+                'UPDATE customers SET points = points + ? WHERE id = ? AND shop_id = ?',
+                [Math.floor(finalAmount), customer_id, shopId]
+            );
+        }
 
         // Handle both MySQL (insertId on object/array) and Postgres (result[0].id via wrapper)
         const saleId = saleResult.insertId || saleResult[0]?.id;

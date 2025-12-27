@@ -192,6 +192,15 @@ export default function AdminDashboard() {
                                 <span className="hidden md:inline">Broadcast</span>
                             </Button>
                             <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => router.push('/admin/controls')}
+                                className="bg-yellow-500/10 hover:bg-yellow-500/20 border-yellow-400/30 text-yellow-200"
+                            >
+                                <Zap className="w-4 h-4 md:mr-2" />
+                                <span className="hidden md:inline">Enterprise Controls</span>
+                            </Button>
+                            <Button
                                 variant="danger"
                                 size="sm"
                                 onClick={logout}

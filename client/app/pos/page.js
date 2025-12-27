@@ -32,6 +32,10 @@ export default function POSPage() {
     const [showMobileMenu, setShowMobileMenu] = useState(false);
     const [showOfflineQueue, setShowOfflineQueue] = useState(false);
     const [offlineQueueItems, setOfflineQueueItems] = useState([]);
+    const [customerPhone, setCustomerPhone] = useState('');
+    const [customer, setCustomer] = useState(null);
+    const [loyaltyLoading, setLoyaltyLoading] = useState(false);
+    const [shopData, setShopData] = useState(null);
 
     useEffect(() => {
         if (!authLoading && !user) {
@@ -48,6 +52,7 @@ export default function POSPage() {
             }
 
             fetchProducts();
+            fetchShopDetails();
         }
 
         // Online/Offline listeners
@@ -60,6 +65,15 @@ export default function POSPage() {
             window.removeEventListener('offline', () => setOffline(true));
         };
     }, [user, authLoading, router]);
+
+    const fetchShopDetails = async () => {
+        try {
+            const response = await api.get('/shop/details');
+            setShopData(response.data.shop);
+        } catch (error) {
+            console.error('Failed to fetch shop details');
+        }
+    };
 
     const fetchProducts = async () => {
         try {
@@ -98,6 +112,29 @@ export default function POSPage() {
             p.barcode?.includes(searchTerm) ||
             p.category.toLowerCase().includes(searchTerm.toLowerCase())
     );
+
+    const lookupCustomer = async (phone) => {
+        if (phone.length >= 10 && !loyaltyLoading) {
+            setLoyaltyLoading(true);
+            try {
+                const response = await api.get(`/shop/customers/${phone}`);
+                if (response.data.customer) {
+                    setCustomer(response.data.customer);
+                    if (response.data.customer.loyaltyDiscount > 0) {
+                        toast.success(response.data.customer.message);
+                        const total = calculateTotal();
+                        const discountAmount = total * (response.data.customer.loyaltyDiscount / 100);
+                        setDiscount(discountAmount);
+                    }
+                } else {
+                    setCustomer(null);
+                }
+            } catch (error) {
+                console.error('Customer lookup failed:', error);
+            }
+            setLoyaltyLoading(false);
+        }
+    };
 
     const addToCart = (product) => {
         const existingItem = cart.find((item) => item.product_id === product.id);
@@ -339,7 +376,8 @@ export default function POSPage() {
             items: cart,
             payment_method: paymentMethod,
             discount: discount,
-            total: total
+            total: total,
+            customer_id: customer?.id || null
         };
 
         try {
@@ -355,6 +393,8 @@ export default function POSPage() {
             setShowReceipt(true);
             setCart([]);
             setDiscount(0);
+            setCustomer(null);
+            setCustomerPhone('');
             fetchProducts();
         } catch (error) {
             // If the server is closed or unreachable, fallback to offline
@@ -705,6 +745,42 @@ export default function POSPage() {
 
                             {cart.length > 0 && (
                                 <div className={`space-y-6 pt-6 border-t animate-fade-in ${theme === 'light' ? 'border-slate-100' : 'border-white/10'}`}>
+                                    {/* Customer Loyalty */}
+                                    <div className="space-y-2">
+                                        <label className={`text-[10px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-400'}`}>
+                                            Customer Phone (Optional)
+                                        </label>
+                                        <Input
+                                            type="tel"
+                                            value={customerPhone}
+                                            onChange={(e) => {
+                                                setCustomerPhone(e.target.value);
+                                                lookupCustomer(e.target.value);
+                                            }}
+                                            placeholder="+251..."
+                                            className="font-mono"
+                                        />
+                                        {customer && (
+                                            <div className={`p-3 rounded-xl border animate-fade-in ${customer.loyaltyDiscount > 0
+                                                ? 'bg-green-50 border-green-300 dark:bg-green-500/10 dark:border-green-500/30'
+                                                : 'bg-blue-50 border-blue-300 dark:bg-blue-500/10 dark:border-blue-500/30'
+                                                }`}>
+                                                <p className={`font-bold text-sm ${customer.loyaltyDiscount > 0 ? 'text-green-700 dark:text-green-400' : 'text-blue-700 dark:text-blue-400'
+                                                    }`}>
+                                                    ✅ {customer.name}
+                                                </p>
+                                                <p className={`text-xs ${theme === 'light' ? 'text-slate-600' : 'text-white/70'}`}>
+                                                    Visits: {customer.visits} {customer.visits >= 5 ? '🎉' : ''}
+                                                </p>
+                                                {customer.loyaltyDiscount > 0 && (
+                                                    <p className="text-green-600 dark:text-green-400 font-bold text-sm mt-1">
+                                                        💰 {customer.loyaltyDiscount}% Discount Applied!
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between gap-4">
                                             <span className={`text-[10px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-400'}`}>{t('discount')}</span>
@@ -793,9 +869,15 @@ export default function POSPage() {
                         </button>
 
                         <div className="text-center mb-8">
-                            <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-200">
-                                <div className="text-3xl font-black">S.</div>
-                            </div>
+                            {shopData?.receipt_header ? (
+                                <div className="mb-4 whitespace-pre-wrap font-bold text-slate-800 border-b border-dashed border-slate-200 pb-4">
+                                    {shopData.receipt_header}
+                                </div>
+                            ) : (
+                                <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-200">
+                                    <div className="text-3xl font-black">{shopData?.name?.charAt(0) || 'S.'}</div>
+                                </div>
+                            )}
                             <h2 className="text-2xl font-black uppercase tracking-tighter">{t('transaction_success')}</h2>
                             <p className="text-sm font-bold text-slate-400 mt-1 italic">{t('record')} #{lastSale.saleId}</p>
                             <div className={`mt-4 inline-block px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.2em] ${lastSale.isOffline ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'}`}>
@@ -842,7 +924,13 @@ export default function POSPage() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4 print:hidden">
+                        {shopData?.receipt_footer && (
+                            <div className="text-center text-xs font-bold text-slate-500 mt-6 pt-6 border-t-2 border-dashed border-slate-100 whitespace-pre-wrap">
+                                {shopData.receipt_footer}
+                            </div>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-4 print:hidden mt-8">
                             <Button
                                 variant="secondary"
                                 onClick={() => setShowReceipt(false)}
