@@ -536,12 +536,12 @@ export default function ShopDashboard() {
                 {/* Subscription Warning Banner */}
                 {subscriptionInfo?.showBanner && (
                     <div className={`mb-8 p-6 rounded-2xl border-2 backdrop-blur-xl shadow-2xl transition-all duration-500 ${subscriptionInfo.status === 'expired'
-                        ? 'bg-red-500/10 border-red-500/50 text-red-100'
-                        : 'bg-yellow-500/10 border-yellow-500/50 text-yellow-100'
+                        ? 'bg-red-500/10 border-red-500/50 text-red-800 dark:text-red-100'
+                        : 'bg-yellow-500/10 border-yellow-500/50 text-yellow-800 dark:text-yellow-100'
                         }`}>
                         <div className="flex items-start space-x-6">
                             <div className={`p-4 rounded-2xl ${subscriptionInfo.status === 'expired' ? 'bg-red-500/20' : 'bg-yellow-500/20'}`}>
-                                <AlertTriangle className={`w-12 h-12 ${subscriptionInfo.status === 'expired' ? 'text-red-400' : 'text-yellow-400'}`} />
+                                <AlertTriangle className={`w-12 h-12 ${subscriptionInfo.status === 'expired' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400'}`} />
                             </div>
                             <div className="flex-1">
                                 <h3 className="text-2xl font-black mb-3 leading-none italic uppercase tracking-tighter shadow-sm">
@@ -577,7 +577,7 @@ export default function ShopDashboard() {
                                             variant="outline"
                                             size="lg"
                                             onClick={() => router.push('/subscription')}
-                                            className="bg-white/5 hover:bg-white/10 border-white/20 text-white font-bold uppercase tracking-widest"
+                                            className="bg-slate-900/5 hover:bg-slate-900/10 dark:bg-white/5 dark:hover:bg-white/10 border-slate-300 dark:border-white/20 text-slate-900 dark:text-white font-bold uppercase tracking-widest"
                                         >
                                             View Details
                                         </Button>
