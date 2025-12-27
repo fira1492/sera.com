@@ -2,11 +2,16 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { useSettings } from '@/context/SettingsContext';
+import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
-import { Send, Link as LinkIcon, Unlink, CheckCircle2, XCircle, Bell, BellOff } from 'lucide-react';
+import { Send, Link as LinkIcon, Unlink, CheckCircle2, XCircle, Bell, BellOff, ArrowLeft } from 'lucide-react';
+import Button from '@/components/ui/Button';
 
 export default function TelegramSettingsPage() {
     const { user } = useAuth();
+    const { theme } = useSettings();
+    const router = useRouter();
     const [status, setStatus] = useState(null);
     const [chatId, setChatId] = useState('');
     const [loading, setLoading] = useState(false);
@@ -107,52 +112,63 @@ export default function TelegramSettingsPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[#030712] text-white selection:bg-indigo-500/30 overflow-x-hidden">
+        <div className={`min-h-screen transition-colors duration-300 ${theme === 'light' ? 'bg-slate-50 text-slate-900' : 'bg-[#030712] text-white'} selection:bg-indigo-500/30 overflow-x-hidden`}>
             {/* Background Effects */}
             <div className="fixed inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-600/10 blur-[80px] animate-float will-change-transform" />
-                <div className="absolute top-[20%] right-[-10%] w-[40%] h-[40%] rounded-full bg-purple-600/10 blur-[80px] animate-float-slow will-change-transform" style={{ animationDelay: '2s' }} />
-                <div className="absolute bottom-[-10%] left-[20%] w-[40%] h-[40%] rounded-full bg-indigo-600/10 blur-[80px] animate-float will-change-transform" style={{ animationDelay: '4s' }} />
+                <div className={`absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full ${theme === 'light' ? 'bg-blue-200' : 'bg-blue-600/10'} blur-[80px] animate-float will-change-transform`} />
+                <div className={`absolute top-[20%] right-[-10%] w-[40%] h-[40%] rounded-full ${theme === 'light' ? 'bg-purple-200' : 'bg-purple-600/10'} blur-[80px] animate-float-slow will-change-transform`} style={{ animationDelay: '2s' }} />
+                <div className={`absolute bottom-[-10%] left-[20%] w-[40%] h-[40%] rounded-full ${theme === 'light' ? 'bg-indigo-200' : 'bg-indigo-600/10'} blur-[80px] animate-float will-change-transform`} style={{ animationDelay: '4s' }} />
             </div>
 
             <main className="relative z-10 container mx-auto px-6 py-12">
                 <div className="max-w-4xl mx-auto">
                     {/* Header */}
-                    <div className="mb-12 animate-slide-up">
-                        <h1 className="text-4xl md:text-5xl font-extrabold flex items-center gap-4">
-                            <div className="p-3 bg-indigo-500/20 rounded-2xl ring-1 ring-white/10">
-                                <LinkIcon className="w-8 h-8 text-indigo-400" />
-                            </div>
-                            <span className="bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent">
-                                Telegram Integration
-                            </span>
-                        </h1>
-                        <p className="text-gray-400 mt-4 text-lg">
-                            Connect your shop to Telegram for real-time notifications and remote management.
-                        </p>
+                    <div className="mb-8">
+                        <Button
+                            variant="ghost"
+                            onClick={() => router.push('/dashboard')}
+                            className={`mb-4 ${theme === 'light' ? 'hover:bg-slate-200' : 'hover:bg-white/10 text-slate-300 hover:text-white'}`}
+                        >
+                            <ArrowLeft className="w-4 h-4 mr-2" />
+                            Back to Dashboard
+                        </Button>
+                        <div className="animate-slide-up">
+                            <h1 className="text-4xl md:text-5xl font-extrabold flex items-center gap-4">
+                                <div className={`p-3 rounded-2xl ring-1 ring-inset ${theme === 'light' ? 'bg-indigo-100 ring-indigo-200' : 'bg-indigo-500/20 ring-white/10'}`}>
+                                    <LinkIcon className={`w-8 h-8 ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`} />
+                                </div>
+                                <span className={theme === 'light' ? 'text-slate-900' : 'bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent'}>
+                                    Telegram Integration
+                                </span>
+                            </h1>
+                            <p className={`mt-4 text-lg ${theme === 'light' ? 'text-slate-600' : 'text-gray-400'}`}>
+                                Connect your shop to Telegram for real-time notifications and remote management.
+                            </p>
+                        </div>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                         {/* Main Content */}
                         <div className="lg:col-span-2 space-y-6">
                             {/* Status Card */}
-                            <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl animate-slide-up" style={{ animationDelay: '0.1s' }}>
+                            <div className={`backdrop-blur-xl border rounded-3xl p-8 shadow-2xl animate-slide-up ${theme === 'light' ? 'bg-white border-slate-200 shadow-slate-200/50' : 'bg-white/5 border-white/10'}`} style={{ animationDelay: '0.1s' }}>
                                 <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
                                     <div className="flex items-center gap-6">
                                         <div className={`w-20 h-20 rounded-2xl flex items-center justify-center transition-all duration-500 ${status?.linked
-                                            ? 'bg-emerald-500/20 shadow-[0_0_30px_-5px_rgba(16,185,129,0.3)] border border-emerald-500/30'
-                                            : 'bg-white/5 border border-white/10'}`}>
+                                                ? 'bg-emerald-500/20 shadow-[0_0_30px_-5px_rgba(16,185,129,0.3)] border border-emerald-500/30'
+                                                : theme === 'light' ? 'bg-slate-100 border border-slate-200' : 'bg-white/5 border border-white/10'
+                                            }`}>
                                             {status?.linked ? (
                                                 <CheckCircle2 className="w-10 h-10 text-emerald-400" />
                                             ) : (
-                                                <XCircle className="w-10 h-10 text-gray-500" />
+                                                <XCircle className={`w-10 h-10 ${theme === 'light' ? 'text-slate-400' : 'text-gray-500'}`} />
                                             )}
                                         </div>
                                         <div>
-                                            <h3 className="text-2xl font-bold text-white mb-1">
+                                            <h3 className={`text-2xl font-bold mb-1 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                                                 {status?.linked ? 'System Connected' : 'Integration Offline'}
                                             </h3>
-                                            <p className="text-gray-400">
+                                            <p className={theme === 'light' ? 'text-slate-500' : 'text-gray-400'}>
                                                 {status?.linked
                                                     ? `Direct link established with Telegram Chat`
                                                     : 'Sync your account to activate protocols'
@@ -165,8 +181,8 @@ export default function TelegramSettingsPage() {
                                             onClick={handleToggleNotifications}
                                             disabled={loading}
                                             className={`flex items-center gap-3 px-6 py-3 rounded-xl font-bold transition-all duration-300 ${status?.notificationsEnabled
-                                                ? 'bg-rose-500/10 text-rose-400 border border-rose-500/30 hover:bg-rose-500 hover:text-white'
-                                                : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500 hover:text-white'}`}
+                                                ? 'bg-rose-500/10 text-rose-500 border border-rose-500/30 hover:bg-rose-500 hover:text-white'
+                                                : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 hover:bg-emerald-500 hover:text-white'}`}
                                         >
                                             {status?.notificationsEnabled ? (
                                                 <>
@@ -185,16 +201,16 @@ export default function TelegramSettingsPage() {
                             </div>
 
                             {/* Link Account Card */}
-                            <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl animate-slide-up" style={{ animationDelay: '0.2s' }}>
-                                <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
+                            <div className={`backdrop-blur-xl border rounded-3xl p-8 shadow-2xl animate-slide-up ${theme === 'light' ? 'bg-white border-slate-200 shadow-slate-200/50' : 'bg-white/5 border-white/10'}`} style={{ animationDelay: '0.2s' }}>
+                                <h3 className={`text-xl font-bold mb-6 flex items-center gap-3 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                                     <div className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse" />
                                     {status?.linked ? 'Access Configuration' : 'Establish Connection'}
                                 </h3>
 
                                 {message.text && (
                                     <div className={`mb-6 p-4 rounded-2xl flex items-center gap-3 animate-fade-in ${message.type === 'success'
-                                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                        : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'}`}>
+                                        ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                                        : 'bg-rose-500/10 text-rose-500 border border-rose-500/20'}`}>
                                         <div className="shrink-0">
                                             {message.type === 'success' ? <CheckCircle2 className="w-5 h-5" /> : <XCircle className="w-5 h-5" />}
                                         </div>
@@ -205,44 +221,53 @@ export default function TelegramSettingsPage() {
                                 {!status?.linked ? (
                                     <div className="space-y-6">
                                         <div>
-                                            <label className="block text-sm font-bold text-gray-400 mb-3 uppercase tracking-widest">Telegram Chat ID</label>
+                                            <label className={`block text-sm font-bold mb-3 uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>Telegram Chat ID</label>
                                             <input
                                                 type="text"
                                                 value={chatId}
                                                 onChange={(e) => setChatId(e.target.value)}
                                                 placeholder="e.g. 123456789"
-                                                className="w-full px-6 py-4 bg-white/[0.03] border border-white/10 rounded-2xl text-white focus:ring-2 focus:ring-indigo-500/50 outline-none transition-all placeholder:text-gray-600 font-mono"
+                                                className={`w-full px-6 py-4 border rounded-2xl outline-none transition-all font-mono ${theme === 'light'
+                                                    ? 'bg-slate-50 border-slate-200 text-slate-900 focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-400'
+                                                    : 'bg-white/[0.03] border-white/10 text-white focus:ring-2 focus:ring-indigo-500/50 placeholder:text-gray-600'
+                                                    }`}
                                                 disabled={loading}
                                             />
                                         </div>
                                         <button
                                             onClick={handleLink}
                                             disabled={loading || !chatId.trim()}
-                                            className="w-full py-5 bg-white text-[#030712] rounded-2xl font-bold text-lg hover:shadow-[0_0_40px_-5px_rgba(255,255,255,0.3)] transition-all duration-300 disabled:opacity-50"
+                                            className={`w-full py-5 rounded-2xl font-bold text-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50 ${theme === 'light'
+                                                ? 'bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/20'
+                                                : 'bg-white text-[#030712] hover:shadow-[0_0_40px_-5px_rgba(255,255,255,0.3)]'
+                                                }`}
                                         >
                                             {loading ? 'Processing...' : 'Securely Link Account'}
                                         </button>
                                     </div>
                                 ) : (
                                     <div className="space-y-8">
-                                        <div className="p-6 bg-white/[0.03] border border-white/10 rounded-2xl">
-                                            <p className="text-xs font-bold text-gray-500 mb-2 uppercase tracking-tight">Active Terminal ID</p>
-                                            <p className="text-2xl font-mono text-indigo-400">{status.chatId}</p>
+                                        <div className={`p-6 border rounded-2xl ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/[0.03] border-white/10'}`}>
+                                            <p className={`text-xs font-bold mb-2 uppercase tracking-tight ${theme === 'light' ? 'text-slate-500' : 'text-gray-500'}`}>Active Terminal ID</p>
+                                            <p className={`text-2xl font-mono ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`}>{status.chatId}</p>
                                         </div>
 
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <button
                                                 onClick={handleTestNotification}
                                                 disabled={loading}
-                                                className="py-4 bg-white/5 border border-white/10 rounded-2xl font-bold hover:bg-white/10 transition-all flex items-center justify-center gap-3"
+                                                className={`py-4 border rounded-2xl font-bold transition-all flex items-center justify-center gap-3 ${theme === 'light'
+                                                    ? 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+                                                    : 'bg-white/5 border-white/10 hover:bg-white/10 text-white'
+                                                    }`}
                                             >
-                                                <Send className="w-5 h-5 text-indigo-400" />
+                                                <Send className={`w-5 h-5 ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`} />
                                                 Ping Test
                                             </button>
                                             <button
                                                 onClick={handleUnlink}
                                                 disabled={loading}
-                                                className="py-4 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-2xl font-bold hover:bg-rose-500 hover:text-white transition-all flex items-center justify-center gap-3"
+                                                className="py-4 bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded-2xl font-bold hover:bg-rose-500 hover:text-white transition-all flex items-center justify-center gap-3"
                                             >
                                                 <Unlink className="w-5 h-5" />
                                                 Terminate
@@ -257,10 +282,13 @@ export default function TelegramSettingsPage() {
                         <div className="space-y-6">
                             {/* Setup Instructions */}
                             {!status?.linked && (
-                                <div className="bg-indigo-500/10 backdrop-blur-xl border border-indigo-500/20 rounded-3xl p-8 shadow-2xl animate-slide-up" style={{ animationDelay: '0.3s' }}>
-                                    <h3 className="text-xl font-bold text-white mb-8 italic uppercase tracking-tighter">Connection Procedure</h3>
+                                <div className={`backdrop-blur-xl border rounded-3xl p-8 shadow-2xl animate-slide-up ${theme === 'light'
+                                        ? 'bg-indigo-50 border-indigo-100'
+                                        : 'bg-indigo-500/10 border-indigo-500/20'
+                                    }`} style={{ animationDelay: '0.3s' }}>
+                                    <h3 className={`text-xl font-bold mb-8 italic uppercase tracking-tighter ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Connection Procedure</h3>
                                     <div className="space-y-8 relative">
-                                        <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-indigo-500/20" />
+                                        <div className={`absolute left-[11px] top-2 bottom-2 w-0.5 ${theme === 'light' ? 'bg-indigo-200' : 'bg-indigo-500/20'}`} />
                                         {[
                                             { step: '1', text: 'Locate Bot', bold: '@YourSeraBot' },
                                             { step: '2', text: 'Initialize', bold: '/start' },
@@ -268,11 +296,14 @@ export default function TelegramSettingsPage() {
                                             { step: '4', text: 'Authenticate', bold: 'Link' }
                                         ].map((item) => (
                                             <div key={item.step} className="flex gap-6 relative z-10">
-                                                <span className="shrink-0 w-6 h-6 bg-indigo-500 text-white rounded-full flex items-center justify-center text-xs font-bold shadow-[0_0_15px_rgba(99,102,241,0.5)]">
+                                                <span className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shadow-lg ${theme === 'light'
+                                                        ? 'bg-indigo-600 text-white shadow-indigo-200'
+                                                        : 'bg-indigo-500 text-white shadow-[0_0_15px_rgba(99,102,241,0.5)]'
+                                                    }`}>
                                                     {item.step}
                                                 </span>
-                                                <p className="text-gray-400 text-sm">
-                                                    {item.text} <span className="text-white font-bold">{item.bold}</span>
+                                                <p className={`text-sm ${theme === 'light' ? 'text-slate-600' : 'text-gray-400'}`}>
+                                                    {item.text} <span className={`font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{item.bold}</span>
                                                 </p>
                                             </div>
                                         ))}
@@ -281,21 +312,24 @@ export default function TelegramSettingsPage() {
                             )}
 
                             {/* Notification Features */}
-                            <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl animate-slide-up" style={{ animationDelay: '0.4s' }}>
-                                <h3 className="text-lg font-bold text-white mb-6 uppercase tracking-widest text-xs">Active Modules</h3>
+                            <div className={`backdrop-blur-xl border rounded-3xl p-8 shadow-2xl animate-slide-up ${theme === 'light' ? 'bg-white border-slate-200 shadow-slate-200/50' : 'bg-white/5 border-white/10'}`} style={{ animationDelay: '0.4s' }}>
+                                <h3 className={`text-lg font-bold mb-6 uppercase tracking-widest text-xs ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Active Modules</h3>
                                 <div className="space-y-4">
                                     {[
                                         { title: 'Inventory Shield', desc: 'Critical low stock alerts', icon: Bell },
                                         { title: 'Neural Sales', desc: 'Real-time transaction pings', icon: Send },
                                         { title: 'Analytics Core', desc: 'End-of-day data batching', icon: CheckCircle2 }
                                     ].map((item, i) => (
-                                        <div key={i} className="flex items-center gap-4 p-4 bg-white/[0.03] rounded-2xl border border-white/5 group hover:border-indigo-500/30 transition-all">
-                                            <div className="p-2 bg-indigo-500/10 rounded-lg group-hover:scale-110 transition-transform">
-                                                <item.icon className="w-4 h-4 text-indigo-400" />
+                                        <div key={i} className={`flex items-center gap-4 p-4 rounded-2xl border transition-all ${theme === 'light'
+                                                ? 'bg-slate-50 border-slate-100 hover:border-indigo-200'
+                                                : 'bg-white/[0.03] border-white/5 hover:border-indigo-500/30'
+                                            }`}>
+                                            <div className={`p-2 rounded-lg group-hover:scale-110 transition-transform ${theme === 'light' ? 'bg-indigo-100' : 'bg-indigo-500/10'}`}>
+                                                <item.icon className={`w-4 h-4 ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`} />
                                             </div>
                                             <div>
-                                                <p className="font-bold text-sm text-gray-200">{item.title}</p>
-                                                <p className="text-[10px] text-gray-500 uppercase font-bold tracking-tight">{item.desc}</p>
+                                                <p className={`font-bold text-sm ${theme === 'light' ? 'text-slate-900' : 'text-gray-200'}`}>{item.title}</p>
+                                                <p className={`text-[10px] uppercase font-bold tracking-tight ${theme === 'light' ? 'text-slate-500' : 'text-gray-500'}`}>{item.desc}</p>
                                             </div>
                                         </div>
                                     ))}

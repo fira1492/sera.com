@@ -96,7 +96,7 @@ const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
 
-// Triggering deployment for offline sync and user schema updates v43 (Fix Trial Banner in Light Mode)
+// Triggering deployment for offline sync and user schema updates v44 (Light Mode Fixes)
 const startServer = async () => {
     try {
         console.log('⏳ Initializing server...');
