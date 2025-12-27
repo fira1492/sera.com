@@ -2,22 +2,25 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { useSettings } from '@/context/SettingsContext';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
 import {
-    AlertTriangle,
-    TrendingDown,
-    Package,
     Save,
     Eye,
-    ArrowLeft
+    ArrowLeft,
+    Receipt,
+    Printer,
+    Type,
+    FileText,
+    CheckCircle
 } from 'lucide-react';
 
 export default function ReceiptDesignerPage() {
-    const { user } = useAuth();
+    const { user, loading: authLoading } = useAuth();
+    const { theme } = useSettings();
     const router = useRouter();
     const [settings, setSettings] = useState({
         receipt_header: '',
@@ -25,20 +28,23 @@ export default function ReceiptDesignerPage() {
     });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [preview, setPreview] = useState(false);
 
     useEffect(() => {
-        if (!user || user.role !== 'Shop Owner') {
+        if (!authLoading && (!user || user.role !== 'Shop Owner')) {
             router.push('/dashboard');
             return;
         }
-        fetchSettings();
-    }, [user, router]);
+        if (user) {
+            fetchSettings();
+        }
+    }, [user, authLoading, router]);
 
     const fetchSettings = async () => {
         try {
             const response = await api.get('/shop/receipt-settings');
-            setSettings(response.data.settings);
+            if (response.data.settings) {
+                setSettings(response.data.settings);
+            }
             setLoading(false);
         } catch (error) {
             toast.error('Failed to load settings');
@@ -50,112 +56,236 @@ export default function ReceiptDesignerPage() {
         setSaving(true);
         try {
             await api.put('/shop/receipt-settings', settings);
-            toast.success('Receipt settings saved!');
+            toast.success('Receipt branding updated!');
         } catch (error) {
             toast.error('Failed to save settings');
         }
         setSaving(false);
     };
 
-    if (loading) {
-        return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin w-16 h-16 border-4 border-indigo-500 border-t-transparent rounded-full"></div></div>;
+    if (loading || authLoading) {
+        return (
+            <div className={`min-h-screen flex items-center justify-center ${theme === 'light' ? 'bg-slate-50' : 'bg-[#030712]'}`}>
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500"></div>
+            </div>
+        );
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-900 dark:to-indigo-900 p-6">
-            <div className="max-w-6xl mx-auto">
-                <div className="mb-6">
-                    <Button variant="ghost" onClick={() => router.push('/dashboard')}>
+        <div className={`min-h-screen transition-colors duration-300 ${theme === 'light' ? 'bg-slate-50' : 'bg-[#030712] text-white'}`}>
+            {/* Animated Background */}
+            <div className="fixed inset-0 overflow-hidden pointer-events-none">
+                <div className={`absolute top-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full ${theme === 'light' ? 'bg-indigo-100' : 'bg-indigo-900/20'} blur-[100px] animate-float`} />
+                <div className={`absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full ${theme === 'light' ? 'bg-purple-100' : 'bg-purple-900/20'} blur-[100px] animate-float-slow`} />
+            </div>
+
+            <div className="relative z-10 container mx-auto px-4 py-8">
+                {/* Header */}
+                <div className="mb-8">
+                    <Button
+                        variant="ghost"
+                        onClick={() => router.push('/dashboard')}
+                        className={`mb-4 ${theme === 'light' ? 'hover:bg-slate-200' : 'hover:bg-white/10 text-slate-300 hover:text-white'}`}
+                    >
                         <ArrowLeft className="w-4 h-4 mr-2" />
                         Back to Dashboard
                     </Button>
+                    <div className="flex items-center gap-4">
+                        <div className={`p-3 rounded-2xl ${theme === 'light' ? 'bg-indigo-600 shadow-indigo-200' : 'bg-indigo-500 shadow-indigo-900/30'} shadow-lg`}>
+                            <Receipt className="w-8 h-8 text-white" />
+                        </div>
+                        <div>
+                            <h1 className={`text-3xl font-black tracking-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                                Receipt Designer
+                            </h1>
+                            <p className={`${theme === 'light' ? 'text-slate-500' : 'text-slate-400'} mt-1`}>
+                                Customize how your receipts look for your customers.
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
-                <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl overflow-hidden">
-                    <div className="p-8 border-b border-slate-200 dark:border-slate-700">
-                        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">🎨 Receipt Designer</h1>
-                        <p className="text-slate-600 dark:text-slate-400 mt-2">Customize your receipt header and footer with your branding</p>
-                    </div>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    {/* Editor Section */}
+                    <div className="lg:col-span-7 space-y-6">
+                        <div className={`p-8 rounded-3xl border transition-all ${theme === 'light'
+                            ? 'bg-white border-slate-100 shadow-xl shadow-slate-200/50'
+                            : 'bg-white/5 border-white/10 shadow-2xl backdrop-blur-xl'
+                            }`}>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-8">
-                        {/* Editor */}
-                        <div className="space-y-6">
-                            <div>
-                                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">
-                                    Receipt Header
-                                </label>
-                                <textarea
-                                    value={settings.receipt_header || ''}
-                                    onChange={(e) => setSettings({ ...settings, receipt_header: e.target.value })}
-                                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl resize-none focus:ring-2 focus:ring-indigo-500"
-                                    rows="5"
-                                    placeholder="e.g.,\nABC Grocery Store\n123 Main Street\nPhone: +251...\nThank you for shopping!"
-                                />
-                                <p className="text-xs text-slate-500 mt-2">💡 Add your shop name, address, phone, or slogan</p>
+                            <div className="flex items-center gap-3 mb-6">
+                                <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-indigo-50 text-indigo-600' : 'bg-indigo-500/20 text-indigo-400'}`}>
+                                    <Type className="w-5 h-5" />
+                                </div>
+                                <h3 className={`text-xl font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                                    Content Editor
+                                </h3>
                             </div>
 
-                            <div>
-                                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">
-                                    Receipt Footer
-                                </label>
-                                <textarea
-                                    value={settings.receipt_footer || ''}
-                                    onChange={(e) => setSettings({ ...settings, receipt_footer: e.target.value })}
-                                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl resize-none focus:ring-2 focus:ring-indigo-500"
-                                    rows="5"
-                                    placeholder="e.g.,\nFollow us on social media!\nFacebook: @ABCGrocery\nInstagram: @abc.grocery\n\nCome back soon! 😊"
-                                />
-                                <p className="text-xs text-slate-500 mt-2">💡 Add social media links, return policy, or a thank you message</p>
-                            </div>
+                            <div className="space-y-8">
+                                <div>
+                                    <div className="flex justify-between mb-2">
+                                        <label className={`text-sm font-bold uppercase tracking-wider ${theme === 'light' ? 'text-slate-700' : 'text-slate-300'}`}>
+                                            Header Content
+                                        </label>
+                                        <span className={`text-xs ${theme === 'light' ? 'text-slate-400' : 'text-slate-500'}`}>Top of receipt</span>
+                                    </div>
+                                    <textarea
+                                        value={settings.receipt_header || ''}
+                                        onChange={(e) => setSettings({ ...settings, receipt_header: e.target.value })}
+                                        className={`w-full px-5 py-4 rounded-xl border-2 transition-all duration-200 outline-none resize-none min-h-[140px] font-mono text-sm ${theme === 'light'
+                                                ? 'bg-slate-50 border-slate-200 focus:border-indigo-500 focus:bg-white text-slate-800'
+                                                : 'bg-black/20 border-white/10 focus:border-indigo-500/50 focus:bg-black/40 text-slate-200'
+                                            }`}
+                                        placeholder="e.g.,&#10;SUPERMARKET NAME&#10;123 Bole Road, Addis Ababa&#10;Tel: +251 911 000 000&#10;TIN: 0012345678"
+                                    />
+                                    <p className={`text-xs mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-slate-500'}`}>
+                                        💡 Tips: Include Shop Name, Address, Phone Number, and TIN/VAT Number.
+                                    </p>
+                                </div>
 
-                            <div className="flex gap-4">
-                                <Button onClick={handleSave} disabled={saving} className="flex-1">
-                                    <Save className="w-4 h-4 mr-2" />
-                                    {saving ? 'Saving...' : 'Save Changes'}
-                                </Button>
-                                <Button variant="outline" onClick={() => setPreview(!preview)}>
-                                    <Eye className="w-4 h-4 mr-2" />
-                                    {preview ? 'Hide' : 'Show'} Preview
+                                <div>
+                                    <div className="flex justify-between mb-2">
+                                        <label className={`text-sm font-bold uppercase tracking-wider ${theme === 'light' ? 'text-slate-700' : 'text-slate-300'}`}>
+                                            Footer Content
+                                        </label>
+                                        <span className={`text-xs ${theme === 'light' ? 'text-slate-400' : 'text-slate-500'}`}>Bottom of receipt</span>
+                                    </div>
+                                    <textarea
+                                        value={settings.receipt_footer || ''}
+                                        onChange={(e) => setSettings({ ...settings, receipt_footer: e.target.value })}
+                                        className={`w-full px-5 py-4 rounded-xl border-2 transition-all duration-200 outline-none resize-none min-h-[140px] font-mono text-sm ${theme === 'light'
+                                                ? 'bg-slate-50 border-slate-200 focus:border-indigo-500 focus:bg-white text-slate-800'
+                                                : 'bg-black/20 border-white/10 focus:border-indigo-500/50 focus:bg-black/40 text-slate-200'
+                                            }`}
+                                        placeholder="e.g.,&#10;Thank you for shopping with us!&#10;Items are returnable within 24 hours with receipt.&#10;Follow us on Telegram: @myshop"
+                                    />
+                                    <p className={`text-xs mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-slate-500'}`}>
+                                        💡 Tips: Include Return Policy, Social Media links, or a Thank You note.
+                                    </p>
+                                </div>
+
+                                <Button
+                                    onClick={handleSave}
+                                    disabled={saving}
+                                    className={`w-full py-4 text-lg font-bold shadow-xl transition-all hover:scale-[1.02] ${theme === 'light'
+                                            ? 'bg-slate-900 text-white hover:bg-slate-800'
+                                            : 'bg-indigo-600 hover:bg-indigo-500'
+                                        }`}
+                                >
+                                    {saving ? (
+                                        <span className="flex items-center justify-center gap-2">
+                                            <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                            Saving...
+                                        </span>
+                                    ) : (
+                                        <span className="flex items-center justify-center gap-2">
+                                            <Save className="w-5 h-5" />
+                                            Save Branding
+                                        </span>
+                                    )}
                                 </Button>
                             </div>
                         </div>
+                    </div>
 
-                        {/* Preview */}
-                        {preview && (
-                            <div className="bg-slate-100 dark:bg-slate-900 p-8 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-600">
-                                <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-lg max-w-sm mx-auto font-mono text-sm">
-                                    {/* Header */}
-                                    {settings.receipt_header && (
-                                        <div className="text-center border-b-2 border-dashed border-slate-300 pb-4 mb-4 whitespace-pre-wrap">
-                                            {settings.receipt_header}
-                                        </div>
-                                    )}
+                    {/* Live Preview Section */}
+                    <div className="lg:col-span-5">
+                        <div className="sticky top-8">
+                            <div className="flex items-center justify-between mb-6">
+                                <h3 className={`text-lg font-bold flex items-center gap-2 ${theme === 'light' ? 'text-slate-800' : 'text-white'}`}>
+                                    <Eye className="w-5 h-5 text-indigo-500" />
+                                    Live Preview
+                                </h3>
+                                <span className={`text-xs font-mono px-2 py-1 rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/20`}>
+                                    Thermal Printer 58/80mm
+                                </span>
+                            </div>
 
-                                    {/* Sample Items */}
-                                    <div className="space-y-2 mb-4">
-                                        <div className="flex justify-between">
-                                            <span>Product A</span>
-                                            <span>100 ETB</span>
+                            {/* Thermal Receipt Preview */}
+                            <div className="relative group perspective-1000">
+                                {/* Paper Shadow/Glow */}
+                                <div className={`absolute inset-0 bg-white blur-2xl opacity-20 transform translate-y-4 transition-all duration-500 group-hover:opacity-30`} />
+
+                                <div className="relative bg-white text-slate-900 p-6 shadow-2xl transform transition-transform duration-500 group-hover:rotate-x-2 receipt-paper-edge-bottom min-h-[500px]">
+                                    {/* Receipt Content */}
+                                    <div className="font-mono text-xs leading-relaxed space-y-6 opacity-90">
+
+                                        {/* Header Preview */}
+                                        <div className="text-center space-y-1">
+                                            {settings.receipt_header ? (
+                                                <div className="whitespace-pre-wrap font-bold text-slate-800 break-words">
+                                                    {settings.receipt_header}
+                                                </div>
+                                            ) : (
+                                                <div className="text-slate-300 italic p-4 border-2 border-dashed border-slate-200 rounded-lg">
+                                                    Header will appear here...
+                                                </div>
+                                            )}
                                         </div>
-                                        <div className="flex justify-between">
-                                            <span>Product B</span>
-                                            <span>50 ETB</span>
+
+                                        {/* Divider */}
+                                        <div className="border-b-2 border-dashed border-slate-300" />
+
+                                        {/* Transaction Details (Fake) */}
+                                        <div className="space-y-4">
+                                            <div className="flex justify-between text-slate-500 text-[10px] uppercase tracking-wider">
+                                                <span>Item</span>
+                                                <span>Price</span>
+                                            </div>
+                                            <div className="space-y-2 font-bold text-slate-700">
+                                                <div className="flex justify-between">
+                                                    <span>Premium Rice (5kg)</span>
+                                                    <span>850.00</span>
+                                                </div>
+                                                <div className="flex justify-between">
+                                                    <span>Sunflower Oil (1L)</span>
+                                                    <span>220.00</span>
+                                                </div>
+                                                <div className="flex justify-between">
+                                                    <span>Pasta Pack x3</span>
+                                                    <span>150.00</span>
+                                                </div>
+                                            </div>
+
+                                            <div className="border-t-2 border-slate-800 pt-2 mt-2">
+                                                <div className="flex justify-between font-black text-sm">
+                                                    <span>TOTAL</span>
+                                                    <span>1,220.00</span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div className="border-t-2 border-slate-300 pt-2 mt-2 flex justify-between font-bold">
-                                            <span>TOTAL</span>
-                                            <span>150 ETB</span>
+
+                                        {/* Footer Preview */}
+                                        <div className="text-center pt-4 border-t-2 border-dashed border-slate-300">
+                                            {settings.receipt_footer ? (
+                                                <div className="whitespace-pre-wrap font-bold text-slate-600 break-words text-[10px]">
+                                                    {settings.receipt_footer}
+                                                </div>
+                                            ) : (
+                                                <div className="text-slate-300 italic p-4 border-2 border-dashed border-slate-200 rounded-lg">
+                                                    Footer will appear here...
+                                                </div>
+                                            )}
                                         </div>
+
+                                        {/* Barcode Mock */}
+                                        <div className="pt-4 flex flex-col items-center gap-1 opacity-50">
+                                            <div className="h-8 w-48 bg-slate-900" style={{ backgroundImage: 'repeating-linear-gradient(90deg, transparent, transparent 2px, black 2px, black 4px)' }}></div>
+                                            <span className="text-[10px] text-slate-400">#REC-2024-8892</span>
+                                        </div>
+
                                     </div>
 
-                                    {/* Footer */}
-                                    {settings.receipt_footer && (
-                                        <div className="text-center border-t-2 border-dashed border-slate-300 pt-4 mt-4 text-xs whitespace-pre-wrap">
-                                            {settings.receipt_footer}
-                                        </div>
-                                    )}
+                                    {/* Jagged Edge Effect */}
+                                    <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-b from-black/5 to-transparent pointer-events-none" />
                                 </div>
                             </div>
-                        )}
+
+                            <p className={`text-center text-xs mt-6 ${theme === 'light' ? 'text-slate-400' : 'text-slate-600'}`}>
+                                * Actual print quality depends on printer hardware
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
