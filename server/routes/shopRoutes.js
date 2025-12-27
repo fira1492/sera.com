@@ -17,4 +17,15 @@ router.put('/staff/:staffId/status', authorize('Shop Owner'), shopController.tog
 // Subscription
 router.put('/subscription', authorize('Shop Owner'), shopController.updateSubscription);
 
+// Inventory Forecast
+const inventoryForecast = require('../controllers/inventoryForecast');
+router.get('/inventory-forecast', inventoryForecast.getInventoryForecast);
+
+// Customer Loyalty & Receipt Customization
+const customerLoyalty = require('../controllers/customerLoyalty');
+router.post('/customers', customerLoyalty.upsertCustomer);
+router.get('/customers/:phone', customerLoyalty.getCustomerByPhone);
+router.get('/receipt-settings', customerLoyalty.getReceiptSettings);
+router.put('/receipt-settings', authorize('Shop Owner'), customerLoyalty.updateReceiptSettings);
+
 module.exports = router;
