@@ -13,6 +13,10 @@ exports.register = async (req, res) => {
         // Validation handled by middleware
         const { name, email, password, role, phone, bank_account, referral_code } = req.body;
 
+        if (!phone) {
+            return res.status(400).json({ success: false, message: 'Phone number is required for all accounts' });
+        }
+
         // Check availability
         const [existing] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
         if (existing.length > 0) {

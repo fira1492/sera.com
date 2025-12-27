@@ -82,7 +82,7 @@ exports.createSale = async (req, res) => {
 
         for (const item of items) {
             const [products] = await connection.query(
-                `SELECT p.name, p.price, i.quantity, i.low_stock_threshold 
+                `SELECT p.name, p.price, p.purchase_price, i.quantity, i.low_stock_threshold 
                  FROM products p 
                  JOIN inventory i ON p.id = i.product_id 
                  WHERE p.id = ?`,
@@ -92,8 +92,8 @@ exports.createSale = async (req, res) => {
             const product = products[0];
 
             await connection.query(
-                'INSERT INTO sale_items (sale_id, product_id, quantity, price_at_sale) VALUES (?, ?, ?, ?)',
-                [saleId, item.product_id, item.quantity, product.price]
+                'INSERT INTO sale_items (sale_id, product_id, quantity, price_at_sale, purchase_price) VALUES (?, ?, ?, ?, ?)',
+                [saleId, item.product_id, item.quantity, product.price, product.purchase_price || 0]
             );
 
             await connection.query(

@@ -195,7 +195,9 @@ async function getRevenueAnalyticsData() {
             [lastMonth],
             [paymentStats],
             [planData],
-            [topCustomers]
+            [topCustomers],
+            [agentLeaderboard],
+            [recentActivity]
         ] = await Promise.all([
             pool.query(`SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE status = 'success'`),
             pool.query(`SELECT COUNT(DISTINCT id) as count FROM shops WHERE subscription_status = 'paid' AND subscription_expiry >= CURRENT_DATE`),
@@ -204,7 +206,9 @@ async function getRevenueAnalyticsData() {
             pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND EXTRACT(MONTH FROM created_at) = EXTRACT(MONTH FROM CURRENT_DATE - INTERVAL '1 month') AND EXTRACT(YEAR FROM created_at) = EXTRACT(YEAR FROM CURRENT_DATE - INTERVAL '1 month')`),
             pool.query(`SELECT COUNT(*) as total, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) as successful, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed FROM transactions`),
             pool.query(`SELECT CASE WHEN amount >= 5000 THEN 'Yearly' ELSE 'Monthly' END as plan_type, COALESCE(SUM(amount), 0) as total_revenue FROM transactions WHERE status = 'success' GROUP BY plan_type`),
-            pool.query(`SELECT s.name as shop_name, u.name as owner_name, COALESCE(SUM(t.amount), 0) as total_paid, COUNT(t.id) as payment_count FROM transactions t LEFT JOIN shops s ON t.shop_id = s.id LEFT JOIN users u ON s.owner_id = u.id WHERE t.status = 'success' GROUP BY t.shop_id, s.name, u.name ORDER BY total_paid DESC LIMIT 5`)
+            pool.query(`SELECT s.name as shop_name, u.name as owner_name, COALESCE(SUM(t.amount), 0) as total_paid, COUNT(t.id) as payment_count FROM transactions t LEFT JOIN shops s ON t.shop_id = s.id LEFT JOIN users u ON s.owner_id = u.id WHERE t.status = 'success' GROUP BY t.shop_id, s.name, u.name ORDER BY total_paid DESC LIMIT 5`),
+            pool.query(`SELECT u.name, u.email, COALESCE(SUM(c.amount), 0) as total_earned, COUNT(c.id) as referral_count FROM users u JOIN commissions c ON u.id = c.agent_id WHERE c.status = 'paid' GROUP BY u.id, u.name, u.email ORDER BY total_earned DESC LIMIT 5`),
+            pool.query(`SELECT s.created_at, sh.name as shop_name, s.total_amount FROM sales s JOIN shops sh ON s.shop_id = sh.id ORDER BY s.created_at DESC LIMIT 10`)
         ]);
 
         const mrr = (activeSubscriptions[0]?.count || 0) * 500;
@@ -250,7 +254,9 @@ async function getRevenueAnalyticsData() {
                 plan_type: p.plan_type,
                 total_revenue: parseFloat(p.total_revenue)
             })),
-            topCustomers: topCustomers || []
+            topCustomers: topCustomers || [],
+            agentLeaderboard: agentLeaderboard || [],
+            recentActivity: recentActivity || []
         };
     } catch (error) {
         console.warn('Failed to fetch revenue stats (likely missing transactions table):', error.message);

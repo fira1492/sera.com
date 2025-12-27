@@ -27,12 +27,30 @@ const fixSchema = async () => {
             // Fix: Add last_payment_date to shops if missing
             try {
                 await pool.query(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS last_payment_date TIMESTAMP`);
-            } catch (e) { console.log('Column checks: ' + e.message); }
+                await pool.query(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS receipt_header TEXT`);
+                await pool.query(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS receipt_footer TEXT`);
+            } catch (e) { console.log('Shop column checks: ' + e.message); }
 
             // Fix: Add offline_id to sales for idempotency
             try {
                 await pool.query(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS offline_id VARCHAR(255) UNIQUE`);
+                await pool.query(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS customer_id INT`);
+                await pool.query(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS discount_amount DECIMAL(10, 2) DEFAULT 0`);
+                await pool.query(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS original_total DECIMAL(10, 2) DEFAULT 0`);
             } catch (e) { console.log('Sales column checks: ' + e.message); }
+
+            // CUSTOMERS Table
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS customers (
+                    id SERIAL PRIMARY KEY,
+                    shop_id INT NOT NULL,
+                    name VARCHAR(100) NOT NULL,
+                    phone VARCHAR(20) UNIQUE,
+                    email VARCHAR(100),
+                    points INT DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+            `);
 
             // NEW: Ensure Users table has all columns (OTP, Agents, etc)
             try {
@@ -65,6 +83,13 @@ const fixSchema = async () => {
                 await pool.query(`ALTER TABLE commissions ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'pending'`);
                 await pool.query(`ALTER TABLE commissions ADD COLUMN IF NOT EXISTS payment_date TIMESTAMP`);
             } catch (e) { console.log('Commissions column sync: ' + e.message); }
+
+            // PROFIT ANALYTICS: Add purchase_price to sale_items and products
+            try {
+                await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS purchase_price DECIMAL(10, 2) DEFAULT 0`);
+                await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS supplier VARCHAR(255)`);
+                await pool.query(`ALTER TABLE sale_items ADD COLUMN IF NOT EXISTS purchase_price DECIMAL(10, 2) DEFAULT 0`);
+            } catch (e) { console.log('Profit analytics column sync: ' + e.message); }
 
             // BROADCASTS Update
             try {
@@ -108,15 +133,34 @@ const fixSchema = async () => {
                 // MySQL ADD COLUMN is quirky with IF NOT EXISTS (requires procedure). 
                 // We just try and catch.
                 await pool.query(`ALTER TABLE shops ADD COLUMN last_payment_date DATETIME NULL`);
+                await pool.query(`ALTER TABLE shops ADD COLUMN receipt_header TEXT NULL`);
+                await pool.query(`ALTER TABLE shops ADD COLUMN receipt_footer TEXT NULL`);
             } catch (e) {
                 // Ignore "start with Duplicate column" error
             }
 
             try {
                 await pool.query(`ALTER TABLE sales ADD COLUMN offline_id VARCHAR(255) UNIQUE`);
+                await pool.query(`ALTER TABLE sales ADD COLUMN customer_id INT NULL`);
+                await pool.query(`ALTER TABLE sales ADD COLUMN discount_amount DECIMAL(10, 2) DEFAULT 0`);
+                await pool.query(`ALTER TABLE sales ADD COLUMN original_total DECIMAL(10, 2) DEFAULT 0`);
             } catch (e) {
                 // Ignore duplicate column
             }
+
+            // CUSTOMERS Table
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS customers (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    shop_id INT NOT NULL,
+                    name VARCHAR(100) NOT NULL,
+                    phone VARCHAR(20) UNIQUE,
+                    email VARCHAR(100),
+                    points INT DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (shop_id) REFERENCES shops(id) ON DELETE CASCADE
+                );
+            `);
 
             // NEW: Ensure Users table has all columns for MySQL
             const mysqlUserCols = [
@@ -149,6 +193,12 @@ const fixSchema = async () => {
 
             try {
                 await pool.query(`ALTER TABLE broadcasts ADD COLUMN target_role VARCHAR(50) DEFAULT 'All'`);
+            } catch (e) { /* ignore */ }
+
+            try {
+                await pool.query(`ALTER TABLE products ADD COLUMN purchase_price DECIMAL(10, 2) DEFAULT 0`);
+                await pool.query(`ALTER TABLE products ADD COLUMN supplier VARCHAR(255)`);
+                await pool.query(`ALTER TABLE sale_items ADD COLUMN purchase_price DECIMAL(10, 2) DEFAULT 0`);
             } catch (e) { /* ignore */ }
 
             // Ensure essential roles exist for MySQL

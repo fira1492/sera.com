@@ -60,8 +60,11 @@ export default function RegisterPage() {
             newErrors.confirmPassword = t('passwords_dont_match');
         }
 
+        if (!formData.phone) {
+            newErrors.phone = "Phone number is required";
+        }
+
         if (formData.role === 'Agent') {
-            if (!formData.phone) newErrors.phone = "Phone number is required";
             if (!formData.bank_account) newErrors.bank_account = "Bank account is required";
         }
 
@@ -206,31 +209,30 @@ export default function RegisterPage() {
                                 icon={<Mail className="w-5 h-5" />}
                             />
 
+                            <Input
+                                label="Phone Number"
+                                type="tel"
+                                name="phone"
+                                value={formData.phone}
+                                onChange={handleChange}
+                                placeholder="+251..."
+                                required
+                                icon={<Phone className="w-5 h-5" />}
+                                error={errors.phone}
+                            />
+
                             {formData.role === 'Agent' && (
-                                <>
-                                    <Input
-                                        label="Phone Number"
-                                        type="tel"
-                                        name="phone"
-                                        value={formData.phone}
-                                        onChange={handleChange}
-                                        placeholder="+251..."
-                                        required
-                                        icon={<Phone className="w-5 h-5" />}
-                                        error={errors.phone}
-                                    />
-                                    <Input
-                                        label="Bank Account"
-                                        type="text"
-                                        name="bank_account"
-                                        value={formData.bank_account}
-                                        onChange={handleChange}
-                                        placeholder="CBE / Telebirr..."
-                                        required
-                                        icon={<Landmark className="w-5 h-5" />}
-                                        error={errors.bank_account}
-                                    />
-                                </>
+                                <Input
+                                    label="Bank Account"
+                                    type="text"
+                                    name="bank_account"
+                                    value={formData.bank_account}
+                                    onChange={handleChange}
+                                    placeholder="CBE / Telebirr..."
+                                    required
+                                    icon={<Landmark className="w-5 h-5" />}
+                                    error={errors.bank_account}
+                                />
                             )}
 
                             <Input

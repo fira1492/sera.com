@@ -49,21 +49,26 @@ router.get('/data', authenticate, async (req, res) => {
                  LIMIT 20`,
                 [shopId]
             ), 'LowStock'),
-            // 2: Total Sales (all time)
+            // 2: Total Sales & Profit (all time)
             wrapInfo(pool.query(`
                 SELECT 
-                    COALESCE(SUM(total_amount), 0) as totalRevenue,
-                    COUNT(*) as totalOrders
-                FROM sales 
-                WHERE shop_id = ?
+                    COALESCE(SUM(s.total_amount), 0) as totalRevenue,
+                    COUNT(s.id) as totalOrders,
+                    COALESCE(SUM(si.quantity * (si.price_at_sale - si.purchase_price)), 0) as totalProfit
+                FROM sales s
+                LEFT JOIN sale_items si ON s.id = si.sale_id
+                WHERE s.shop_id = ?
             `, [shopId]), 'TotalStats'),
-            // 3: Monthly Revenue (current month only)
+            // 3: Monthly Revenue & Profit (current month only)
             wrapInfo(pool.query(`
-                SELECT COALESCE(SUM(total_amount), 0) as monthlyRevenue
-                FROM sales
-                WHERE shop_id = ? 
-                AND MONTH(created_at) = MONTH(CURDATE()) 
-                AND YEAR(created_at) = YEAR(CURDATE())
+                SELECT 
+                    COALESCE(SUM(s.total_amount), 0) as monthlyRevenue,
+                    COALESCE(SUM(si.quantity * (si.price_at_sale - si.purchase_price)), 0) as monthlyProfit
+                FROM sales s
+                LEFT JOIN sale_items si ON s.id = si.sale_id
+                WHERE s.shop_id = ? 
+                AND MONTH(s.created_at) = MONTH(CURDATE()) 
+                AND YEAR(s.created_at) = YEAR(CURDATE())
             `, [shopId]), 'MonthlyRevenue'),
             // 4: Daily Revenue (Last 30 Days)
             wrapInfo(pool.query(`
@@ -144,8 +149,10 @@ router.get('/data', authenticate, async (req, res) => {
 
         const analytics = {
             totalRevenue: parseFloat(getVal(totalStatsResult[0][0], 'totalRevenue')),
+            totalProfit: parseFloat(getVal(totalStatsResult[0][0], 'totalProfit')),
             totalSales: getVal(totalStatsResult[0][0], 'totalOrders'),
             monthlyRevenue: parseFloat(getVal(monthlyResult[0][0], 'monthlyRevenue')),
+            monthlyProfit: parseFloat(getVal(monthlyResult[0][0], 'monthlyProfit')),
             dailyRevenue,
             topProducts: topProductsResult[0] || []
         };
