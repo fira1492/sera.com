@@ -128,7 +128,7 @@ const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
 
-// Triggering deployment for offline sync and user schema updates v59 (Non-blocking Render Friendly Init)
+// Triggering deployment for offline sync and user schema updates v61 (Instant Bot Setup)
 const startServer = async () => {
     try {
         console.log('⏳ Initializing server...');
@@ -141,36 +141,30 @@ const startServer = async () => {
         });
 
         // 2. Run background tasks without blocking port scan
-        console.log('⚙️  Initializing background maintenance...');
+        console.log('⚙️  Initializing background services...');
 
-        // Execute schema fix in background
+        // 3. Init Telegram Bot IMMEDIATELY
+        try {
+            initBot();
+            console.log('✅ Telegram Bot initialized successfully');
+        } catch (err) {
+            console.error('⚠️  Telegram bot failed to start:', err.message);
+        }
+
+        // 4. Schedule Reports IMMEDIATELY
+        scheduleReports();
+        console.log('📅 Telegram Report Schedules Initialized');
+
+        // 5. Run maintenance tasks in background (Non-blocking)
         fixSchema().then(() => {
             console.log('✅ Schema synchronization complete');
-
-            // 3. Init services ONLY after schema is likely ready
-            try {
-                initBot();
-                console.log('✅ Telegram Bot initialized successfully');
-            } catch (err) {
-                console.error('⚠️  Telegram bot failed to start:', err.message);
-            }
-
-            scheduleReports();
-            console.log('📅 Telegram Report Schedules Initialized');
         }).catch(err => {
             console.error('❌ Background maintenance failed:', err.message);
         });
 
         try {
             await checkExpiredSubscriptions();
-            console.log('✅ Subscription check complete');
-        } catch (err) {
-            console.error('⚠️  Subscription check failed:', err.message);
-        }
-
-        try {
-            await checkExpiredSubscriptions();
-            console.log('✅ Subscription check complete');
+            console.log('✅ Initial subscription check complete');
         } catch (err) {
             console.error('⚠️  Subscription check failed:', err.message);
         }
