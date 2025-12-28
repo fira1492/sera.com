@@ -96,40 +96,45 @@ const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
 
-// Triggering deployment for offline sync and user schema updates v58 (Blocking Schema Fix)
+// Triggering deployment for offline sync and user schema updates v59 (Non-blocking Render Friendly Init)
 const startServer = async () => {
     try {
         console.log('⏳ Initializing server...');
         await testConnection();
 
-        // 1. RUN SCHEMA FIX (Optimized & Blocking)
-        // This ensures DB is 100% ready before any request hits
-        try {
-            await fixSchema();
-            console.log('✅ Schema synchronization complete');
-        } catch (err) {
-            console.error('❌ Schema sync failed:', err.message);
-        }
-
-        // 2. Start listening
+        // 1. Start listening IMMEDIATELY (Render Requirement)
         const server = app.listen(PORT, () => {
             console.log(`🚀 Server running on port ${PORT}`);
             console.log(`📦 Environment: ${process.env.NODE_ENV || 'production'}`);
         });
 
-        console.log('⚙️  Initializing background services...');
+        // 2. Run background tasks without blocking port scan
+        console.log('⚙️  Initializing background maintenance...');
 
-        // 3. Init Telegram Bot
+        // Execute schema fix in background
+        fixSchema().then(() => {
+            console.log('✅ Schema synchronization complete');
+
+            // 3. Init services ONLY after schema is likely ready
+            try {
+                initBot();
+                console.log('✅ Telegram Bot initialized successfully');
+            } catch (err) {
+                console.error('⚠️  Telegram bot failed to start:', err.message);
+            }
+
+            scheduleReports();
+            console.log('📅 Telegram Report Schedules Initialized');
+        }).catch(err => {
+            console.error('❌ Background maintenance failed:', err.message);
+        });
+
         try {
-            initBot();
-            console.log('✅ Telegram Bot initialized successfully');
+            await checkExpiredSubscriptions();
+            console.log('✅ Subscription check complete');
         } catch (err) {
-            console.error('⚠️  Telegram bot failed to start:', err.message);
+            console.error('⚠️  Subscription check failed:', err.message);
         }
-
-        // 4. Schedule Reports
-        scheduleReports();
-        console.log('📅 Telegram Report Schedules Initialized');
 
         try {
             await checkExpiredSubscriptions();
