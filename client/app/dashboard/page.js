@@ -83,7 +83,7 @@ export default function ShopDashboard() {
 
     useEffect(() => {
         if (!authLoading) {
-            if (!user || (user.role !== 'Shop Owner' && user.role !== 'Inventory Manager')) {
+            if (!user) {
                 router.push('/login');
                 return;
             }
@@ -358,6 +358,15 @@ export default function ShopDashboard() {
                                     </Button>
                                 </>
                             )}
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => router.push('/sales')}
+                                className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'}
+                            >
+                                <FileText className="w-4 h-4 md:mr-2" />
+                                <span className="hidden md:inline">{t('sales_history') || 'Sales History'}</span>
+                            </Button>
                             <button
                                 onClick={openBroadcasts}
                                 className={`relative p-2 rounded-xl border transition-all ${theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-500' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'} shadow-sm`}
@@ -499,6 +508,16 @@ export default function ShopDashboard() {
                                     </Button>
                                 </div>
                             )}
+
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => { router.push('/sales'); setShowMobileMenu(false); }}
+                                className="w-full justify-start mt-3"
+                            >
+                                <FileText className="w-4 h-4 mr-2" />
+                                {t('sales_history') || 'Sales History'}
+                            </Button>
 
                             <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/10">
                                 <div className="flex items-center gap-4">
@@ -1003,7 +1022,12 @@ export default function ShopDashboard() {
                                                     {member.name.charAt(0).toUpperCase()}
                                                 </div>
                                                 <div>
-                                                    <p className="font-bold text-lg leading-none">{member.name}</p>
+                                                    <button
+                                                        onClick={() => router.push(`/sales?staffId=${member.id}`)}
+                                                        className="font-bold text-lg leading-none hover:underline text-left hover:text-indigo-500 transition-colors"
+                                                    >
+                                                        {member.name}
+                                                    </button>
                                                     <p className={`text-xs mt-1 uppercase font-bold tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-300/60'}`}>{member.role}</p>
                                                 </div>
                                             </div>

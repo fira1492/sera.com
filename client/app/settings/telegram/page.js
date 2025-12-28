@@ -155,8 +155,8 @@ export default function TelegramSettingsPage() {
                                 <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
                                     <div className="flex items-center gap-6">
                                         <div className={`w-20 h-20 rounded-2xl flex items-center justify-center transition-all duration-500 ${status?.linked
-                                                ? 'bg-emerald-500/20 shadow-[0_0_30px_-5px_rgba(16,185,129,0.3)] border border-emerald-500/30'
-                                                : theme === 'light' ? 'bg-slate-100 border border-slate-200' : 'bg-white/5 border border-white/10'
+                                            ? 'bg-emerald-500/20 shadow-[0_0_30px_-5px_rgba(16,185,129,0.3)] border border-emerald-500/30'
+                                            : theme === 'light' ? 'bg-slate-100 border border-slate-200' : 'bg-white/5 border border-white/10'
                                             }`}>
                                             {status?.linked ? (
                                                 <CheckCircle2 className="w-10 h-10 text-emerald-400" />
@@ -283,22 +283,22 @@ export default function TelegramSettingsPage() {
                             {/* Setup Instructions */}
                             {!status?.linked && (
                                 <div className={`backdrop-blur-xl border rounded-3xl p-8 shadow-2xl animate-slide-up ${theme === 'light'
-                                        ? 'bg-indigo-50 border-indigo-100'
-                                        : 'bg-indigo-500/10 border-indigo-500/20'
+                                    ? 'bg-indigo-50 border-indigo-100'
+                                    : 'bg-indigo-500/10 border-indigo-500/20'
                                     }`} style={{ animationDelay: '0.3s' }}>
                                     <h3 className={`text-xl font-bold mb-8 italic uppercase tracking-tighter ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Connection Procedure</h3>
                                     <div className="space-y-8 relative">
                                         <div className={`absolute left-[11px] top-2 bottom-2 w-0.5 ${theme === 'light' ? 'bg-indigo-200' : 'bg-indigo-500/20'}`} />
                                         {[
-                                            { step: '1', text: 'Locate Bot', bold: '@YourSeraBot' },
-                                            { step: '2', text: 'Initialize', bold: '/start' },
-                                            { step: '3', text: 'Retrieve Key', bold: 'Chat ID' },
-                                            { step: '4', text: 'Authenticate', bold: 'Link' }
+                                            { step: '1', text: 'Search Telegram', bold: 'Sera Inventory Bot' },
+                                            { step: '2', text: 'Initialize', bold: 'Enter /start' },
+                                            { step: '3', text: 'Retrieve Key', bold: 'Copy Chat ID' },
+                                            { step: '4', text: 'Authenticate', bold: 'Paste & Link' }
                                         ].map((item) => (
                                             <div key={item.step} className="flex gap-6 relative z-10">
                                                 <span className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shadow-lg ${theme === 'light'
-                                                        ? 'bg-indigo-600 text-white shadow-indigo-200'
-                                                        : 'bg-indigo-500 text-white shadow-[0_0_15px_rgba(99,102,241,0.5)]'
+                                                    ? 'bg-indigo-600 text-white shadow-indigo-200'
+                                                    : 'bg-indigo-500 text-white shadow-[0_0_15px_rgba(99,102,241,0.5)]'
                                                     }`}>
                                                     {item.step}
                                                 </span>
@@ -321,8 +321,8 @@ export default function TelegramSettingsPage() {
                                         { title: 'Analytics Core', desc: 'End-of-day data batching', icon: CheckCircle2 }
                                     ].map((item, i) => (
                                         <div key={i} className={`flex items-center gap-4 p-4 rounded-2xl border transition-all ${theme === 'light'
-                                                ? 'bg-slate-50 border-slate-100 hover:border-indigo-200'
-                                                : 'bg-white/[0.03] border-white/5 hover:border-indigo-500/30'
+                                            ? 'bg-slate-50 border-slate-100 hover:border-indigo-200'
+                                            : 'bg-white/[0.03] border-white/5 hover:border-indigo-500/30'
                                             }`}>
                                             <div className={`p-2 rounded-lg group-hover:scale-110 transition-transform ${theme === 'light' ? 'bg-indigo-100' : 'bg-indigo-500/10'}`}>
                                                 <item.icon className={`w-4 h-4 ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`} />

@@ -184,7 +184,7 @@ exports.createSale = async (req, res) => {
 exports.getSales = async (req, res) => {
     try {
         const shopId = req.user.shop_id;
-        const { start_date, end_date, limit } = req.query;
+        const { start_date, end_date, limit, staff_id } = req.query;
 
         let query = `
             SELECT s.*, u.name as staff_name
@@ -193,6 +193,17 @@ exports.getSales = async (req, res) => {
             WHERE s.shop_id = ?
         `;
         const params = [shopId];
+
+        // Role-based Access Control
+        if (req.user.role_name !== 'Shop Owner' && req.user.role_name !== 'Admin') {
+            // Cashiers/Managers can only see their own sales
+            query += ' AND s.staff_id = ?';
+            params.push(req.user.id);
+        } else if (staff_id) {
+            // Admins can filter by specific staff
+            query += ' AND s.staff_id = ?';
+            params.push(staff_id);
+        }
 
         if (start_date) {
             query += ' AND DATE(s.created_at) >= ?';
