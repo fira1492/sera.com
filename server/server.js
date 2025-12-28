@@ -96,7 +96,7 @@ const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
 
-// Triggering deployment for offline sync and user schema updates v56 (Render Timeout Fix)
+// Triggering deployment for offline sync and user schema updates v57 (Bot Ready First)
 const startServer = async () => {
     try {
         console.log('⏳ Initializing server...');
@@ -108,16 +108,9 @@ const startServer = async () => {
             console.log(`📦 Environment: ${process.env.NODE_ENV || 'production'}`);
         });
 
-        // Run maintenance tasks in background
-        console.log('⚙️  Running background maintenance tasks...');
-        try {
-            await fixSchema();
-            console.log('✅ Schema synchronization complete');
-        } catch (err) {
-            console.error('❌ Schema sync failed:', err.message);
-        }
+        console.log('⚙️  Initializing background services...');
 
-        // Init background services
+        // 1. Init Telegram Bot immediately so it's ready for requests
         try {
             initBot();
             console.log('✅ Telegram Bot initialized successfully');
@@ -125,8 +118,17 @@ const startServer = async () => {
             console.error('⚠️  Telegram bot failed to start:', err.message);
         }
 
+        // 2. Schedule Reports
         scheduleReports();
         console.log('📅 Telegram Report Schedules Initialized');
+
+        // 3. Run slow maintenance tasks
+        try {
+            await fixSchema();
+            console.log('✅ Schema synchronization complete');
+        } catch (err) {
+            console.error('❌ Schema sync failed:', err.message);
+        }
 
         try {
             await checkExpiredSubscriptions();

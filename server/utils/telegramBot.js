@@ -8,7 +8,8 @@ const initBot = () => {
     const token = process.env.TELEGRAM_BOT_TOKEN;
 
     if (!token) {
-        console.log('⚠️  Telegram Bot Token not configured. Bot features disabled.');
+        console.log('❌ TELEGRAM_BOT_TOKEN is missing from environment variables!');
+        console.log('⚠️  Telegram Bot features will remain OFFLINE (503).');
         return null;
     }
 
