@@ -183,24 +183,40 @@ exports.createSale = async (req, res) => {
 // Get sales
 exports.getSales = async (req, res) => {
     try {
+        const { start_date, end_date, limit = 50, staff_id, shop_id: queryShopId } = req.query;
         const shopId = req.user.shop_id;
-        const { start_date, end_date, limit, staff_id } = req.query;
+        const role = req.user.role_name;
 
         let query = `
-            SELECT s.*, u.name as staff_name
+            SELECT s.*, u.name as staff_name, sh.name as shop_name
             FROM sales s
             JOIN users u ON s.staff_id = u.id
-            WHERE s.shop_id = ?
+            JOIN shops sh ON s.shop_id = sh.id
+            WHERE 1=1
         `;
-        const params = [shopId];
+        const params = [];
 
         // Role-based Access Control
-        if (req.user.role_name !== 'Shop Owner' && req.user.role_name !== 'Admin') {
-            // Cashiers/Managers can only see their own sales
-            query += ' AND s.staff_id = ?';
-            params.push(req.user.id);
-        } else if (staff_id) {
-            // Admins can filter by specific staff
+        if (role === 'Admin') {
+            // Super Admin can see all shops, or filter by a specific shop
+            if (queryShopId) {
+                query += ' AND s.shop_id = ?';
+                params.push(queryShopId);
+            }
+        } else {
+            // Shop Owners, Managers, Cashiers restricted to their own shop
+            query += ' AND s.shop_id = ?';
+            params.push(shopId);
+
+            if (role !== 'Shop Owner') {
+                // Cashiers/Managers can only see their own sales
+                query += ' AND s.staff_id = ?';
+                params.push(req.user.id);
+            }
+        }
+
+        // Optional staff filter (for Admins/Owners)
+        if (staff_id) {
             query += ' AND s.staff_id = ?';
             params.push(staff_id);
         }

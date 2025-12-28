@@ -13,6 +13,8 @@ const initBot = () => {
     }
 
     try {
+        const tokenMasked = token.substring(0, 4) + '...' + token.substring(token.length - 4);
+        console.log(`🤖 Initializing Telegram Bot with token: ${tokenMasked}`);
         bot = new TelegramBot(token, { polling: true });
 
         // Handle polling errors gracefully
@@ -198,10 +200,10 @@ const sendMonthlySalesReport = async (chatId, stats) => {
             `• Est. Net Margin: \`${(stats.revenue * 0.25).toLocaleString()} ETB\`\n\n` +
             `📊 *Sales Insights*\n` +
             `• Total Transactions: \`${stats.orders}\`\n` +
-            `• Avg Rev per Order: \`${(stats.revenue / (stats.orders || 1)).toFixed(2)} ETB\`\n\n" +
-            "🌟 *Monthly Legend*\n" +
-            "• ${stats.topProduct || 'N/A'}\n" +
-            "📈 Here's to a even more profitable next month! 🥂`;
+            `• Avg Rev per Order: \`${(stats.revenue / (stats.orders || 1)).toFixed(2)} ETB\`\n\n` +
+            `🌟 *Monthly Legend*\n` +
+            `• ${stats.topProduct || 'N/A'}\n` +
+            `📈 Here's to an even more profitable next month! 🥂`;
 
         await bot.sendMessage(chatId, message, { parse_mode: 'Markdown' });
         return true;
@@ -258,8 +260,11 @@ const broadcastMessage = async (message, roleFilter = null) => {
     }
 };
 
+const isBotReady = () => bot !== null;
+
 module.exports = {
     initBot,
+    isBotReady,
     sendLowStockAlert,
     sendNewOrderNotification,
     sendDailySalesReport,

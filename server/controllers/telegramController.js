@@ -115,6 +115,10 @@ exports.sendTestNotification = async (req, res) => {
     try {
         const userId = req.user.id;
 
+        if (!isBotReady()) {
+            return res.status(503).json({ error: 'Telegram bot not initialized on the server.' });
+        }
+
         const [users] = await db.pool.query(
             'SELECT telegram_chat_id, name FROM users WHERE id = ?',
             [userId]
@@ -133,7 +137,7 @@ exports.sendTestNotification = async (req, res) => {
         if (success) {
             res.json({ message: 'Test notification sent' });
         } else {
-            res.status(500).json({ error: 'Failed to send test notification' });
+            res.status(500).json({ error: 'Failed to send test notification. The bot may have been blocked or the Chat ID is invalid.' });
         }
     } catch (error) {
         console.error('Error sending test notification:', error);
@@ -172,6 +176,10 @@ exports.sendTestReport = async (req, res) => {
     try {
         const userId = req.user.id;
         const shopId = req.user.shop_id;
+
+        if (!isBotReady()) {
+            return res.status(503).json({ error: 'Telegram bot not initialized on the server.' });
+        }
 
         const [users] = await db.pool.query(
             'SELECT telegram_chat_id FROM users WHERE id = ?',

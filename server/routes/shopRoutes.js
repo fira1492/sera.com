@@ -9,13 +9,13 @@ router.use(authenticate, checkSubscription);
 // Shop details
 router.get('/details', shopController.getShopDetails);
 
-// Staff management (Shop Owner only)
-router.get('/staff', authorize('Shop Owner'), shopController.getShopStaff);
-router.post('/staff', authorize('Shop Owner'), shopController.addStaff);
-router.put('/staff/:staffId/status', authorize('Shop Owner'), shopController.toggleStaffStatus);
+// Staff management (Shop Owner & Admin)
+router.get('/staff', authorize('Shop Owner', 'Admin'), shopController.getShopStaff);
+router.post('/staff', authorize('Shop Owner', 'Admin'), shopController.addStaff);
+router.put('/staff/:staffId/status', authorize('Shop Owner', 'Admin'), shopController.toggleStaffStatus);
 
 // Subscription
-router.put('/subscription', authorize('Shop Owner'), shopController.updateSubscription);
+router.put('/subscription', authorize('Shop Owner', 'Admin'), shopController.updateSubscription);
 
 // Inventory Forecast
 const inventoryForecast = require('../controllers/inventoryForecast');
@@ -26,6 +26,6 @@ const customerLoyalty = require('../controllers/customerLoyalty');
 router.post('/customers', customerLoyalty.upsertCustomer);
 router.get('/customers/:phone', customerLoyalty.getCustomerByPhone);
 router.get('/receipt-settings', customerLoyalty.getReceiptSettings);
-router.put('/receipt-settings', authorize('Shop Owner'), customerLoyalty.updateReceiptSettings);
+router.put('/receipt-settings', authorize('Shop Owner', 'Admin'), customerLoyalty.updateReceiptSettings);
 
 module.exports = router;

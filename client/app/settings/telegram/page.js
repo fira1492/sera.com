@@ -104,7 +104,8 @@ export default function TelegramSettingsPage() {
                 setMessage({ text: 'Test notification sent! Check your Telegram.', type: 'success' });
             }
         } catch (error) {
-            setMessage({ text: 'Failed to send test notification', type: 'error' });
+            const errorMsg = error.response?.data?.error || 'Failed to send test notification';
+            setMessage({ text: errorMsg, type: 'error' });
         } finally {
             setLoading(false);
         }
@@ -118,7 +119,8 @@ export default function TelegramSettingsPage() {
                 setMessage({ text: 'Daily report sent to Telegram!', type: 'success' });
             }
         } catch (error) {
-            setMessage({ text: 'Failed to send test report', type: 'error' });
+            const errorMsg = error.response?.data?.error || 'Failed to send test report';
+            setMessage({ text: errorMsg, type: 'error' });
         } finally {
             setLoading(false);
         }

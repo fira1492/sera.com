@@ -116,7 +116,7 @@ export default function SalesHistoryPage() {
                             <div>
                                 <h1 className="text-2xl font-black tracking-tight">{t('sales_history') || 'Sales History'}</h1>
                                 <p className={`text-sm font-medium ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>
-                                    {user.role === 'Cashier' ? 'My Transactions' : 'Shop Overview'}
+                                    {user.role === 'Admin' ? 'System Wide Overview' : user.role === 'Cashier' ? 'My Transactions' : 'Shop Overview'}
                                 </p>
                             </div>
                         </div>
@@ -196,6 +196,7 @@ export default function SalesHistoryPage() {
                                 <tr className={`border-b ${theme === 'light' ? 'border-slate-100 bg-slate-50/50' : 'border-white/5 bg-white/5'}`}>
                                     <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Receipt #</th>
                                     <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Date</th>
+                                    {user.role === 'Admin' && <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Shop</th>}
                                     <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Staff</th>
                                     <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Payment</th>
                                     <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60 text-right">Total</th>
@@ -205,13 +206,13 @@ export default function SalesHistoryPage() {
                             <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-100' : 'divide-white/5'}`}>
                                 {loading ? (
                                     <tr>
-                                        <td colSpan="6" className="p-8 text-center">
+                                        <td colSpan={user.role === 'Admin' ? "7" : "6"} className="p-8 text-center">
                                             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500 mx-auto"></div>
                                         </td>
                                     </tr>
                                 ) : sales.length === 0 ? (
                                     <tr>
-                                        <td colSpan="6" className="p-12 text-center opacity-50">
+                                        <td colSpan={user.role === 'Admin' ? "7" : "6"} className="p-12 text-center opacity-50">
                                             No sales found for the selected criteria.
                                         </td>
                                     </tr>
@@ -222,6 +223,11 @@ export default function SalesHistoryPage() {
                                             <td className="p-4 text-sm font-medium">
                                                 {new Date(sale.created_at).toLocaleString()}
                                             </td>
+                                            {user.role === 'Admin' && (
+                                                <td className="p-4 text-sm font-bold text-indigo-500">
+                                                    {sale.shop_name || 'System'}
+                                                </td>
+                                            )}
                                             <td className="p-4 text-sm font-medium flex items-center gap-2">
                                                 <div className="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center text-[10px] text-white font-bold">
                                                     {sale.staff_name?.charAt(0)}
@@ -230,8 +236,8 @@ export default function SalesHistoryPage() {
                                             </td>
                                             <td className="p-4">
                                                 <span className={`px-2 py-1 rounded text-[10px] font-black uppercase ${sale.payment_method === 'cash'
-                                                        ? (theme === 'light' ? 'bg-emerald-100 text-emerald-700' : 'bg-emerald-500/20 text-emerald-400')
-                                                        : (theme === 'light' ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/20 text-blue-400')
+                                                    ? (theme === 'light' ? 'bg-emerald-100 text-emerald-700' : 'bg-emerald-500/20 text-emerald-400')
+                                                    : (theme === 'light' ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/20 text-blue-400')
                                                     }`}>
                                                     {sale.payment_method}
                                                 </span>

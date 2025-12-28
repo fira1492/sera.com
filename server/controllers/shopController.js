@@ -32,13 +32,18 @@ exports.getShopDetails = async (req, res) => {
 // Get shop staff
 exports.getShopStaff = async (req, res) => {
     try {
-        const shopId = req.user.shop_id;
+        let shopId = req.user.shop_id;
+
+        // If admin, they can specify a shopId in query
+        if (req.user.role_name === 'Admin' && req.query.shopId) {
+            shopId = req.query.shopId;
+        }
 
         const [staff] = await pool.query(
             `SELECT u.id, u.name, u.email, u.status, u.created_at, r.name as role
              FROM users u
              JOIN roles r ON u.role_id = r.id
-             WHERE u.shop_id = ? AND u.role_id IN (3, 4)
+             WHERE u.shop_id = ? AND r.name IN ('Cashier', 'Manager')
              ORDER BY u.created_at DESC`,
             [shopId]
         );
