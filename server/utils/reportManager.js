@@ -30,7 +30,7 @@ const getShopStats = async (shopId, days) => {
              JOIN products p ON si.product_id = p.id
              JOIN sales s ON si.sale_id = s.id
              WHERE s.shop_id = ? AND s.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
-             GROUP BY p.id
+             GROUP BY p.id, p.name
              ORDER BY total_sold DESC
              LIMIT 1`,
             [shopId, days]
@@ -39,8 +39,8 @@ const getShopStats = async (shopId, days) => {
         return {
             revenue: parseFloat(revenueData[0]?.revenue || 0),
             orders: revenueData[0]?.orders || 0,
-            itemsSold: itemData[0]?.itemsSold || 0,
-            topProduct: topProductData[topProductData.length > 0 ? 0 : null]?.name || 'N/A'
+            itemsSold: parseFloat(itemData[0]?.itemsSold || 0),
+            topProduct: topProductData[0]?.name || 'N/A'
         };
     } catch (error) {
         console.error(`Error fetching stats for shop ${shopId}:`, error);
@@ -97,4 +97,4 @@ const scheduleReports = () => {
     console.log('📅 Telegram Report Schedules Initialized');
 };
 
-module.exports = { scheduleReports };
+module.exports = { scheduleReports, getShopStats };

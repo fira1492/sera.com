@@ -93,5 +93,6 @@
     "filters": "Filters",
     "agent": "Agent",
     "shop_owner": "Shop Owner",
-    "referral_code": "Referral Code"
+    "referral_code": "Referral Code",
+    "sales_history": "Sales History"
 }

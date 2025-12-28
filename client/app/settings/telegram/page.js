@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
-import { Send, Link as LinkIcon, Unlink, CheckCircle2, XCircle, Bell, BellOff, ArrowLeft } from 'lucide-react';
+import { Send, Link as LinkIcon, Unlink, CheckCircle2, XCircle, Bell, BellOff, ArrowLeft, Activity } from 'lucide-react';
 import Button from '@/components/ui/Button';
 
 export default function TelegramSettingsPage() {
@@ -100,12 +100,25 @@ export default function TelegramSettingsPage() {
         setLoading(true);
         try {
             const response = await api.post('/telegram/test');
-
             if (response.status === 200) {
                 setMessage({ text: 'Test notification sent! Check your Telegram.', type: 'success' });
             }
         } catch (error) {
             setMessage({ text: 'Failed to send test notification', type: 'error' });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleTestReport = async () => {
+        setLoading(true);
+        try {
+            const { data } = await api.post('/telegram/test-report');
+            if (data.success) {
+                setMessage({ text: 'Daily report sent to Telegram!', type: 'success' });
+            }
+        } catch (error) {
+            setMessage({ text: 'Failed to send test report', type: 'error' });
         } finally {
             setLoading(false);
         }
@@ -252,7 +265,7 @@ export default function TelegramSettingsPage() {
                                             <p className={`text-2xl font-mono ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`}>{status.chatId}</p>
                                         </div>
 
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                             <button
                                                 onClick={handleTestNotification}
                                                 disabled={loading}
@@ -263,6 +276,17 @@ export default function TelegramSettingsPage() {
                                             >
                                                 <Send className={`w-5 h-5 ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`} />
                                                 Ping Test
+                                            </button>
+                                            <button
+                                                onClick={handleTestReport}
+                                                disabled={loading}
+                                                className={`py-4 border rounded-2xl font-bold transition-all flex items-center justify-center gap-3 ${theme === 'light'
+                                                    ? 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+                                                    : 'bg-white/5 border-white/10 hover:bg-white/10 text-white'
+                                                    }`}
+                                            >
+                                                <Activity className={`w-5 h-5 ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`} />
+                                                Daily Report Test
                                             </button>
                                             <button
                                                 onClick={handleUnlink}

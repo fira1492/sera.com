@@ -18,6 +18,7 @@ router.get('/status', telegramController.getTelegramStatus);
 
 // Send test notification
 router.post('/test', telegramController.sendTestNotification);
+router.post('/test-report', telegramController.sendTestReport);
 
 // Admin only: Broadcast message
 router.post('/broadcast', telegramController.broadcastToUsers);

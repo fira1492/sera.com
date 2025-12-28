@@ -6,6 +6,7 @@ const {
     sendCustomNotification,
     broadcastMessage
 } = require('../utils/telegramBot');
+const { getShopStats } = require('../utils/reportManager');
 
 // Link Telegram account
 exports.linkTelegramAccount = async (req, res) => {
@@ -164,5 +165,39 @@ exports.broadcastToUsers = async (req, res) => {
     } catch (error) {
         console.error('Error broadcasting:', error);
         res.status(500).json({ error: 'Failed to broadcast message' });
+    }
+};
+// Send test daily report
+exports.sendTestReport = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const shopId = req.user.shop_id;
+
+        const [users] = await db.pool.query(
+            'SELECT telegram_chat_id FROM users WHERE id = ?',
+            [userId]
+        );
+
+        if (users.length === 0 || !users[0].telegram_chat_id) {
+            return res.status(400).json({ error: 'Telegram account not linked' });
+        }
+
+        // Get last 24h stats
+        const stats = await getShopStats(shopId, 1);
+
+        if (!stats) {
+            return res.status(500).json({ error: 'Failed to fetch shop stats' });
+        }
+
+        const success = await sendDailySalesReport(users[0].telegram_chat_id, stats);
+
+        if (success) {
+            res.json({ success: true, message: 'Test report sent to your Telegram' });
+        } else {
+            res.status(500).json({ error: 'Failed to send test report' });
+        }
+    } catch (error) {
+        console.error('Error sending test report:', error);
+        res.status(500).json({ error: 'Failed to send test report' });
     }
 };
