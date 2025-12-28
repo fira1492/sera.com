@@ -9,7 +9,6 @@ const fixSchema = async () => {
             await pool.query(query, params);
             if (label) console.log(`  ✅ ${label}`);
         } catch (e) {
-            // Only log if it's NOT a "duplicate column" or "already exists" error
             if (!e.message.includes('already exists') &&
                 !e.message.includes('duplicate') &&
                 !e.message.includes('Duplicate')) {
@@ -20,7 +19,40 @@ const fixSchema = async () => {
 
     try {
         if (isPostgres) {
-            // Core Tables
+            // 1. FAST SINGLE-QUERY UPDATES (PostgreSQL only)
+            console.log('  ⚡ Performing fast user table audit...');
+            await runQuery(`
+                ALTER TABLE users 
+                ADD COLUMN IF NOT EXISTS otp_code VARCHAR(10),
+                ADD COLUMN IF NOT EXISTS otp_expiry TIMESTAMP,
+                ADD COLUMN IF NOT EXISTS phone VARCHAR(20),
+                ADD COLUMN IF NOT EXISTS bank_account VARCHAR(100),
+                ADD COLUMN IF NOT EXISTS referral_code VARCHAR(20),
+                ADD COLUMN IF NOT EXISTS referred_by INT,
+                ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active',
+                ADD COLUMN IF NOT EXISTS telegram_chat_id VARCHAR(100),
+                ADD COLUMN IF NOT EXISTS telegram_notifications INT DEFAULT 1;
+            `, [], 'Users table audit');
+
+            console.log('  ⚡ Performing fast shops table audit...');
+            await runQuery(`
+                ALTER TABLE shops 
+                ADD COLUMN IF NOT EXISTS last_payment_date TIMESTAMP,
+                ADD COLUMN IF NOT EXISTS receipt_header TEXT,
+                ADD COLUMN IF NOT EXISTS receipt_footer TEXT,
+                ADD COLUMN IF NOT EXISTS logo_url TEXT;
+            `, [], 'Shops table audit');
+
+            console.log('  ⚡ Performing fast sales table audit...');
+            await runQuery(`
+                ALTER TABLE sales 
+                ADD COLUMN IF NOT EXISTS offline_id VARCHAR(255) UNIQUE,
+                ADD COLUMN IF NOT EXISTS customer_id INT,
+                ADD COLUMN IF NOT EXISTS discount_amount DECIMAL(10, 2) DEFAULT 0,
+                ADD COLUMN IF NOT EXISTS original_total DECIMAL(10, 2) DEFAULT 0;
+            `, [], 'Sales table audit');
+
+            // 2. CREATE TABLES (Still relatively fast)
             await runQuery(`
                 CREATE TABLE IF NOT EXISTS transactions (
                     id SERIAL PRIMARY KEY,
@@ -60,35 +92,7 @@ const fixSchema = async () => {
                 );
             `, [], 'Commissions table');
 
-            // Shops Updates
-            await runQuery(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS last_payment_date TIMESTAMP`, [], 'Shop last_payment_date');
-            await runQuery(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS receipt_header TEXT`, [], 'Shop receipt_header');
-            await runQuery(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS receipt_footer TEXT`, [], 'Shop receipt_footer');
-            await runQuery(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS logo_url TEXT`, [], 'Shop logo_url');
-
-            // Sales Updates
-            await runQuery(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS offline_id VARCHAR(255) UNIQUE`, [], 'Sales offline_id');
-            await runQuery(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS customer_id INT`, [], 'Sales customer_id');
-            await runQuery(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS discount_amount DECIMAL(10, 2) DEFAULT 0`, [], 'Sales discount_amount');
-            await runQuery(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS original_total DECIMAL(10, 2) DEFAULT 0`, [], 'Sales original_total');
-
-            // Users Updates (MOST IMPORTANT)
-            await runQuery(`ALTER TABLE users ADD COLUMN IF NOT EXISTS otp_code VARCHAR(10)`, [], 'User otp_code');
-            await runQuery(`ALTER TABLE users ADD COLUMN IF NOT EXISTS otp_expiry TIMESTAMP`, [], 'User otp_expiry');
-            await runQuery(`ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(20)`, [], 'User phone');
-            await runQuery(`ALTER TABLE users ADD COLUMN IF NOT EXISTS bank_account VARCHAR(100)`, [], 'User bank_account');
-            await runQuery(`ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code VARCHAR(20)`, [], 'User referral_code');
-            await runQuery(`ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by INT`, [], 'User referred_by');
-            await runQuery(`ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active'`, [], 'User status');
-            await runQuery(`ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_chat_id VARCHAR(100)`, [], 'User telegram_chat_id');
-            await runQuery(`ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_notifications INT DEFAULT 1`, [], 'User telegram_notifications');
-
-            // Product Updates
-            await runQuery(`ALTER TABLE products ADD COLUMN IF NOT EXISTS purchase_price DECIMAL(10, 2) DEFAULT 0`, [], 'Product purchase_price');
-            await runQuery(`ALTER TABLE products ADD COLUMN IF NOT EXISTS supplier VARCHAR(255)`, [], 'Product supplier');
-            await runQuery(`ALTER TABLE sale_items ADD COLUMN IF NOT EXISTS purchase_price DECIMAL(10, 2) DEFAULT 0`, [], 'Sale_items purchase_price');
-
-            // Roles
+            // 3. ROLES
             const roles = [
                 ['Admin', 'Super Administrator'],
                 ['Shop Owner', 'Owner of a grocery shop'],
@@ -101,7 +105,7 @@ const fixSchema = async () => {
             }
 
         } else {
-            // MySQL Logic (Resilient but verbose)
+            // MySQL Logic - Keep it as is for now
             await runQuery(`
                 CREATE TABLE IF NOT EXISTS transactions (
                     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -125,8 +129,6 @@ const fixSchema = async () => {
             await runQuery('ALTER TABLE sales ADD COLUMN offline_id VARCHAR(255) UNIQUE', [], 'MySQL Sales offline');
             await runQuery('ALTER TABLE users ADD COLUMN telegram_chat_id VARCHAR(100) NULL', [], 'MySQL User telegram_id');
             await runQuery('ALTER TABLE users ADD COLUMN telegram_notifications TINYINT(1) DEFAULT 1', [], 'MySQL User notifications');
-
-            // Add remaining columns for MySQL here if needed...
         }
 
         console.log('✅ Schema Fixer completed successfully.');

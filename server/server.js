@@ -96,13 +96,22 @@ const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
 
-// Triggering deployment for offline sync and user schema updates v57 (Bot Ready First)
+// Triggering deployment for offline sync and user schema updates v58 (Blocking Schema Fix)
 const startServer = async () => {
     try {
         console.log('⏳ Initializing server...');
         await testConnection();
 
-        // Start listening IMMEDIATELY to satisfy Render health checks
+        // 1. RUN SCHEMA FIX (Optimized & Blocking)
+        // This ensures DB is 100% ready before any request hits
+        try {
+            await fixSchema();
+            console.log('✅ Schema synchronization complete');
+        } catch (err) {
+            console.error('❌ Schema sync failed:', err.message);
+        }
+
+        // 2. Start listening
         const server = app.listen(PORT, () => {
             console.log(`🚀 Server running on port ${PORT}`);
             console.log(`📦 Environment: ${process.env.NODE_ENV || 'production'}`);
@@ -110,7 +119,7 @@ const startServer = async () => {
 
         console.log('⚙️  Initializing background services...');
 
-        // 1. Init Telegram Bot immediately so it's ready for requests
+        // 3. Init Telegram Bot
         try {
             initBot();
             console.log('✅ Telegram Bot initialized successfully');
@@ -118,17 +127,9 @@ const startServer = async () => {
             console.error('⚠️  Telegram bot failed to start:', err.message);
         }
 
-        // 2. Schedule Reports
+        // 4. Schedule Reports
         scheduleReports();
         console.log('📅 Telegram Report Schedules Initialized');
-
-        // 3. Run slow maintenance tasks
-        try {
-            await fixSchema();
-            console.log('✅ Schema synchronization complete');
-        } catch (err) {
-            console.error('❌ Schema sync failed:', err.message);
-        }
 
         try {
             await checkExpiredSubscriptions();
