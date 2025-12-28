@@ -109,12 +109,12 @@ exports.getCustomerByPhone = async (req, res) => {
 // Update shop receipt settings
 exports.updateReceiptSettings = async (req, res) => {
     try {
-        const { receipt_header, receipt_footer } = req.body;
+        const { receipt_header, receipt_footer, logo_url } = req.body;
         const shopId = req.user.shop_id;
 
         await pool.query(
-            'UPDATE shops SET receipt_header = ?, receipt_footer = ? WHERE id = ?',
-            [receipt_header || null, receipt_footer || null, shopId]
+            'UPDATE shops SET receipt_header = ?, receipt_footer = ?, logo_url = ? WHERE id = ?',
+            [receipt_header || null, receipt_footer || null, logo_url || null, shopId]
         );
 
         await logActivity(req.user.id, 'UPDATE_RECEIPT_SETTINGS', 'Updated receipt customization', req.ip);
@@ -135,7 +135,7 @@ exports.getReceiptSettings = async (req, res) => {
         const shopId = req.user.shop_id;
 
         const [shops] = await pool.query(
-            'SELECT receipt_header, receipt_footer FROM shops WHERE id = ?',
+            'SELECT receipt_header, receipt_footer, logo_url FROM shops WHERE id = ?',
             [shopId]
         );
 
@@ -147,7 +147,8 @@ exports.getReceiptSettings = async (req, res) => {
             success: true,
             settings: {
                 receipt_header: shops[0].receipt_header,
-                receipt_footer: shops[0].receipt_footer
+                receipt_footer: shops[0].receipt_footer,
+                logo_url: shops[0].logo_url
             }
         });
     } catch (error) {
