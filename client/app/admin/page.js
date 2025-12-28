@@ -29,7 +29,8 @@ import {
     Clock,
     Zap,
     Activity,
-    ArrowRight
+    ArrowRight,
+    FileText
 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -181,6 +182,15 @@ export default function AdminDashboard() {
                             >
                                 <DollarSign className="w-4 h-4 md:mr-2" />
                                 <span className="hidden md:inline">Revenue</span>
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => router.push('/sales')}
+                                className="bg-white/10 hover:bg-white/20 border-white/30 text-white"
+                            >
+                                <FileText className="w-4 h-4 md:mr-2" />
+                                <span className="hidden md:inline">Sales History</span>
                             </Button>
                             <Button
                                 variant="outline"
