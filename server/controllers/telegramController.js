@@ -1,12 +1,5 @@
 const db = require('../config/db');
-const {
-    sendLowStockAlert,
-    sendNewOrderNotification,
-    sendDailySalesReport,
-    sendCustomNotification,
-    broadcastMessage,
-    isBotReady
-} = require('../utils/telegramBot');
+const telegramBot = require('../utils/telegramBot');
 const { getShopStats } = require('../utils/reportManager');
 
 // Link Telegram account
@@ -15,7 +8,7 @@ exports.linkTelegramAccount = async (req, res) => {
         const { chatId } = req.body;
         const userId = req.user.id;
 
-        if (!isBotReady()) {
+        if (!telegramBot.isBotReady()) {
             return res.status(503).json({ error: 'Telegram engine is offline. Please configure TELEGRAM_BOT_TOKEN.' });
         }
 
@@ -24,12 +17,12 @@ exports.linkTelegramAccount = async (req, res) => {
         }
 
         await db.pool.query(
-            'UPDATE users SET telegram_chat_id = ?, telegram_notifications_enabled = TRUE WHERE id = ?',
+            'UPDATE users SET telegram_chat_id = ?, telegram_notifications = 1 WHERE id = ?',
             [chatId, userId]
         );
 
         // Send confirmation message
-        await sendCustomNotification(
+        await telegramBot.sendCustomNotification(
             chatId,
             `✅ *Account Linked Successfully!*\n\n` +
             `Your Telegram account is now connected to Sera Inventory.\n\n` +
@@ -60,7 +53,7 @@ exports.unlinkTelegramAccount = async (req, res) => {
         const userId = req.user.id;
 
         await db.pool.query(
-            'UPDATE users SET telegram_chat_id = NULL, telegram_notifications_enabled = FALSE WHERE id = ?',
+            'UPDATE users SET telegram_chat_id = NULL, telegram_notifications = 0 WHERE id = ?',
             [userId]
         );
 
@@ -78,8 +71,8 @@ exports.toggleNotifications = async (req, res) => {
         const userId = req.user.id;
 
         await db.pool.query(
-            'UPDATE users SET telegram_notifications_enabled = ? WHERE id = ?',
-            [enabled, userId]
+            'UPDATE users SET telegram_notifications = ? WHERE id = ?',
+            [enabled ? 1 : 0, userId]
         );
 
         res.json({ message: 'Notification settings updated' });
@@ -95,7 +88,7 @@ exports.getTelegramStatus = async (req, res) => {
         const userId = req.user.id;
 
         const [users] = await db.pool.query(
-            'SELECT telegram_chat_id, telegram_notifications_enabled FROM users WHERE id = ?',
+            'SELECT telegram_chat_id, telegram_notifications FROM users WHERE id = ?',
             [userId]
         );
 
@@ -107,7 +100,7 @@ exports.getTelegramStatus = async (req, res) => {
         res.json({
             linked: !!user.telegram_chat_id,
             chatId: user.telegram_chat_id,
-            notificationsEnabled: user.telegram_notifications_enabled
+            notificationsEnabled: !!user.telegram_notifications
         });
     } catch (error) {
         console.error('Error getting Telegram status:', error);
@@ -120,7 +113,7 @@ exports.sendTestNotification = async (req, res) => {
     try {
         const userId = req.user.id;
 
-        if (!isBotReady()) {
+        if (!telegramBot.isBotReady()) {
             return res.status(503).json({ error: 'Telegram bot not initialized on the server.' });
         }
 
@@ -133,7 +126,7 @@ exports.sendTestNotification = async (req, res) => {
             return res.status(400).json({ error: 'Telegram account not linked' });
         }
 
-        const success = await sendCustomNotification(
+        const success = await telegramBot.sendCustomNotification(
             users[0].telegram_chat_id,
             `🔔 *Test Notification*\n\n` +
             `Hi ${users[0].name}! Your Telegram notifications are working perfectly! ✅`
@@ -164,7 +157,7 @@ exports.broadcastToUsers = async (req, res) => {
             return res.status(400).json({ error: 'Message is required' });
         }
 
-        const result = await broadcastMessage(message, roleFilter);
+        const result = await telegramBot.broadcastMessage(message, roleFilter);
 
         res.json({
             message: 'Broadcast completed',
@@ -182,7 +175,7 @@ exports.sendTestReport = async (req, res) => {
         const userId = req.user.id;
         const shopId = req.user.shop_id;
 
-        if (!isBotReady()) {
+        if (!telegramBot.isBotReady()) {
             return res.status(503).json({ error: 'Telegram bot not initialized on the server.' });
         }
 
@@ -202,7 +195,7 @@ exports.sendTestReport = async (req, res) => {
             return res.status(500).json({ error: 'Failed to fetch shop stats' });
         }
 
-        const success = await sendDailySalesReport(users[0].telegram_chat_id, stats);
+        const success = await telegramBot.sendDailySalesReport(users[0].telegram_chat_id, stats);
 
         if (success) {
             res.json({ success: true, message: 'Test report sent to your Telegram' });

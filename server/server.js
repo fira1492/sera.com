@@ -96,7 +96,7 @@ const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
 
-// Triggering deployment for offline sync and user schema updates v53 (Telegram ReferenceError Fix & Global Reports)
+// Triggering deployment for offline sync and user schema updates v54 (Telegram reference & logs fix)
 const startServer = async () => {
     try {
         console.log('⏳ Initializing server...');
@@ -121,7 +121,8 @@ const startServer = async () => {
 
         try {
             initBot();
-            console.log('✅ Telegram bot initialized');
+            // Moved success log inside or kept for explicit visibility
+            console.log('✅ Telegram Bot initialized successfully');
         } catch (err) {
             console.error('⚠️  Telegram bot failed to start:', err.message);
         }

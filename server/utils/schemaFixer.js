@@ -62,6 +62,8 @@ const fixSchema = async () => {
                 await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code VARCHAR(20)`);
                 await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by INT`);
                 await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active'`);
+                await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_chat_id VARCHAR(100)`);
+                await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_notifications INT DEFAULT 1`);
             } catch (e) { console.log('Users column checks: ' + e.message); }
 
             // NEW: Ensure Commissions table exists for Agent tracking
@@ -172,7 +174,9 @@ const fixSchema = async () => {
                 'ALTER TABLE users ADD COLUMN bank_account VARCHAR(100) NULL',
                 'ALTER TABLE users ADD COLUMN referral_code VARCHAR(20) NULL',
                 'ALTER TABLE users ADD COLUMN referred_by INT NULL',
-                'ALTER TABLE users ADD COLUMN status VARCHAR(20) DEFAULT \'active\''
+                'ALTER TABLE users ADD COLUMN status VARCHAR(20) DEFAULT \'active\'',
+                'ALTER TABLE users ADD COLUMN telegram_chat_id VARCHAR(100) NULL',
+                'ALTER TABLE users ADD COLUMN telegram_notifications TINYINT(1) DEFAULT 1'
             ];
             for (const colQuery of mysqlUserCols) {
                 try { await pool.query(colQuery); } catch (e) { /* ignore duplicate */ }

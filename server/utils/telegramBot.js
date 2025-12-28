@@ -263,7 +263,9 @@ const broadcastMessage = async (message, roleFilter = null) => {
     }
 };
 
-const isBotReady = () => bot !== null;
+function isBotReady() {
+    return bot !== null;
+}
 
 module.exports = {
     initBot,
