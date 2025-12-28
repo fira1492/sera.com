@@ -96,25 +96,26 @@ const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
 
-// Triggering deployment for offline sync and user schema updates v55 (Resilient Schema Fix)
+// Triggering deployment for offline sync and user schema updates v56 (Render Timeout Fix)
 const startServer = async () => {
     try {
         console.log('⏳ Initializing server...');
         await testConnection();
 
-        // RUN SCHEMA FIX FIRST - must block other init
+        // Start listening IMMEDIATELY to satisfy Render health checks
+        const server = app.listen(PORT, () => {
+            console.log(`🚀 Server running on port ${PORT}`);
+            console.log(`📦 Environment: ${process.env.NODE_ENV || 'production'}`);
+        });
+
+        // Run maintenance tasks in background
+        console.log('⚙️  Running background maintenance tasks...');
         try {
             await fixSchema();
             console.log('✅ Schema synchronization complete');
         } catch (err) {
             console.error('❌ Schema sync failed:', err.message);
         }
-
-        // Start listening
-        const server = app.listen(PORT, () => {
-            console.log(`🚀 Server running on port ${PORT}`);
-            console.log(`📦 Environment: ${process.env.NODE_ENV || 'production'}`);
-        });
 
         // Init background services
         try {
