@@ -29,6 +29,7 @@ const fixSchema = async () => {
                 await pool.query(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS last_payment_date TIMESTAMP`);
                 await pool.query(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS receipt_header TEXT`);
                 await pool.query(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS receipt_footer TEXT`);
+                await pool.query(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS logo_url TEXT`);
             } catch (e) { console.log('Shop column checks: ' + e.message); }
 
             // Fix: Add offline_id to sales for idempotency
@@ -135,6 +136,7 @@ const fixSchema = async () => {
                 await pool.query(`ALTER TABLE shops ADD COLUMN last_payment_date DATETIME NULL`);
                 await pool.query(`ALTER TABLE shops ADD COLUMN receipt_header TEXT NULL`);
                 await pool.query(`ALTER TABLE shops ADD COLUMN receipt_footer TEXT NULL`);
+                await pool.query(`ALTER TABLE shops ADD COLUMN logo_url TEXT NULL`);
             } catch (e) {
                 // Ignore "start with Duplicate column" error
             }

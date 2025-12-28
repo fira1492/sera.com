@@ -134,13 +134,37 @@ export default function ReceiptDesignerPage() {
                                         value={settings.receipt_header || ''}
                                         onChange={(e) => setSettings({ ...settings, receipt_header: e.target.value })}
                                         className={`w-full px-5 py-4 rounded-xl border-2 transition-all duration-200 outline-none resize-none min-h-[140px] font-mono text-sm ${theme === 'light'
-                                                ? 'bg-slate-50 border-slate-200 focus:border-indigo-500 focus:bg-white text-slate-800'
-                                                : 'bg-black/20 border-white/10 focus:border-indigo-500/50 focus:bg-black/40 text-slate-200'
+                                            ? 'bg-slate-50 border-slate-200 focus:border-indigo-500 focus:bg-white text-slate-800'
+                                            : 'bg-black/20 border-white/10 focus:border-indigo-500/50 focus:bg-black/40 text-slate-200'
                                             }`}
                                         placeholder="e.g.,&#10;SUPERMARKET NAME&#10;123 Bole Road, Addis Ababa&#10;Tel: +251 911 000 000&#10;TIN: 0012345678"
                                     />
                                     <p className={`text-xs mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-slate-500'}`}>
                                         💡 Tips: Include Shop Name, Address, Phone Number, and TIN/VAT Number.
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <div className="flex justify-between mb-2">
+                                        <label className={`text-sm font-bold uppercase tracking-wider ${theme === 'light' ? 'text-slate-700' : 'text-slate-300'}`}>
+                                            Shop Logo URL
+                                        </label>
+                                        <span className={`text-xs ${theme === 'light' ? 'text-slate-400' : 'text-slate-500'}`}>Recommended: Black & White</span>
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <input
+                                            type="text"
+                                            value={settings.logo_url || ''}
+                                            onChange={(e) => setSettings({ ...settings, logo_url: e.target.value })}
+                                            className={`w-full px-5 py-3 rounded-xl border-2 transition-all duration-200 outline-none font-mono text-sm ${theme === 'light'
+                                                ? 'bg-slate-50 border-slate-200 focus:border-indigo-500 focus:bg-white text-slate-800'
+                                                : 'bg-black/20 border-white/10 focus:border-indigo-500/50 focus:bg-black/40 text-slate-200'
+                                                }`}
+                                            placeholder="https://example.com/logo.png"
+                                        />
+                                    </div>
+                                    <p className={`text-xs mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-slate-500'}`}>
+                                        💡 Paste a direct link to your logo image.
                                     </p>
                                 </div>
 
@@ -155,8 +179,8 @@ export default function ReceiptDesignerPage() {
                                         value={settings.receipt_footer || ''}
                                         onChange={(e) => setSettings({ ...settings, receipt_footer: e.target.value })}
                                         className={`w-full px-5 py-4 rounded-xl border-2 transition-all duration-200 outline-none resize-none min-h-[140px] font-mono text-sm ${theme === 'light'
-                                                ? 'bg-slate-50 border-slate-200 focus:border-indigo-500 focus:bg-white text-slate-800'
-                                                : 'bg-black/20 border-white/10 focus:border-indigo-500/50 focus:bg-black/40 text-slate-200'
+                                            ? 'bg-slate-50 border-slate-200 focus:border-indigo-500 focus:bg-white text-slate-800'
+                                            : 'bg-black/20 border-white/10 focus:border-indigo-500/50 focus:bg-black/40 text-slate-200'
                                             }`}
                                         placeholder="e.g.,&#10;Thank you for shopping with us!&#10;Items are returnable within 24 hours with receipt.&#10;Follow us on Telegram: @myshop"
                                     />
@@ -169,8 +193,8 @@ export default function ReceiptDesignerPage() {
                                     onClick={handleSave}
                                     disabled={saving}
                                     className={`w-full py-4 text-lg font-bold shadow-xl transition-all hover:scale-[1.02] ${theme === 'light'
-                                            ? 'bg-slate-900 text-white hover:bg-slate-800'
-                                            : 'bg-indigo-600 hover:bg-indigo-500'
+                                        ? 'bg-slate-900 text-white hover:bg-slate-800'
+                                        : 'bg-indigo-600 hover:bg-indigo-500'
                                         }`}
                                 >
                                     {saving ? (
@@ -210,6 +234,13 @@ export default function ReceiptDesignerPage() {
                                 <div className="relative bg-white text-slate-900 p-6 shadow-2xl transform transition-transform duration-500 group-hover:rotate-x-2 receipt-paper-edge-bottom min-h-[500px]">
                                     {/* Receipt Content */}
                                     <div className="font-mono text-xs leading-relaxed space-y-6 opacity-90">
+
+                                        {/* Logo Preview */}
+                                        {settings.logo_url && (
+                                            <div className="flex justify-center mb-4">
+                                                <img src={settings.logo_url} alt="Shop Logo" className="max-h-20 max-w-[150px] object-contain grayscale" />
+                                            </div>
+                                        )}
 
                                         {/* Header Preview */}
                                         <div className="text-center space-y-1">
