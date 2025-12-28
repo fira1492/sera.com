@@ -68,18 +68,50 @@ app.get('/api/health', (req, res) => {
     res.json({ success: true, message: 'Server is running', timestamp: new Date() });
 });
 
+const AppError = require('./utils/appError');
+
 // Error handler
 app.use((err, req, res, next) => {
-    console.error('💥 GLOBAL ERROR:', {
+    err.statusCode = err.statusCode || 500;
+    err.status = err.status || 'error';
+
+    // Detailed logging for debugging
+    console.error(`💥 [${new Date().toISOString()}] ERROR:`, {
         message: err.message,
-        stack: err.stack,
         path: req.path,
-        method: req.method
+        method: req.method,
+        code: err.code || 'NO_CODE',
+        stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
     });
 
-    res.status(err.status || 500).json({
+    // Handle Specific DB Synchronization Errors (Catching the issue seen in logs)
+    if (err.message && (
+        err.message.includes('column') && err.message.includes('does not exist') ||
+        err.message.includes('relation') && err.message.includes('does not exist')
+    )) {
+        return res.status(503).json({
+            success: false,
+            message: 'System database is currently being synchronized. Please wait 5 seconds and try again.',
+            error: 'Database Schema Out-of-Sync',
+            tip: 'If you just updated, the background schema fixer is running.'
+        });
+    }
+
+    // Handle specific Chapa/Telegram Timeout errors
+    if (err.message && err.message.includes('timeout')) {
+        return res.status(504).json({
+            success: false,
+            message: 'External service is taking too long to respond.',
+            error: 'Gateway Timeout'
+        });
+    }
+
+    // Standard Response
+    res.status(err.statusCode).json({
         success: false,
+        status: err.status,
         message: err.message || 'Internal server error',
+        // Don't leak technical details in production
         error: process.env.NODE_ENV === 'production' ? 'Server Error' : err.message,
         stack: process.env.NODE_ENV === 'production' ? null : err.stack
     });

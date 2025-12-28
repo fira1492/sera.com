@@ -4,6 +4,7 @@ import { createContext, useContext, useState, useEffect } from 'react';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
+import { handleApiError } from '@/lib/errorHandler';
 
 const AuthContext = createContext();
 
@@ -58,8 +59,7 @@ export function AuthProvider({ children }) {
                 return true;
             }
         } catch (error) {
-            console.error('Login error detail:', error.response?.data || error.message);
-            toast.error(error.response?.data?.message || 'Login failed');
+            handleApiError(error);
             return false;
         }
     };
@@ -80,7 +80,7 @@ export function AuthProvider({ children }) {
                 return true;
             }
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Registration failed');
+            handleApiError(error);
             return false;
         }
     };
@@ -126,7 +126,7 @@ export function AuthProvider({ children }) {
                 return true;
             }
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Verification failed');
+            handleApiError(error);
             return false;
         }
     };

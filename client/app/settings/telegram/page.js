@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { Send, Link as LinkIcon, Unlink, CheckCircle2, XCircle, Bell, BellOff, ArrowLeft, Activity } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import { handleApiError } from '@/lib/errorHandler';
 
 export default function TelegramSettingsPage() {
     const { user } = useAuth();
@@ -30,7 +31,7 @@ export default function TelegramSettingsPage() {
                 setChatId(data.chatId);
             }
         } catch (error) {
-            console.error('Error fetching status:', error);
+            handleApiError(error);
         }
     };
 
@@ -51,8 +52,7 @@ export default function TelegramSettingsPage() {
                 await fetchStatus();
             }
         } catch (error) {
-            const errorMsg = error.response?.data?.error || 'Failed to link account';
-            setMessage({ text: errorMsg, type: 'error' });
+            handleApiError(error);
         } finally {
             setLoading(false);
         }
@@ -71,7 +71,7 @@ export default function TelegramSettingsPage() {
                 await fetchStatus();
             }
         } catch (error) {
-            setMessage({ text: 'Failed to unlink account', type: 'error' });
+            handleApiError(error);
         } finally {
             setLoading(false);
         }
@@ -90,7 +90,7 @@ export default function TelegramSettingsPage() {
                 await fetchStatus();
             }
         } catch (error) {
-            setMessage({ text: 'Failed to update settings', type: 'error' });
+            handleApiError(error);
         } finally {
             setLoading(false);
         }
@@ -104,8 +104,7 @@ export default function TelegramSettingsPage() {
                 setMessage({ text: 'Test notification sent! Check your Telegram.', type: 'success' });
             }
         } catch (error) {
-            const errorMsg = error.response?.data?.error || 'Failed to send test notification';
-            setMessage({ text: errorMsg, type: 'error' });
+            handleApiError(error);
         } finally {
             setLoading(false);
         }
@@ -119,8 +118,7 @@ export default function TelegramSettingsPage() {
                 setMessage({ text: 'Daily report sent to Telegram!', type: 'success' });
             }
         } catch (error) {
-            const errorMsg = error.response?.data?.error || 'Failed to send test report';
-            setMessage({ text: errorMsg, type: 'error' });
+            handleApiError(error);
         } finally {
             setLoading(false);
         }
