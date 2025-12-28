@@ -4,7 +4,8 @@ const {
     sendNewOrderNotification,
     sendDailySalesReport,
     sendCustomNotification,
-    broadcastMessage
+    broadcastMessage,
+    isBotReady
 } = require('../utils/telegramBot');
 const { getShopStats } = require('../utils/reportManager');
 
@@ -13,6 +14,10 @@ exports.linkTelegramAccount = async (req, res) => {
     try {
         const { chatId } = req.body;
         const userId = req.user.id;
+
+        if (!isBotReady()) {
+            return res.status(503).json({ error: 'Telegram engine is offline. Please configure TELEGRAM_BOT_TOKEN.' });
+        }
 
         if (!chatId) {
             return res.status(400).json({ error: 'Chat ID is required' });

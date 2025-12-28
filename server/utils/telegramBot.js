@@ -142,8 +142,9 @@ const sendDailySalesReport = async (chatId, stats) => {
     if (!bot) return false;
 
     try {
+        const title = stats.isGlobal ? '🌐 *GLOBAL SYSTEM PERFORMANCE*' : '📊 *DAILY PERFORMANCE REPORT*';
         const message =
-            `📊 *DAILY PERFORMANCE REPORT*\n` +
+            `${title}\n` +
             `📅 _${new Date().toLocaleDateString()}_\n\n` +
             `💰 *Financial Overview*\n` +
             `• Revenue: \`${stats.revenue.toLocaleString()} ETB\`\n` +
@@ -167,8 +168,9 @@ const sendWeeklySalesReport = async (chatId, stats) => {
     if (!bot) return false;
 
     try {
+        const title = stats.isGlobal ? '🌐 *GLOBAL WEEKLY GROWTH*' : '🌟 *WEEKLY GROWTH SUMMARY*';
         const message =
-            `🌟 *WEEKLY GROWTH SUMMARY*\n` +
+            `${title}\n` +
             `📅 _Week Ending ${new Date().toLocaleDateString()}_\n\n` +
             `💰 *Financial Performance*\n` +
             `• Weekly Revenue: \`${stats.revenue.toLocaleString()} ETB\`\n` +
@@ -192,8 +194,9 @@ const sendMonthlySalesReport = async (chatId, stats) => {
     if (!bot) return false;
 
     try {
+        const title = stats.isGlobal ? '🌐 *GLOBAL MONTHLY REVIEW*' : '🏆 *MONTHLY BUSINESS REVIEW*';
         const message =
-            `🏆 *MONTHLY BUSINESS REVIEW*\n` +
+            `${title}\n` +
             `📅 _Month: ${new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })}_\n\n` +
             `💰 *Revenue & Profit*\n` +
             `• Monthly Total: \`${stats.revenue.toLocaleString()} ETB\`\n` +

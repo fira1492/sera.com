@@ -9,19 +9,22 @@ const {
 // Function to fetch stats for a specific shop and period
 const getShopStats = async (shopId, days) => {
     try {
+        const whereClause = shopId ? 'WHERE shop_id = ?' : 'WHERE 1=1';
+        const params = shopId ? [shopId, days] : [days];
+
         const [revenueData] = await db.pool.query(
             `SELECT SUM(total_amount) as revenue, COUNT(*) as orders 
              FROM sales 
-             WHERE shop_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)`,
-            [shopId, days]
+             ${whereClause} AND created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)`,
+            params
         );
 
         const [itemData] = await db.pool.query(
             `SELECT SUM(si.quantity) as itemsSold
              FROM sale_items si
              JOIN sales s ON si.sale_id = s.id
-             WHERE s.shop_id = ? AND s.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)`,
-            [shopId, days]
+             ${shopId ? 'WHERE s.shop_id = ?' : 'WHERE 1=1'} AND s.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)`,
+            params
         );
 
         const [topProductData] = await db.pool.query(
@@ -29,18 +32,19 @@ const getShopStats = async (shopId, days) => {
              FROM sale_items si
              JOIN products p ON si.product_id = p.id
              JOIN sales s ON si.sale_id = s.id
-             WHERE s.shop_id = ? AND s.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
+             ${shopId ? 'WHERE s.shop_id = ?' : 'WHERE 1=1'} AND s.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
              GROUP BY p.id, p.name
              ORDER BY total_sold DESC
              LIMIT 1`,
-            [shopId, days]
+            params
         );
 
         return {
             revenue: parseFloat(revenueData[0]?.revenue || 0),
             orders: revenueData[0]?.orders || 0,
             itemsSold: parseFloat(itemData[0]?.itemsSold || 0),
-            topProduct: topProductData[0]?.name || 'N/A'
+            topProduct: topProductData[0]?.name || 'N/A',
+            isGlobal: !shopId
         };
     } catch (error) {
         console.error(`Error fetching stats for shop ${shopId}:`, error);
@@ -53,7 +57,7 @@ const scheduleReports = () => {
     cron.schedule('0 21 * * *', async () => {
         console.log('⏰ Running Daily Reports...');
         const [shops] = await db.pool.query(
-            'SELECT shop_id, telegram_chat_id FROM users WHERE telegram_chat_id IS NOT NULL AND role_id = (SELECT id FROM roles WHERE name = "Shop Owner")'
+            'SELECT u.shop_id, u.telegram_chat_id FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND r.name IN ("Shop Owner", "Admin")'
         );
 
         for (const shop of shops) {
@@ -68,7 +72,7 @@ const scheduleReports = () => {
     cron.schedule('0 22 * * 0', async () => {
         console.log('⏰ Running Weekly Reports...');
         const [shops] = await db.pool.query(
-            'SELECT shop_id, telegram_chat_id FROM users WHERE telegram_chat_id IS NOT NULL AND role_id = (SELECT id FROM roles WHERE name = "Shop Owner")'
+            'SELECT u.shop_id, u.telegram_chat_id FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND r.name IN ("Shop Owner", "Admin")'
         );
 
         for (const shop of shops) {
@@ -83,7 +87,7 @@ const scheduleReports = () => {
     cron.schedule('30 9 1 * *', async () => {
         console.log('⏰ Running Monthly Reports...');
         const [shops] = await db.pool.query(
-            'SELECT shop_id, telegram_chat_id FROM users WHERE telegram_chat_id IS NOT NULL AND role_id = (SELECT id FROM roles WHERE name = "Shop Owner")'
+            'SELECT u.shop_id, u.telegram_chat_id FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND r.name IN ("Shop Owner", "Admin")'
         );
 
         for (const shop of shops) {
