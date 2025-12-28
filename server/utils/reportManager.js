@@ -57,7 +57,7 @@ const scheduleReports = () => {
     cron.schedule('0 21 * * *', async () => {
         console.log('⏰ Running Daily Reports...');
         const [shops] = await db.pool.query(
-            'SELECT u.shop_id, u.telegram_chat_id FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND r.name IN ("Shop Owner", "Admin")'
+            'SELECT u.shop_id, u.telegram_chat_id FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND u.telegram_notifications = 1 AND r.name IN ("Shop Owner", "Admin")'
         );
 
         for (const shop of shops) {
@@ -72,7 +72,7 @@ const scheduleReports = () => {
     cron.schedule('0 22 * * 0', async () => {
         console.log('⏰ Running Weekly Reports...');
         const [shops] = await db.pool.query(
-            'SELECT u.shop_id, u.telegram_chat_id FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND r.name IN ("Shop Owner", "Admin")'
+            'SELECT u.shop_id, u.telegram_chat_id FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND u.telegram_notifications = 1 AND r.name IN ("Shop Owner", "Admin")'
         );
 
         for (const shop of shops) {
@@ -87,7 +87,7 @@ const scheduleReports = () => {
     cron.schedule('30 9 1 * *', async () => {
         console.log('⏰ Running Monthly Reports...');
         const [shops] = await db.pool.query(
-            'SELECT u.shop_id, u.telegram_chat_id FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND r.name IN ("Shop Owner", "Admin")'
+            'SELECT u.shop_id, u.telegram_chat_id FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND u.telegram_notifications = 1 AND r.name IN ("Shop Owner", "Admin")'
         );
 
         for (const shop of shops) {

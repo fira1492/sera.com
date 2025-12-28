@@ -96,22 +96,13 @@ const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
 
-// Triggering deployment for offline sync and user schema updates v54 (Telegram reference & logs fix)
+// Triggering deployment for offline sync and user schema updates v55 (Resilient Schema Fix)
 const startServer = async () => {
     try {
         console.log('⏳ Initializing server...');
         await testConnection();
 
-        // Start listening IMMEDIATELY after DB connection is verified
-        // This tells Render/Vercel that the server is alive
-        const server = app.listen(PORT, () => {
-            console.log(`🚀 Server running on port ${PORT}`);
-            console.log(`📦 Environment: ${process.env.NODE_ENV || 'production'}`);
-        });
-
-        // Run maintenance tasks in background/sequentially
-        console.log('⚙️  Running background maintenance tasks...');
-
+        // RUN SCHEMA FIX FIRST - must block other init
         try {
             await fixSchema();
             console.log('✅ Schema synchronization complete');
@@ -119,15 +110,22 @@ const startServer = async () => {
             console.error('❌ Schema sync failed:', err.message);
         }
 
+        // Start listening
+        const server = app.listen(PORT, () => {
+            console.log(`🚀 Server running on port ${PORT}`);
+            console.log(`📦 Environment: ${process.env.NODE_ENV || 'production'}`);
+        });
+
+        // Init background services
         try {
             initBot();
-            // Moved success log inside or kept for explicit visibility
             console.log('✅ Telegram Bot initialized successfully');
         } catch (err) {
             console.error('⚠️  Telegram bot failed to start:', err.message);
         }
 
         scheduleReports();
+        console.log('📅 Telegram Report Schedules Initialized');
 
         try {
             await checkExpiredSubscriptions();
