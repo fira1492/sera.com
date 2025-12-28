@@ -869,14 +869,27 @@ export default function POSPage() {
                         </button>
 
                         <div className="text-center mb-8">
+                            {/* Logo */}
+                            {shopData?.logo_url && (
+                                <div className="flex justify-center mb-4">
+                                    <img
+                                        src={shopData.logo_url}
+                                        alt="Shop Logo"
+                                        className="max-h-20 max-w-[180px] object-contain grayscale-0"
+                                    />
+                                </div>
+                            )}
+
                             {shopData?.receipt_header ? (
-                                <div className="mb-4 whitespace-pre-wrap font-bold text-slate-800 border-b border-dashed border-slate-200 pb-4">
+                                <div className="mb-4 whitespace-pre-wrap font-bold text-slate-800 border-b border-dashed border-slate-200 pb-4 text-xs leading-relaxed">
                                     {shopData.receipt_header}
                                 </div>
                             ) : (
-                                <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-200">
-                                    <div className="text-3xl font-black">{shopData?.name?.charAt(0) || 'S.'}</div>
-                                </div>
+                                !shopData?.logo_url && (
+                                    <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-200">
+                                        <div className="text-3xl font-black">{shopData?.name?.charAt(0) || 'S.'}</div>
+                                    </div>
+                                )
                             )}
                             <h2 className="text-2xl font-black uppercase tracking-tighter">{t('transaction_success')}</h2>
                             <p className="text-sm font-bold text-slate-400 mt-1 italic">{t('record')} #{lastSale.saleId}</p>
