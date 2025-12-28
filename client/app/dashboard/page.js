@@ -31,7 +31,8 @@ import {
     Megaphone,
     Menu,
     X,
-    FileText
+    FileText,
+    TrendingDown
 } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useSettings } from '@/context/SettingsContext';
