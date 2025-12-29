@@ -10,7 +10,7 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
-import { ArrowLeft, Search, Calendar, Filter, Download, Eye, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ArrowLeft, Search, Calendar, Filter, Download, Eye, ChevronLeft, ChevronRight, X, RotateCcw } from 'lucide-react';
 
 export default function SalesHistoryPage() {
     const { user, loading: authLoading } = useAuth();
@@ -325,7 +325,15 @@ export default function SalesHistoryPage() {
                             </div>
                         </div>
 
-                        <div className="flex justify-end pt-4">
+                        <div className="flex justify-between items-center pt-4">
+                            <Button
+                                variant="outline"
+                                className="text-red-500 hover:bg-red-500/10 border-red-500/30"
+                                onClick={() => router.push(`/returns?saleId=${selectedSale.id}`)}
+                            >
+                                <RotateCcw className="w-4 h-4 mr-2" />
+                                Process Return
+                            </Button>
                             <Button onClick={() => setShowDetailModal(false)}>Close</Button>
                         </div>
                     </div>

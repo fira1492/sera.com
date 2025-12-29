@@ -93,6 +93,22 @@ const fixSchema = async () => {
             `, [], 'Commissions table');
 
             await runQuery(`
+                CREATE TABLE IF NOT EXISTS returns (
+                    id SERIAL PRIMARY KEY,
+                    shop_id INT NOT NULL,
+                    sale_id INT,
+                    product_id INT NOT NULL,
+                    quantity INT NOT NULL,
+                    refund_amount DECIMAL(10, 2) DEFAULT 0,
+                    reason TEXT,
+                    condition VARCHAR(50) DEFAULT 'restockable',
+                    status VARCHAR(20) DEFAULT 'completed',
+                    processed_by INT,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+            `, [], 'Returns table');
+
+            await runQuery(`
                 CREATE TABLE IF NOT EXISTS broadcasts (
                     id SERIAL PRIMARY KEY,
                     message TEXT NOT NULL,
@@ -186,6 +202,22 @@ const fixSchema = async () => {
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
             `, [], 'MySQL Commissions');
+
+            await runQuery(`
+                CREATE TABLE IF NOT EXISTS returns (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    shop_id INT NOT NULL,
+                    sale_id INT,
+                    product_id INT NOT NULL,
+                    quantity INT NOT NULL,
+                    refund_amount DECIMAL(10, 2) DEFAULT 0,
+                    reason TEXT,
+                    \`condition\` VARCHAR(50) DEFAULT 'restockable',
+                    status VARCHAR(20) DEFAULT 'completed',
+                    processed_by INT,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+            `, [], 'MySQL Returns');
 
             await runQuery("INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('payment_required', 'false')", [], 'MySQL Setting: payment_required');
             await runQuery("INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('agent_system_enabled', 'true')", [], 'MySQL Setting: agent_system_enabled');

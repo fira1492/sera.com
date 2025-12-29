@@ -15,6 +15,7 @@ const telegramRoutes = require('./routes/telegramRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const agentRoutes = require('./routes/agentRoutes');
+const returnsRoutes = require('./routes/returnsRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -50,6 +51,7 @@ app.use('/api/telegram', telegramRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/api/agent', agentRoutes);
+app.use('/api/returns', returnsRoutes);
 
 // Fallback Routes (without /api prefix for compatibility)
 app.use('/auth', authRoutes);
@@ -61,7 +63,7 @@ app.use('/telegram', telegramRoutes);
 app.use('/dashboard', dashboardRoutes);
 app.use('/payment', paymentRoutes);
 app.use('/agent', agentRoutes);
-app.use('/agent', agentRoutes);
+app.use('/returns', returnsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

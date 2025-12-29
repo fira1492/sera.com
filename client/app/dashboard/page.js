@@ -32,7 +32,8 @@ import {
     Menu,
     X,
     FileText,
-    TrendingDown
+    TrendingDown,
+    RotateCcw
 } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useSettings } from '@/context/SettingsContext';
@@ -367,6 +368,15 @@ export default function ShopDashboard() {
                                 <FileText className="w-4 h-4 md:mr-2" />
                                 <span className="hidden md:inline">{t('sales_history') || 'Sales History'}</span>
                             </Button>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => router.push('/returns')}
+                                className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'}
+                            >
+                                <RotateCcw className="w-4 h-4 md:mr-2" />
+                                <span className="hidden md:inline">Returns</span>
+                            </Button>
                             <button
                                 onClick={openBroadcasts}
                                 className={`relative p-2 rounded-xl border transition-all ${theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-500' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'} shadow-sm`}
@@ -517,6 +527,15 @@ export default function ShopDashboard() {
                             >
                                 <FileText className="w-4 h-4 mr-2" />
                                 {t('sales_history') || 'Sales History'}
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => { router.push('/returns'); setShowMobileMenu(false); }}
+                                className="w-full justify-start mt-2"
+                            >
+                                <RotateCcw className="w-4 h-4 mr-2" />
+                                Returns
                             </Button>
 
                             <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/10">

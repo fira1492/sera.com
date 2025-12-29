@@ -1,0 +1,404 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { useSettings } from '@/context/SettingsContext';
+import { useRouter, useSearchParams } from 'next/navigation';
+import api from '@/lib/api';
+import toast from 'react-hot-toast';
+import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
+import Input from '@/components/ui/Input';
+import Modal from '@/components/ui/Modal';
+import {
+    ArrowLeft,
+    Search,
+    RotateCcw,
+    Calendar,
+    Filter,
+    Eye,
+    Plus,
+    AlertCircle,
+    CheckCircle2,
+    XCircle,
+    Package,
+    ArrowRight
+} from 'lucide-react';
+
+export default function ReturnsPage() {
+    const { user, loading: authLoading } = useAuth();
+    const { t, theme } = useSettings();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const initialSaleId = searchParams.get('saleId');
+
+    const [returns, setReturns] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [showProcessModal, setShowProcessModal] = useState(false);
+    const [searchingSale, setSearchingSale] = useState(false);
+    const [selectedSale, setSelectedSale] = useState(null);
+    const [saleSearchTerm, setSaleSearchTerm] = useState('');
+
+    // Form state
+    const [returnForm, setReturnForm] = useState({
+        sale_id: '',
+        product_id: '',
+        quantity: 1,
+        refund_amount: 0,
+        reason: '',
+        condition: 'restockable'
+    });
+
+    useEffect(() => {
+        if (!authLoading) {
+            if (!user) {
+                router.push('/login');
+                return;
+            }
+            fetchReturns();
+
+            if (initialSaleId) {
+                setSaleSearchTerm(initialSaleId);
+                setShowProcessModal(true);
+            }
+        }
+    }, [user, authLoading, initialSaleId]);
+
+    // Auto-search if saleId is provided and modal opens
+    useEffect(() => {
+        if (showProcessModal && saleSearchTerm && !selectedSale) {
+            handleSearchSale(saleSearchTerm);
+        }
+    }, [showProcessModal, saleSearchTerm]);
+
+    const fetchReturns = async () => {
+        setLoading(true);
+        try {
+            const { data } = await api.get('/returns');
+            if (data.success) {
+                setReturns(data.returns);
+            }
+        } catch (error) {
+            console.error('Error fetching returns:', error);
+            toast.error('Failed to load return history');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSearchSale = async (idToSearch) => {
+        const id = idToSearch || saleSearchTerm;
+        if (!id) return;
+        setSearchingSale(true);
+        try {
+            const { data } = await api.get(`/sales/${id}`);
+            if (data.success) {
+                setSelectedSale(data.sale);
+                setReturnForm(prev => ({
+                    ...prev,
+                    sale_id: data.sale.id
+                }));
+            }
+        } catch (error) {
+            toast.error('Sale not found or access denied');
+        } finally {
+            setSearchingSale(false);
+        }
+    };
+
+    const handleSelectProduct = (item) => {
+        setReturnForm({
+            ...returnForm,
+            product_id: item.product_id,
+            quantity: item.quantity,
+            refund_amount: item.price_at_sale * item.quantity
+        });
+    };
+
+    const handleSubmitReturn = async (e) => {
+        e.preventDefault();
+        try {
+            const { data } = await api.post('/returns', returnForm);
+            if (data.success) {
+                toast.success('Return processed and inventory updated!');
+                setShowProcessModal(false);
+                resetForm();
+                fetchReturns();
+            }
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to process return');
+        }
+    };
+
+    const resetForm = () => {
+        setReturnForm({
+            sale_id: '',
+            product_id: '',
+            quantity: 1,
+            refund_amount: 0,
+            reason: '',
+            condition: 'restockable'
+        });
+        setSelectedSale(null);
+        setSaleSearchTerm('');
+    };
+
+    return (
+        <div className={`min-h-screen transition-colors duration-300 ${theme === 'light' ? 'bg-slate-50 text-slate-900' : 'bg-[#030712] text-white'}`}>
+            {/* Header */}
+            <div className={`sticky top-0 z-40 backdrop-blur-xl border-b ${theme === 'light' ? 'bg-white/80 border-slate-200' : 'bg-[#030712]/80 border-white/10'}`}>
+                <div className="container mx-auto px-4 py-4 md:py-6">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="flex items-center gap-4">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => router.push('/dashboard')}
+                                className={theme === 'light' ? 'hover:bg-slate-100' : 'hover:bg-white/10'}
+                            >
+                                <ArrowLeft className="w-5 h-5" />
+                            </Button>
+                            <div>
+                                <h1 className="text-2xl font-black tracking-tight flex items-center gap-2">
+                                    <RotateCcw className="w-6 h-6 text-indigo-500" />
+                                    Returns Management
+                                </h1>
+                                <p className={`text-sm font-medium ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>
+                                    Track items, process refunds, and manage restocks
+                                </p>
+                            </div>
+                        </div>
+
+                        <Button
+                            onClick={() => setShowProcessModal(true)}
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white border-0 shadow-lg shadow-indigo-500/20"
+                        >
+                            <Plus className="w-4 h-4 mr-2" />
+                            Process New Return
+                        </Button>
+                    </div>
+                </div>
+            </div>
+
+            <main className="container mx-auto px-4 py-8">
+                {/* Stats Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div className={`p-6 rounded-2xl border ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                        <p className="text-xs font-black uppercase tracking-widest opacity-60 mb-1">Total Returns</p>
+                        <p className="text-3xl font-black">{returns.length}</p>
+                    </div>
+                    <div className={`p-6 rounded-2xl border ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10 text-emerald-400'}`}>
+                        <p className="text-xs font-black uppercase tracking-widest opacity-60 mb-1 text-slate-500">Restocked Items</p>
+                        <p className="text-3xl font-black">{returns.filter(r => r.condition === 'restockable').length}</p>
+                    </div>
+                    <div className={`p-6 rounded-2xl border ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10 text-red-400'}`}>
+                        <p className="text-xs font-black uppercase tracking-widest opacity-60 mb-1 text-slate-500">Damaged Items</p>
+                        <p className="text-3xl font-black">{returns.filter(r => r.condition === 'damaged').length}</p>
+                    </div>
+                </div>
+
+                {/* Returns Table */}
+                <Card className="overflow-hidden">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left">
+                            <thead>
+                                <tr className={`border-b ${theme === 'light' ? 'border-slate-100 bg-slate-50/50' : 'border-white/5 bg-white/5'}`}>
+                                    <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">ID</th>
+                                    <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Product</th>
+                                    <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60 text-center">Qty</th>
+                                    <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Refund</th>
+                                    <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Condition</th>
+                                    <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Processed By</th>
+                                    <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Date</th>
+                                </tr>
+                            </thead>
+                            <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-100' : 'divide-white/5'}`}>
+                                {loading ? (
+                                    <tr>
+                                        <td colSpan="7" className="p-8 text-center">
+                                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500 mx-auto"></div>
+                                        </td>
+                                    </tr>
+                                ) : returns.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="7" className="p-12 text-center opacity-50 font-bold">
+                                            No returns found in history.
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    returns.map((r) => (
+                                        <tr key={r.id} className={`group transition-colors ${theme === 'light' ? 'hover:bg-slate-50' : 'hover:bg-white/5'}`}>
+                                            <td className="p-4 font-mono font-bold text-xs opacity-60">#{r.id}</td>
+                                            <td className="p-4">
+                                                <p className="text-sm font-bold">{r.product_name}</p>
+                                                {r.sale_id && <p className="text-[10px] opacity-60">Sale: #{r.sale_id}</p>}
+                                            </td>
+                                            <td className="p-4 text-sm font-black text-center">{r.quantity}</td>
+                                            <td className="p-4 text-sm font-bold">{parseFloat(r.refund_amount).toLocaleString()} ETB</td>
+                                            <td className="p-4">
+                                                <span className={`px-2 py-1 rounded text-[10px] font-black uppercase flex items-center w-fit gap-1 ${r.condition === 'restockable'
+                                                    ? (theme === 'light' ? 'bg-emerald-100 text-emerald-700' : 'bg-emerald-500/20 text-emerald-400')
+                                                    : (theme === 'light' ? 'bg-red-100 text-red-700' : 'bg-red-500/20 text-red-400')
+                                                    }`}>
+                                                    {r.condition === 'restockable' ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                                                    {r.condition}
+                                                </span>
+                                            </td>
+                                            <td className="p-4 text-sm font-medium">{r.processed_by_name}</td>
+                                            <td className="p-4 text-sm opacity-80">
+                                                {new Date(r.created_at).toLocaleDateString()}
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </Card>
+            </main>
+
+            {/* Process Return Modal */}
+            <Modal
+                isOpen={showProcessModal}
+                onClose={() => { setShowProcessModal(false); resetForm(); }}
+                title="Process Product Return"
+                maxWidth="md"
+            >
+                <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-2 custom-scrollbar">
+                    {/* Step 1: Find Sale */}
+                    <div className={`p-4 rounded-xl border-2 ${selectedSale ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-dashed border-slate-200 dark:border-white/10'}`}>
+                        <p className="text-[10px] uppercase font-black tracking-widest mb-3 opacity-60">Step 1: Link to Sale (Optional but recommended)</p>
+                        <div className="flex gap-2">
+                            <Input
+                                placeholder="Enter Sale ID (e.g. 104)"
+                                value={saleSearchTerm}
+                                onChange={(e) => setSaleSearchTerm(e.target.value)}
+                                className="flex-1"
+                            />
+                            <Button onClick={handleSearchSale} loading={searchingSale} variant="outline">
+                                <Search className="w-4 h-4" />
+                            </Button>
+                        </div>
+
+                        {selectedSale && (
+                            <div className="mt-4 p-3 rounded-lg bg-white/5 border border-white/5 animate-in fade-in slide-in-from-top-2">
+                                <div className="flex justify-between items-start mb-2">
+                                    <div>
+                                        <p className="text-xs font-bold">Sale #{selectedSale.id}</p>
+                                        <p className="text-[10px] opacity-60">{new Date(selectedSale.created_at).toLocaleString()}</p>
+                                    </div>
+                                    <p className="text-sm font-black text-indigo-500">{parseFloat(selectedSale.total_amount).toLocaleString()} ETB</p>
+                                </div>
+
+                                <p className="text-[10px] uppercase font-bold opacity-40 mb-2">Select Item to Return:</p>
+                                <div className="space-y-1">
+                                    {selectedSale.items?.map((item) => (
+                                        <button
+                                            key={item.product_id}
+                                            onClick={() => handleSelectProduct(item)}
+                                            className={`w-full flex justify-between items-center p-2 rounded text-xs transition-all ${returnForm.product_id === item.product_id ? 'bg-indigo-600 text-white' : 'hover:bg-white/10'}`}
+                                        >
+                                            <span className="font-medium">{item.product_name}</span>
+                                            <span className="opacity-80">Qty: {item.quantity}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Step 2: Return Details */}
+                    <form onSubmit={handleSubmitReturn} className="space-y-4">
+                        <p className="text-[10px] uppercase font-black tracking-widest opacity-60">Step 2: Return information</p>
+
+                        {!selectedSale && (
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold opacity-70">Manual Product ID</label>
+                                <Input
+                                    type="number"
+                                    required
+                                    placeholder="Product Database ID"
+                                    value={returnForm.product_id}
+                                    onChange={(e) => setReturnForm({ ...returnForm, product_id: e.target.value })}
+                                />
+                            </div>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold opacity-70">Quantity to Return</label>
+                                <Input
+                                    type="number"
+                                    required
+                                    min="1"
+                                    value={returnForm.quantity}
+                                    onChange={(e) => setReturnForm({ ...returnForm, quantity: e.target.value })}
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold opacity-70">Refund Amount (ETB)</label>
+                                <Input
+                                    type="number"
+                                    required
+                                    step="0.01"
+                                    value={returnForm.refund_amount}
+                                    onChange={(e) => setReturnForm({ ...returnForm, refund_amount: e.target.value })}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold opacity-70">Condition & Action</label>
+                            <div className="grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setReturnForm({ ...returnForm, condition: 'restockable' })}
+                                    className={`p-3 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${returnForm.condition === 'restockable' ? 'border-indigo-500 bg-indigo-500/10' : 'border-slate-200 dark:border-white/10 opacity-50'}`}
+                                >
+                                    <Package className="w-5 h-5 " />
+                                    <span className="text-[10px] font-black uppercase">Restock</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setReturnForm({ ...returnForm, condition: 'damaged' })}
+                                    className={`p-3 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${returnForm.condition === 'damaged' ? 'border-red-500 bg-red-500/10' : 'border-slate-200 dark:border-white/10 opacity-50'}`}
+                                >
+                                    <AlertCircle className="w-5 h-5" />
+                                    <span className="text-[10px] font-black uppercase">Damaged</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold opacity-70">Reason for Return</label>
+                            <textarea
+                                value={returnForm.reason}
+                                onChange={(e) => setReturnForm({ ...returnForm, reason: e.target.value })}
+                                className={`w-full p-3 rounded-xl border font-medium text-sm outline-none transition-all min-h-[80px] ${theme === 'light' ? 'bg-white border-slate-200 focus:border-indigo-500' : 'bg-white/5 border-white/10 focus:border-indigo-500'}`}
+                                placeholder="e.g. Defective item, Customer changed mind, Wrong size..."
+                            ></textarea>
+                        </div>
+
+                        <div className="pt-4 flex gap-3">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="flex-1"
+                                onClick={() => { setShowProcessModal(false); resetForm(); }}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="submit"
+                                className="flex-1 bg-indigo-600 border-0"
+                                disabled={!returnForm.product_id || returnForm.quantity < 1}
+                            >
+                                Complete Return
+                            </Button>
+                        </div>
+                    </form>
+                </div>
+            </Modal>
+        </div>
+    );
+}
