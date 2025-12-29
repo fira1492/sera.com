@@ -101,7 +101,7 @@ const fixSchema = async () => {
                     quantity INT NOT NULL,
                     refund_amount DECIMAL(10, 2) DEFAULT 0,
                     reason TEXT,
-                    condition VARCHAR(50) DEFAULT 'restockable',
+                    "condition" VARCHAR(50) DEFAULT 'restockable',
                     status VARCHAR(20) DEFAULT 'completed',
                     processed_by INT,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
