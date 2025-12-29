@@ -66,10 +66,12 @@ export default function ReturnsPage() {
 
     // Auto-search if saleId is provided and modal opens
     useEffect(() => {
-        if (showProcessModal && saleSearchTerm && !selectedSale) {
+        // Only trigger if saleSearchTerm is a valid string/number and NOT an object
+        const isValidId = saleSearchTerm && typeof saleSearchTerm !== 'object' && saleSearchTerm !== '[object Object]';
+        if (showProcessModal && isValidId && !selectedSale) {
             handleSearchSale(saleSearchTerm);
         }
-    }, [showProcessModal, saleSearchTerm]);
+    }, [showProcessModal, saleSearchTerm, selectedSale]);
 
     const fetchReturns = async () => {
         setLoading(true);
@@ -90,12 +92,18 @@ export default function ReturnsPage() {
         // Correctly handle if idToSearch is a React event or undefined
         let id = (typeof idToSearch === 'string' || typeof idToSearch === 'number') ? idToSearch : saleSearchTerm;
 
-        // Final safety check: if id is somehow still an object or invalid string
-        if (!id || id === '[object Object]') return;
+        // Paranoid safety check: ensure we never send an object or the string "[object Object]"
+        if (!id || typeof id === 'object' || String(id) === '[object Object]' || String(id).includes('object Object')) {
+            return;
+        }
+
+        // Ensure ID is a clean string/number for the URL
+        const cleanId = String(id).trim();
+        if (!cleanId) return;
 
         setSearchingSale(true);
         try {
-            const { data } = await api.get(`/sales/${id}`);
+            const { data } = await api.get(`/sales/${cleanId}`);
             if (data.success) {
                 setSelectedSale(data.sale);
                 setReturnForm(prev => ({
