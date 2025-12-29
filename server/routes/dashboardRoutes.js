@@ -52,32 +52,39 @@ router.get('/data', authenticate, async (req, res) => {
             // 2: Total Sales & Profit (all time)
             wrapInfo(pool.query(`
                 SELECT 
-                    COALESCE(SUM(s.total_amount), 0) as totalRevenue,
+                    (COALESCE(SUM(s.total_amount), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL), 0)) as totalRevenue,
                     COUNT(s.id) as totalOrders,
-                    COALESCE(SUM(si.quantity * (si.price_at_sale - si.purchase_price)), 0) as totalProfit
+                    (COALESCE(SUM(si.quantity * (si.price_at_sale - si.purchase_price)), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL), 0)) as totalProfit
                 FROM sales s
                 LEFT JOIN sale_items si ON s.id = si.sale_id
                 WHERE s.shop_id = ?
-            `, [shopId]), 'TotalStats'),
+            `, [shopId, shopId, shopId]), 'TotalStats'),
             // 3: Monthly Revenue & Profit (current month only)
             wrapInfo(pool.query(`
                 SELECT 
-                    COALESCE(SUM(s.total_amount), 0) as monthlyRevenue,
-                    COALESCE(SUM(si.quantity * (si.price_at_sale - si.purchase_price)), 0) as monthlyProfit
+                    (COALESCE(SUM(s.total_amount), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL AND MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE())), 0)) as monthlyRevenue,
+                    (COALESCE(SUM(si.quantity * (si.price_at_sale - si.purchase_price)), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL AND MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE())), 0)) as monthlyProfit
                 FROM sales s
                 LEFT JOIN sale_items si ON s.id = si.sale_id
                 WHERE s.shop_id = ? 
                 AND MONTH(s.created_at) = MONTH(CURDATE()) 
                 AND YEAR(s.created_at) = YEAR(CURDATE())
-            `, [shopId]), 'MonthlyRevenue'),
+            `, [shopId, shopId, shopId]), 'MonthlyRevenue'),
             // 4: Daily Revenue (Last 30 Days)
             wrapInfo(pool.query(`
-                SELECT DATE(created_at) as date, COALESCE(SUM(total_amount), 0) as revenue
-                FROM sales
-                WHERE shop_id = ? AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-                GROUP BY DATE(created_at)
+                SELECT DATE(date_series) as date,
+                    (
+                        COALESCE((SELECT SUM(total_amount) FROM sales WHERE shop_id = ? AND DATE(created_at) = DATE(date_series)), 0) -
+                        COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL AND DATE(created_at) = DATE(date_series)), 0)
+                    ) as revenue
+                FROM (
+                    SELECT DATE_SUB(CURDATE(), INTERVAL (a.a + (10 * b.a)) DAY) as date_series
+                    FROM (SELECT 0 as a UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) as a
+                    CROSS JOIN (SELECT 0 as a UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3) as b
+                ) dates
+                WHERE date_series >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
                 ORDER BY date ASC
-            `, [shopId]), 'DailyRevenue'),
+            `, [shopId, shopId]), 'DailyRevenue'),
             // 5: Top Products
             wrapInfo(pool.query(`
                 SELECT p.name, SUM(si.quantity) as total_sold

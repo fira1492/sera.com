@@ -38,7 +38,22 @@ exports.createReturn = async (req, res) => {
 
         const returnId = returnResult.insertId || returnResult[0]?.id;
 
-        // 3. Update Inventory if restockable
+        // 3. Update Original Sale (Financial Adjustment)
+        if (sale_id) {
+            // Subtract refund amount from total revenue
+            await connection.query(
+                'UPDATE sales SET total_amount = total_amount - ? WHERE id = ? AND shop_id = ?',
+                [refund_amount || 0, sale_id, shopId]
+            );
+
+            // Reduce items sold count in the sale items table (for profit/volume analytics)
+            await connection.query(
+                'UPDATE sale_items SET quantity = quantity - ? WHERE sale_id = ? AND product_id = ?',
+                [quantity, sale_id, product_id]
+            );
+        }
+
+        // 4. Update Inventory if restockable
         if (condition === 'restockable') {
             await connection.query(
                 'UPDATE inventory SET quantity = quantity + ? WHERE product_id = ?',
