@@ -106,10 +106,16 @@ export default function ReturnsPage() {
             const { data } = await api.get(`/sales/${cleanId}`);
             if (data.success) {
                 setSelectedSale(data.sale);
-                setReturnForm(prev => ({
-                    ...prev,
-                    sale_id: data.sale.id
-                }));
+
+                // Auto-select if there is only one product in the sale
+                if (data.sale.items && data.sale.items.length === 1) {
+                    handleSelectProduct(data.sale.items[0]);
+                } else {
+                    setReturnForm(prev => ({
+                        ...prev,
+                        sale_id: data.sale.id
+                    }));
+                }
             }
         } catch (error) {
             toast.error('Sale not found or access denied');
@@ -121,6 +127,7 @@ export default function ReturnsPage() {
     const handleSelectProduct = (item) => {
         setReturnForm({
             ...returnForm,
+            sale_id: selectedSale?.id || returnForm.sale_id,
             product_id: item.product_id,
             quantity: item.quantity,
             refund_amount: item.price_at_sale * item.quantity
@@ -278,7 +285,7 @@ export default function ReturnsPage() {
             >
                 <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-2 custom-scrollbar">
                     {/* Step 1: Find Sale */}
-                    <div className={`p-4 rounded-xl border-2 ${selectedSale ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-dashed border-slate-200 dark:border-white/10'}`}>
+                    <div className={`p-4 rounded-xl border-2 transition-all ${selectedSale ? 'border-emerald-500/30 bg-emerald-500/5 shadow-inner' : 'border-dashed border-slate-200 dark:border-white/10'}`}>
                         <p className="text-[10px] uppercase font-black tracking-widest mb-3 opacity-60">Step 1: Link to Sale (Optional but recommended)</p>
                         <div className="flex gap-2">
                             <Input
@@ -307,10 +314,14 @@ export default function ReturnsPage() {
                                     {selectedSale.items?.map((item) => (
                                         <button
                                             key={item.product_id}
+                                            type="button"
                                             onClick={() => handleSelectProduct(item)}
-                                            className={`w-full flex justify-between items-center p-2 rounded text-xs transition-all ${returnForm.product_id === item.product_id ? 'bg-indigo-600 text-white' : 'hover:bg-white/10'}`}
+                                            className={`w-full flex justify-between items-center p-2 rounded text-xs transition-all border ${returnForm.product_id === item.product_id ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg' : 'hover:bg-white/10 border-transparent'}`}
                                         >
-                                            <span className="font-medium">{item.product_name}</span>
+                                            <span className="font-bold flex items-center gap-2">
+                                                {returnForm.product_id === item.product_id && <CheckCircle2 className="w-3 h-3 text-white" />}
+                                                {item.product_name}
+                                            </span>
                                             <span className="opacity-80">Qty: {item.quantity}</span>
                                         </button>
                                     ))}
@@ -320,19 +331,44 @@ export default function ReturnsPage() {
                     </div>
 
                     {/* Step 2: Return Details */}
-                    <form onSubmit={handleSubmitReturn} className="space-y-4">
-                        <p className="text-[10px] uppercase font-black tracking-widest opacity-60">Step 2: Return information</p>
+                    <form onSubmit={handleSubmitReturn} className="space-y-5">
+                        <div className="flex items-center justify-between">
+                            <p className="text-[10px] uppercase font-black tracking-widest opacity-60">Step 2: Return information</p>
+                            {selectedSale && (
+                                <button type="button" onClick={() => setSelectedSale(null)} className="text-[10px] font-bold text-rose-500 hover:underline">
+                                    Clear Sale Link
+                                </button>
+                            )}
+                        </div>
 
-                        {!selectedSale && (
+                        {/* Product Selection Display */}
+                        {returnForm.product_id ? (
+                            <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center gap-3">
+                                <div className="p-2 rounded-lg bg-indigo-500 text-white">
+                                    <Package className="w-4 h-4" />
+                                </div>
+                                <div>
+                                    <p className="text-[10px] uppercase font-black opacity-50 leading-none mb-1">Returning Product</p>
+                                    <p className="text-sm font-black text-indigo-500">
+                                        {selectedSale?.items?.find(i => i.product_id === returnForm.product_id)?.product_name || `Product ID: ${returnForm.product_id}`}
+                                    </p>
+                                </div>
+                            </div>
+                        ) : !selectedSale ? (
                             <div className="space-y-1">
                                 <label className="text-xs font-bold opacity-70">Manual Product ID</label>
                                 <Input
                                     type="number"
                                     required
-                                    placeholder="Product Database ID"
+                                    placeholder="Enter Product Database ID"
                                     value={returnForm.product_id}
                                     onChange={(e) => setReturnForm({ ...returnForm, product_id: e.target.value })}
                                 />
+                            </div>
+                        ) : (
+                            <div className="p-4 rounded-xl border-2 border-dashed border-amber-500/30 bg-amber-500/5 text-amber-500 text-center animate-pulse">
+                                <AlertCircle className="w-5 h-5 mx-auto mb-2" />
+                                <p className="text-xs font-black uppercase">Please select a product from step 1 above</p>
                             </div>
                         )}
 
@@ -368,7 +404,7 @@ export default function ReturnsPage() {
                                     className={`p-3 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${returnForm.condition === 'restockable' ? 'border-indigo-500 bg-indigo-500/10' : 'border-slate-200 dark:border-white/10 opacity-50'}`}
                                 >
                                     <Package className="w-5 h-5 " />
-                                    <span className="text-[10px] font-black uppercase">Restock</span>
+                                    <span className="text-[10px] font-black uppercase">Restock Item</span>
                                 </button>
                                 <button
                                     type="button"
@@ -376,7 +412,7 @@ export default function ReturnsPage() {
                                     className={`p-3 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${returnForm.condition === 'damaged' ? 'border-red-500 bg-red-500/10' : 'border-slate-200 dark:border-white/10 opacity-50'}`}
                                 >
                                     <AlertCircle className="w-5 h-5" />
-                                    <span className="text-[10px] font-black uppercase">Damaged</span>
+                                    <span className="text-[10px] font-black uppercase">Damaged Loss</span>
                                 </button>
                             </div>
                         </div>
@@ -391,7 +427,7 @@ export default function ReturnsPage() {
                             ></textarea>
                         </div>
 
-                        <div className="pt-4 flex gap-3">
+                        <div className="pt-4 flex gap-3 sticky bottom-0 bg-inherit pb-2">
                             <Button
                                 type="button"
                                 variant="outline"
@@ -402,10 +438,14 @@ export default function ReturnsPage() {
                             </Button>
                             <Button
                                 type="submit"
-                                className="flex-1 bg-indigo-600 border-0"
+                                className={`flex-1 border-0 shadow-lg ${!returnForm.product_id ? 'bg-slate-500' : 'bg-indigo-600 shadow-indigo-500/30'}`}
                                 disabled={!returnForm.product_id || returnForm.quantity < 1}
                             >
-                                Complete Return
+                                {!returnForm.product_id
+                                    ? 'Select Product First'
+                                    : returnForm.quantity < 1
+                                        ? 'Enter Quantity'
+                                        : 'Complete Return'}
                             </Button>
                         </div>
                     </form>
