@@ -9,7 +9,7 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
-import { Search, Plus, Minus, Trash2, ShoppingCart, LogOut, X, Check, Sun, Moon, TrendingUp, Megaphone, Menu, LayoutDashboard } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, LogOut, X, Check, Sun, Moon, TrendingUp, Megaphone, Menu, LayoutDashboard, RotateCcw } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 
 export default function POSPage() {
@@ -451,32 +451,32 @@ export default function POSPage() {
 
             {/* Header */}
             <header className={`relative z-50 border-b transition-colors duration-300 ${theme === 'light' ? 'bg-white/80 border-slate-200' : 'bg-white/5 border-white/10'} backdrop-blur-xl print:hidden shadow-2xl`}>
-                <div className="container mx-auto px-6 py-5">
+                <div className="container mx-auto px-6 py-3">
                     <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                            <div className={`p-3 rounded-2xl ${theme === 'light' ? 'bg-indigo-600' : 'bg-indigo-500'} shadow-lg shadow-indigo-500/30`}>
-                                <ShoppingCart className="w-6 h-6 text-white" />
+                        <div className="flex items-center gap-3">
+                            <div className={`p-2 rounded-xl ${theme === 'light' ? 'bg-indigo-600' : 'bg-indigo-500'} shadow-lg shadow-indigo-500/30`}>
+                                <ShoppingCart className="w-5 h-5 text-white" />
                             </div>
                             <div>
-                                <h1 className={`text-2xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                                    {t('pos')} <span className="text-[10px] opacity-20 font-mono">v16</span>
+                                <h1 className={`text-xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                                    {t('pos')} <span className="text-[9px] opacity-20 font-mono">v17 v2</span>
                                 </h1>
                                 <div className="flex items-center gap-2">
-                                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                                    <p className={`text-xs font-bold ${theme === 'light' ? 'text-slate-500' : 'text-indigo-200/60'}`}>
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                    <p className={`text-[10px] font-bold ${theme === 'light' ? 'text-slate-500' : 'text-indigo-200/60'}`}>
                                         {offline ? t('offline_mode') : 'SYSTEM ONLINE'}
                                     </p>
                                 </div>
                             </div>
                         </div>
-                        <div className="hidden lg:flex items-center gap-4">
+                        <div className="hidden lg:flex items-center gap-2">
                             {pendingCount > 0 && (
                                 <div className="flex items-center gap-2">
                                     <button
                                         onClick={openOfflineQueue}
-                                        className={`px-6 py-3 rounded-2xl font-bold transition-all text-sm flex items-center gap-2 animate-pulse shadow-xl ${theme === 'light' ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-emerald-50 text-emerald-500 hover:bg-emerald-100'}`}
+                                        className={`px-3 py-2 rounded-xl font-bold transition-all text-xs flex items-center gap-1.5 animate-pulse shadow-lg ${theme === 'light' ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-emerald-50 text-emerald-500 hover:bg-emerald-100'}`}
                                     >
-                                        <TrendingUp className="w-4 h-4 ml-2" />
+                                        <TrendingUp className="w-3.5 h-3.5" />
                                         {t('sync_data')} ({pendingCount})
                                     </button>
                                     <button
@@ -487,41 +487,41 @@ export default function POSPage() {
                                                 toast.success('Offline queue cleared');
                                             }
                                         }}
-                                        className={`p-3 rounded-2xl border transition-all ${theme === 'light' ? 'bg-rose-50 border-rose-100 text-rose-500 hover:bg-rose-100' : 'bg-rose-500/10 border-rose-500/20 text-rose-400 hover:bg-rose-500/20'}`}
+                                        className={`p-2 rounded-xl border transition-all ${theme === 'light' ? 'bg-rose-50 border-rose-100 text-rose-500 hover:bg-rose-100' : 'bg-rose-500/10 border-rose-500/20 text-rose-400 hover:bg-rose-500/20'}`}
                                         title="Clear Offline Queue"
                                     >
-                                        <Trash2 className="w-4 h-4" />
+                                        <Trash2 className="w-3.5 h-3.5" />
                                     </button>
                                 </div>
                             )}
 
                             {/* Theme & Language Toggles */}
-                            <div className={`flex items-center gap-1 p-1 rounded-xl border ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-white/10 border-white/10'}`}>
+                            <div className={`flex items-center gap-1 p-1 rounded-lg border ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-white/10 border-white/10'}`}>
                                 <button
                                     onClick={toggleTheme}
-                                    className={`p-2 rounded-lg transition-all ${theme === 'dark' ? 'bg-indigo-500 text-white shadow-lg' : 'bg-white text-indigo-600 shadow-sm'}`}
+                                    className={`p-1.5 rounded-md transition-all ${theme === 'dark' ? 'bg-indigo-500 text-white shadow-lg' : 'bg-white text-indigo-600 shadow-sm'}`}
                                     title="Toggle Theme"
                                 >
-                                    {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                    {theme === 'dark' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
                                 </button>
-                                <div className="w-px h-4 bg-white/20 mx-1" />
+                                <div className="w-px h-3 bg-white/20 mx-0.5" />
                                 <button
                                     onClick={openBroadcasts}
-                                    className={`p-2 rounded-lg transition-all relative ${hasUnreadBroadcasts ? 'text-indigo-400' : 'text-slate-400'}`}
+                                    className={`p-1.5 rounded-md transition-all relative ${hasUnreadBroadcasts ? 'text-indigo-400' : 'text-slate-400'}`}
                                 >
-                                    <Megaphone className="w-4 h-4" />
+                                    <Megaphone className="w-3.5 h-3.5" />
                                     {hasUnreadBroadcasts && (
-                                        <span className="absolute top-1 right-1 flex h-2 w-2">
+                                        <span className="absolute top-0.5 right-0.5 flex h-1.5 w-1.5">
                                             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                                            <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                                            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
                                         </span>
                                     )}
                                 </button>
-                                <div className="w-px h-4 bg-white/20 mx-1" />
+                                <div className="w-px h-3 bg-white/20 mx-0.5" />
                                 <select
                                     value={language}
                                     onChange={(e) => changeLanguage(e.target.value)}
-                                    className="bg-transparent text-xs font-bold focus:outline-none cursor-pointer pr-2 uppercase"
+                                    className="bg-transparent text-[10px] font-bold focus:outline-none cursor-pointer pr-1.5 uppercase"
                                 >
                                     <option value="en" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-slate-900 text-white'}>EN</option>
                                     <option value="am" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-slate-900 text-white'}>አማ</option>
@@ -530,21 +530,27 @@ export default function POSPage() {
                                 </select>
                             </div>
 
-                            <Button
-                                size="sm"
-                                variant="outline"
+                            <button
                                 onClick={() => router.push('/dashboard')}
-                                className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900 border-2' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white border-2'}
+                                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'}`}
                             >
-                                <LayoutDashboard className="w-4 h-4 mr-2" />
+                                <LayoutDashboard className="w-3.5 h-3.5" />
                                 {t('dashboard')}
-                            </Button>
+                            </button>
+
+                            <button
+                                onClick={() => router.push('/returns')}
+                                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border-2 shadow-lg ${theme === 'light' ? 'bg-amber-500 hover:bg-amber-600 border-amber-600 text-white shadow-amber-200' : 'bg-amber-500 hover:bg-amber-600 border-amber-400 text-white shadow-amber-500/30'}`}
+                            >
+                                <RotateCcw className="w-4 h-4" />
+                                RETURNS
+                            </button>
 
                             <button
                                 onClick={logout}
-                                className={`px-6 py-3 rounded-2xl font-bold transition-all text-sm flex items-center gap-2 border ${theme === 'light' ? 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100' : 'bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white'}`}
+                                className={`px-3 py-2 rounded-xl font-bold transition-all text-xs flex items-center gap-1.5 border ${theme === 'light' ? 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100' : 'bg-rose-500/10 border-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white'}`}
                             >
-                                <LogOut className="w-4 h-4" />
+                                <LogOut className="w-3.5 h-3.5" />
                                 {t('terminate')}
                             </button>
                         </div>
@@ -572,40 +578,43 @@ export default function POSPage() {
                 {/* Mobile Menu Dropdown */}
                 {showMobileMenu && (
                     <div className={`lg:hidden border-t border-white/10 ${theme === 'light' ? 'bg-white' : 'bg-[#030712]'} animate-in slide-in-from-top duration-300 shadow-2xl overflow-hidden`}>
-                        <div className="container mx-auto px-6 py-8 space-y-6">
-                            <div className="grid grid-cols-2 gap-4">
-                                <Button
-                                    size="sm"
-                                    variant="outline"
+                        <div className="container mx-auto px-6 py-6 space-y-4">
+                            <div className="grid grid-cols-2 gap-3">
+                                <button
                                     onClick={() => router.push('/dashboard')}
-                                    className="w-full justify-start py-4 font-black"
+                                    className={`px-3 py-3 rounded-xl text-xs font-bold transition-all flex items-center justify-start gap-2 border ${theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'}`}
                                 >
-                                    <LayoutDashboard className="w-4 h-4 mr-2 text-indigo-500" />
+                                    <LayoutDashboard className="w-4 h-4 text-indigo-500" />
                                     {t('dashboard')}
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => { openBroadcasts(); setShowMobileMenu(false); }}
-                                    className={`w-full justify-start py-4 font-black ${hasUnreadBroadcasts ? 'border-amber-500 text-amber-500' : ''}`}
+                                </button>
+                                <button
+                                    onClick={() => router.push('/returns')}
+                                    className={`px-4 py-3 rounded-xl text-xs font-bold transition-all flex items-center justify-start gap-2 border-2 shadow-lg ${theme === 'light' ? 'bg-amber-500 hover:bg-amber-600 border-amber-600 text-white shadow-amber-200' : 'bg-amber-500 hover:bg-amber-600 border-amber-400 text-white shadow-amber-500/30'}`}
                                 >
-                                    <Megaphone className="w-4 h-4 mr-2" />
+                                    <RotateCcw className="w-4 h-4" />
+                                    RETURNS
+                                </button>
+                                <button
+                                    onClick={() => { openBroadcasts(); setShowMobileMenu(false); }}
+                                    className={`px-3 py-3 rounded-xl text-xs font-bold transition-all flex items-center justify-start gap-2 border ${hasUnreadBroadcasts ? 'border-amber-500 text-amber-500 bg-amber-50' : (theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white')}`}
+                                >
+                                    <Megaphone className="w-4 h-4" />
                                     Announcements
-                                </Button>
+                                </button>
                             </div>
 
-                            <div className="flex items-center justify-between p-4 rounded-3xl bg-white/5 border border-white/10">
-                                <div className="flex items-center gap-6">
+                            <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/10">
+                                <div className="flex items-center gap-4">
                                     <button
                                         onClick={toggleTheme}
-                                        className="p-3 rounded-2xl bg-indigo-500 text-white shadow-lg shadow-indigo-500/30"
+                                        className="p-2 rounded-xl bg-indigo-500 text-white shadow-lg shadow-indigo-500/30"
                                     >
-                                        {theme === 'dark' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+                                        {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
                                     </button>
                                     <select
                                         value={language}
                                         onChange={(e) => changeLanguage(e.target.value)}
-                                        className="bg-transparent text-base font-black focus:outline-none cursor-pointer uppercase"
+                                        className="bg-transparent text-sm font-black focus:outline-none cursor-pointer uppercase"
                                     >
                                         <option value="en" className="bg-slate-900 text-white">EN</option>
                                         <option value="am" className="bg-slate-900 text-white">አማ</option>
@@ -613,14 +622,13 @@ export default function POSPage() {
                                         <option value="ti" className="bg-slate-900 text-white">ትግር</option>
                                     </select>
                                 </div>
-                                <Button
-                                    variant="danger"
+                                <button
                                     onClick={() => { logout(); setShowMobileMenu(false); }}
-                                    className="bg-rose-500/20 text-rose-500 border-rose-500/30 font-black px-6 py-3 rounded-2xl"
+                                    className="bg-rose-500/20 text-rose-500 border border-rose-500/30 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 hover:bg-rose-500 hover:text-white transition-all"
                                 >
-                                    <LogOut className="w-4 h-4 mr-2" />
+                                    <LogOut className="w-3.5 h-3.5" />
                                     {t('logout')}
-                                </Button>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -826,25 +834,28 @@ export default function POSPage() {
                                         </div>
                                     </div>
 
-                                    <div className="space-y-4 pt-4">
+                                    <div className="space-y-3 pt-4">
                                         <Button
                                             fullWidth
-                                            size="lg"
                                             onClick={handleCheckout}
                                             disabled={processing}
+                                            className={`py-4 rounded-xl text-sm font-black transition-all shadow-lg ${theme === 'light'
+                                                ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                                                : 'bg-indigo-500 hover:bg-indigo-600 text-white'
+                                                }`}
                                         >
                                             {processing ? (
-                                                <div className="w-6 h-6 border-4 border-white/10 border-t-white rounded-full animate-spin" />
+                                                <div className="w-5 h-5 border-3 border-white/10 border-t-white rounded-full animate-spin" />
                                             ) : (
                                                 <>
-                                                    <Check className="w-6 h-6 mr-3" />
+                                                    <Check className="w-5 h-5 mr-2" />
                                                     {t('execute_transaction')}
                                                 </>
                                             )}
                                         </Button>
                                         <button
                                             onClick={() => setCart([])}
-                                            className="w-full py-4 text-rose-500 font-bold uppercase tracking-widest text-xs hover:text-rose-600 transition-colors"
+                                            className="w-full py-3 text-rose-500 font-bold uppercase tracking-widest text-xs hover:text-rose-600 transition-colors rounded-lg hover:bg-rose-50 dark:hover:bg-rose-500/10"
                                         >
                                             {t('cancel')} {t('cart')}
                                         </button>
@@ -857,110 +868,112 @@ export default function POSPage() {
             </main>
 
             {/* Receipt Modal */}
-            {showReceipt && lastSale && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 print:p-0 bg-black/80 backdrop-blur-md print:bg-white overflow-y-auto">
-                    <div className="bg-white text-slate-900 rounded-[2.5rem] shadow-2xl w-full max-w-md p-8 animate-scale-in print:shadow-none print:rounded-none relative">
-                        {/* Close button */}
-                        <button
-                            onClick={() => setShowReceipt(false)}
-                            className="absolute top-6 right-6 p-2 rounded-full hover:bg-slate-100 transition-colors print:hidden"
-                        >
-                            <X className="w-6 h-6 text-slate-400" />
-                        </button>
+            {
+                showReceipt && lastSale && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 print:p-0 bg-black/80 backdrop-blur-md print:bg-white overflow-y-auto">
+                        <div className="bg-white text-slate-900 rounded-[2.5rem] shadow-2xl w-full max-w-md p-8 animate-scale-in print:shadow-none print:rounded-none relative">
+                            {/* Close button */}
+                            <button
+                                onClick={() => setShowReceipt(false)}
+                                className="absolute top-6 right-6 p-2 rounded-full hover:bg-slate-100 transition-colors print:hidden"
+                            >
+                                <X className="w-6 h-6 text-slate-400" />
+                            </button>
 
-                        <div className="text-center mb-8">
-                            {/* Logo */}
-                            {shopData?.logo_url && (
-                                <div className="flex justify-center mb-4">
-                                    <img
-                                        src={shopData.logo_url}
-                                        alt="Shop Logo"
-                                        className="max-h-20 max-w-[180px] object-contain grayscale-0"
-                                    />
-                                </div>
-                            )}
-
-                            {shopData?.receipt_header ? (
-                                <div className="mb-4 whitespace-pre-wrap font-bold text-slate-800 border-b border-dashed border-slate-200 pb-4 text-xs leading-relaxed">
-                                    {shopData.receipt_header}
-                                </div>
-                            ) : (
-                                !shopData?.logo_url && (
-                                    <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-200">
-                                        <div className="text-3xl font-black">{shopData?.name?.charAt(0) || 'S.'}</div>
-                                    </div>
-                                )
-                            )}
-                            <h2 className="text-2xl font-black uppercase tracking-tighter">{t('transaction_success')}</h2>
-                            <p className="text-sm font-bold text-slate-400 mt-1 italic">{t('record')} #{lastSale.saleId}</p>
-                            <div className={`mt-4 inline-block px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.2em] ${lastSale.isOffline ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'}`}>
-                                {lastSale.isOffline ? 'Offline Record' : t('verified_by_sera')}
-                            </div>
-                        </div>
-
-                        <div className="space-y-4 mb-8 border-y-2 border-dashed border-slate-200 py-6">
-                            {lastSale.items.map((item, idx) => (
-                                <div key={idx} className="flex justify-between items-start">
-                                    <div className="flex-1">
-                                        <p className="font-bold text-slate-800">{item.name}</p>
-                                        <p className="text-xs font-bold text-slate-400">{item.quantity} {t('items')} @ {parseFloat(item.price).toLocaleString()} {t('etb')}</p>
-                                    </div>
-                                    <p className="font-black text-slate-900">{(item.quantity * item.price).toLocaleString()} <span className="text-[10px]">{t('etb')}</span></p>
-                                </div>
-                            ))}
-                        </div>
-
-                        <div className="space-y-2 mb-8">
-                            <div className="space-y-4 mb-8">
-                                <div className="flex justify-between items-center text-sm font-bold text-slate-400 uppercase tracking-widest">
-                                    <span>{t('subtotal')}</span>
-                                    <span>{(lastSale.total + (lastSale.discount || 0)).toLocaleString()} {t('etb')}</span>
-                                </div>
-                                {lastSale.discount > 0 && (
-                                    <div className="flex justify-between items-center text-sm font-bold text-rose-500 uppercase tracking-widest">
-                                        <span>{t('discount')}</span>
-                                        <span>- {lastSale.discount.toLocaleString()} {t('etb')}</span>
+                            <div className="text-center mb-8">
+                                {/* Logo */}
+                                {shopData?.logo_url && (
+                                    <div className="flex justify-center mb-4">
+                                        <img
+                                            src={shopData.logo_url}
+                                            alt="Shop Logo"
+                                            className="max-h-20 max-w-[180px] object-contain grayscale-0"
+                                        />
                                     </div>
                                 )}
-                                <div className="flex justify-between items-center">
-                                    <span className="text-xl font-black uppercase tracking-tighter">{t('total_bill')}</span>
-                                    <span className="text-3xl font-black text-indigo-600">{lastSale.total.toLocaleString()} {t('etb')}</span>
+
+                                {shopData?.receipt_header ? (
+                                    <div className="mb-4 whitespace-pre-wrap font-bold text-slate-800 border-b border-dashed border-slate-200 pb-4 text-xs leading-relaxed">
+                                        {shopData.receipt_header}
+                                    </div>
+                                ) : (
+                                    !shopData?.logo_url && (
+                                        <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-200">
+                                            <div className="text-3xl font-black">{shopData?.name?.charAt(0) || 'S.'}</div>
+                                        </div>
+                                    )
+                                )}
+                                <h2 className="text-2xl font-black uppercase tracking-tighter">{t('transaction_success')}</h2>
+                                <p className="text-sm font-bold text-slate-400 mt-1 italic">{t('record')} #{lastSale.saleId}</p>
+                                <div className={`mt-4 inline-block px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.2em] ${lastSale.isOffline ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'}`}>
+                                    {lastSale.isOffline ? 'Offline Record' : t('verified_by_sera')}
                                 </div>
                             </div>
-                            <div className="flex justify-between text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                <span>{t('timestamp')}</span>
-                                <span>{lastSale?.date?.toLocaleString()}</span>
-                            </div>
-                            <div className="flex justify-between text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                <span>{t('cashier')}</span>
-                                <span>{user?.name}</span>
-                            </div>
-                        </div>
 
-                        {shopData?.receipt_footer && (
-                            <div className="text-center text-xs font-bold text-slate-500 mt-6 pt-6 border-t-2 border-dashed border-slate-100 whitespace-pre-wrap">
-                                {shopData.receipt_footer}
+                            <div className="space-y-4 mb-8 border-y-2 border-dashed border-slate-200 py-6">
+                                {lastSale.items.map((item, idx) => (
+                                    <div key={idx} className="flex justify-between items-start">
+                                        <div className="flex-1">
+                                            <p className="font-bold text-slate-800">{item.name}</p>
+                                            <p className="text-xs font-bold text-slate-400">{item.quantity} {t('items')} @ {parseFloat(item.price).toLocaleString()} {t('etb')}</p>
+                                        </div>
+                                        <p className="font-black text-slate-900">{(item.quantity * item.price).toLocaleString()} <span className="text-[10px]">{t('etb')}</span></p>
+                                    </div>
+                                ))}
                             </div>
-                        )}
 
-                        <div className="grid grid-cols-2 gap-4 print:hidden mt-8">
-                            <Button
-                                variant="secondary"
-                                onClick={() => setShowReceipt(false)}
-                                className="py-4"
-                            >
-                                Next Sale
-                            </Button>
-                            <Button
-                                onClick={printReceipt}
-                                className="py-4"
-                            >
-                                {t('print_receipt')}
-                            </Button>
+                            <div className="space-y-2 mb-8">
+                                <div className="space-y-4 mb-8">
+                                    <div className="flex justify-between items-center text-sm font-bold text-slate-400 uppercase tracking-widest">
+                                        <span>{t('subtotal')}</span>
+                                        <span>{(lastSale.total + (lastSale.discount || 0)).toLocaleString()} {t('etb')}</span>
+                                    </div>
+                                    {lastSale.discount > 0 && (
+                                        <div className="flex justify-between items-center text-sm font-bold text-rose-500 uppercase tracking-widest">
+                                            <span>{t('discount')}</span>
+                                            <span>- {lastSale.discount.toLocaleString()} {t('etb')}</span>
+                                        </div>
+                                    )}
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-xl font-black uppercase tracking-tighter">{t('total_bill')}</span>
+                                        <span className="text-3xl font-black text-indigo-600">{lastSale.total.toLocaleString()} {t('etb')}</span>
+                                    </div>
+                                </div>
+                                <div className="flex justify-between text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                    <span>{t('timestamp')}</span>
+                                    <span>{lastSale?.date?.toLocaleString()}</span>
+                                </div>
+                                <div className="flex justify-between text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                    <span>{t('cashier')}</span>
+                                    <span>{user?.name}</span>
+                                </div>
+                            </div>
+
+                            {shopData?.receipt_footer && (
+                                <div className="text-center text-xs font-bold text-slate-500 mt-6 pt-6 border-t-2 border-dashed border-slate-100 whitespace-pre-wrap">
+                                    {shopData.receipt_footer}
+                                </div>
+                            )}
+
+                            <div className="grid grid-cols-2 gap-4 print:hidden mt-8">
+                                <Button
+                                    variant="secondary"
+                                    onClick={() => setShowReceipt(false)}
+                                    className="py-4"
+                                >
+                                    Next Sale
+                                </Button>
+                                <Button
+                                    onClick={printReceipt}
+                                    className="py-4"
+                                >
+                                    {t('print_receipt')}
+                                </Button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
             {/* Broadcasts Modal */}
             <Modal
                 isOpen={showBroadcastsModal}
@@ -1068,6 +1081,6 @@ export default function POSPage() {
                 </div>
             </Modal>
 
-        </div>
+        </div >
     );
 }
