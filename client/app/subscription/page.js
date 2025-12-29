@@ -21,7 +21,7 @@ export default function SubscriptionPage() {
     const now = new Date();
     const daysRemaining = Math.max(0, Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24)));
     const isPaid = user?.subscription_status === 'paid';
-    const isLikelyYearly = isPaid && daysRemaining > 45; // Heuristic: more than 45 days left means they likely have a year
+    const isLikelyYearly = isPaid && daysRemaining > 50; // Increased threshold slightly for yearly
     const isLikelyMonthly = isPaid && !isLikelyYearly;
 
     if (!mounted) return null;
@@ -106,8 +106,8 @@ export default function SubscriptionPage() {
             <div className="max-w-4xl mx-auto p-6 pt-12">
                 <div className="text-center mb-12 animate-fade-in-up">
                     <div className={`inline-flex items-center justify-center p-3 rounded-2xl mb-6 border ${theme === 'light'
-                            ? 'bg-indigo-50 border-indigo-100'
-                            : 'bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border-white/10'
+                        ? 'bg-indigo-50 border-indigo-100'
+                        : 'bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border-white/10'
                         }`}>
                         <Zap className={`w-8 h-8 ${isExpired ? 'text-red-500' : 'text-indigo-500'}`} />
                     </div>
@@ -115,8 +115,8 @@ export default function SubscriptionPage() {
                         {isExpired ? 'Your Trial Has Ended' : isLikelyMonthly && isYearlySelected ? 'Upgrade to Yearly' : 'Upgrade Your Shop'}
                     </h1>
                     <p className={`text-lg max-w-2xl mx-auto ${isExpired
-                            ? 'text-red-500 font-medium'
-                            : theme === 'light' ? 'text-slate-600' : 'text-gray-400'
+                        ? 'text-red-500 font-medium'
+                        : theme === 'light' ? 'text-slate-600' : 'text-gray-400'
                         }`}>
                         {isExpired
                             ? 'Your access has been locked. Please upgrade to Premium to restore access to your dashboard and data.'
@@ -130,8 +130,8 @@ export default function SubscriptionPage() {
                 <div className="grid md:grid-cols-2 gap-8 items-start">
                     {/* Free Plan (Current) */}
                     <div className={`border rounded-3xl p-8 relative overflow-hidden backdrop-blur-xl ${theme === 'light'
-                            ? 'bg-white border-slate-200 shadow-xl shadow-slate-200/50'
-                            : 'bg-white/5 border-white/10'
+                        ? 'bg-white border-slate-200 shadow-xl shadow-slate-200/50'
+                        : 'bg-white/5 border-white/10'
                         }`}>
                         <div className="mb-6">
                             <h3 className={`text-xl font-semibold ${theme === 'light' ? 'text-slate-700' : 'text-gray-300'}`}>Basic Plan</h3>
@@ -172,8 +172,8 @@ export default function SubscriptionPage() {
 
                     {/* Premium Plan */}
                     <div className={`border rounded-3xl p-8 relative overflow-hidden backdrop-blur-xl transform hover:scale-105 transition-transform duration-300 shadow-2xl ${theme === 'light'
-                            ? 'bg-gradient-to-b from-white to-slate-50 border-indigo-200 shadow-indigo-200/50 ring-4 ring-indigo-500/10'
-                            : 'bg-gradient-to-b from-indigo-900/40 to-black border-indigo-500/30 shadow-indigo-500/10'
+                        ? 'bg-gradient-to-b from-white to-slate-50 border-indigo-200 shadow-indigo-200/50 ring-4 ring-indigo-500/10'
+                        : 'bg-gradient-to-b from-indigo-900/40 to-black border-indigo-500/30 shadow-indigo-500/10'
                         }`}>
                         <div className="absolute top-0 right-0 bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-bl-xl">
                             RECOMMENDED
@@ -242,24 +242,24 @@ export default function SubscriptionPage() {
 
                         <Button
                             onClick={handleUpgrade}
-                            disabled={loading || isPaid}
+                            disabled={loading || isCurrentCycle || (isLikelyYearly && !isYearlySelected)}
                             fullWidth
-                            className={`font-semibold py-4 rounded-xl shadow-lg ${isPaid
-                                ? 'bg-green-600 hover:bg-green-600 text-white cursor-default'
+                            className={`font-semibold py-4 rounded-xl shadow-lg ${isCurrentCycle
+                                ? 'bg-indigo-600/50 text-white cursor-default'
                                 : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-indigo-600/20'
                                 }`}
                         >
-                            {isCurrentCycle ? (
+                            {loading ? 'Processing...' : isCurrentCycle ? (
                                 <span className="flex items-center justify-center gap-2">
-                                    <Check className="w-5 h-5" /> Current Plan
+                                    <Check className="w-5 h-5" /> Current Plan ({billingCycle})
                                 </span>
-                            ) : isPaid ? (
+                            ) : isLikelyMonthly && isYearlySelected ? (
                                 <span className="flex items-center justify-center gap-2">
-                                    <Check className="w-5 h-5" /> Active Premium {isLikelyYearly ? '(Yearly)' : '(Monthly)'}
+                                    Upgrade to Yearly <Zap className="w-4 h-4" />
                                 </span>
-                            ) : loading ? 'Processing...' : (
+                            ) : (
                                 <span className="flex items-center justify-center gap-2">
-                                    {isLikelyMonthly && isYearlySelected ? 'Upgrade to Yearly' : 'Upgrade with Chapa'} <CreditCard className="w-4 h-4" />
+                                    {isYearlySelected ? 'Get Yearly Premium' : 'Get Monthly Premium'} <CreditCard className="w-4 h-4" />
                                 </span>
                             )}
                         </Button>

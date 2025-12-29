@@ -142,8 +142,8 @@ exports.verifyPayment = async (req, res) => {
                 const agentId = referrals[0].referred_by;
 
                 // Fixed commission: 100 for monthly, 500 for yearly
-                // Assuming amount >= 5000 is yearly (based on previous logic in this file)
-                const commissionAmount = transaction.amount >= 5000 ? 500 : 100;
+                // Recognizing 4500 as yearly upgrade
+                const commissionAmount = transaction.amount >= 4500 ? 500 : 100;
 
                 await pool.query(
                     'INSERT INTO commissions (agent_id, referred_shop_id, amount, status) VALUES (?, ?, ?, ?)',
