@@ -253,6 +253,11 @@ exports.getSaleDetails = async (req, res) => {
         const { id } = req.params;
         const shopId = req.user.shop_id;
 
+        // Safety Shield: prevent 500 errors if ID is not a number
+        if (id === '[object Object]' || isNaN(id)) {
+            return res.status(400).json({ success: false, message: 'Invalid sale ID format' });
+        }
+
         const [sales] = await pool.query(
             `SELECT s.*, u.name as staff_name
              FROM sales s

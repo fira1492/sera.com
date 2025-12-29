@@ -88,8 +88,11 @@ export default function ReturnsPage() {
 
     const handleSearchSale = async (idToSearch) => {
         // Correctly handle if idToSearch is a React event or undefined
-        const id = (typeof idToSearch === 'string' || typeof idToSearch === 'number') ? idToSearch : saleSearchTerm;
-        if (!id) return;
+        let id = (typeof idToSearch === 'string' || typeof idToSearch === 'number') ? idToSearch : saleSearchTerm;
+
+        // Final safety check: if id is somehow still an object or invalid string
+        if (!id || id === '[object Object]') return;
+
         setSearchingSale(true);
         try {
             const { data } = await api.get(`/sales/${id}`);
