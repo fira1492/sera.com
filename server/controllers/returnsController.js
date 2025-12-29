@@ -31,7 +31,7 @@ exports.createReturn = async (req, res) => {
 
         // 2. Insert return record
         const [returnResult] = await connection.query(
-            `INSERT INTO returns (shop_id, sale_id, product_id, quantity, refund_amount, reason, condition, processed_by) 
+            `INSERT INTO returns (shop_id, sale_id, product_id, quantity, refund_amount, reason, "condition", processed_by) 
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             [shopId, sale_id || null, product_id, quantity, refund_amount || 0, reason || 'No reason provided', condition || 'restockable', userId]
         );
@@ -97,8 +97,8 @@ exports.getReturns = async (req, res) => {
         const [returns] = await pool.query(
             `SELECT r.*, p.name as product_name, u.name as processed_by_name
              FROM returns r
-             JOIN products p ON r.product_id = p.id
-             JOIN users u ON r.processed_by = u.id
+             LEFT JOIN products p ON r.product_id = p.id
+             LEFT JOIN users u ON r.processed_by = u.id
              WHERE r.shop_id = ?
              ORDER BY r.created_at DESC`,
             [shopId]
@@ -120,8 +120,8 @@ exports.getReturnDetails = async (req, res) => {
         const [returns] = await pool.query(
             `SELECT r.*, p.name as product_name, p.category, u.name as processed_by_name
              FROM returns r
-             JOIN products p ON r.product_id = p.id
-             JOIN users u ON r.processed_by = u.id
+             LEFT JOIN products p ON r.product_id = p.id
+             LEFT JOIN users u ON r.processed_by = u.id
              WHERE r.id = ? AND r.shop_id = ?`,
             [id, shopId]
         );

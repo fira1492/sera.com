@@ -87,7 +87,8 @@ export default function ReturnsPage() {
     };
 
     const handleSearchSale = async (idToSearch) => {
-        const id = idToSearch || saleSearchTerm;
+        // Correctly handle if idToSearch is a React event or undefined
+        const id = (typeof idToSearch === 'string' || typeof idToSearch === 'number') ? idToSearch : saleSearchTerm;
         if (!id) return;
         setSearchingSale(true);
         try {
@@ -275,7 +276,7 @@ export default function ReturnsPage() {
                                 onChange={(e) => setSaleSearchTerm(e.target.value)}
                                 className="flex-1"
                             />
-                            <Button onClick={handleSearchSale} loading={searchingSale} variant="outline">
+                            <Button onClick={() => handleSearchSale()} loading={searchingSale} variant="outline">
                                 <Search className="w-4 h-4" />
                             </Button>
                         </div>
