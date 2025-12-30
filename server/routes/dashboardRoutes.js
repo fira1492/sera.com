@@ -98,14 +98,12 @@ router.get('/data', authenticate, async (req, res) => {
                 ORDER BY total_sold DESC
                 LIMIT 5
             `, [shopId]), 'TopProducts'),
-            // 6: Staff
-            role === 'Shop Owner'
+            // 6: Staff (Restricted to Owners)
+            role === 'Shop Owner' || role === 'Admin'
                 ? wrapInfo(pool.query('SELECT id, name, email, role_id, status FROM users WHERE shop_id = ? AND id != ?', [shopId, userId]), 'Staff')
                 : Promise.resolve([[]]),
-            // 7: Shop details
-            role === 'Shop Owner'
-                ? wrapInfo(pool.query('SELECT * FROM shops WHERE id = ?', [shopId]), 'ShopDetails')
-                : Promise.resolve([[]]),
+            // 7: Shop details (Visible to all staff for logo/branding)
+            wrapInfo(pool.query('SELECT name, last_payment_date, receipt_header, receipt_footer, logo_url, subscription_status, subscription_expiry FROM shops WHERE id = ?', [shopId]), 'ShopDetails'),
             // 8: Latest broadcasts (Filtered by role and registration date)
             wrapInfo(pool.query(
                 `SELECT * FROM broadcasts 

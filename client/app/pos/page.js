@@ -454,12 +454,20 @@ export default function POSPage() {
                 <div className="container mx-auto px-6 py-3">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className={`p-2 rounded-xl ${theme === 'light' ? 'bg-indigo-600' : 'bg-indigo-500'} shadow-lg shadow-indigo-500/30`}>
-                                <ShoppingCart className="w-5 h-5 text-white" />
-                            </div>
+                            {shopData?.logo_url ? (
+                                <img
+                                    src={shopData.logo_url}
+                                    alt="Shop Logo"
+                                    className="h-10 w-auto max-w-[150px] object-contain rounded-lg shadow-sm"
+                                />
+                            ) : (
+                                <div className={`p-2 rounded-xl ${theme === 'light' ? 'bg-indigo-600' : 'bg-indigo-500'} shadow-lg shadow-indigo-500/30`}>
+                                    <ShoppingCart className="w-5 h-5 text-white" />
+                                </div>
+                            )}
                             <div>
                                 <h1 className={`text-xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                                    {t('pos')} <span className="text-[9px] opacity-20 font-mono">v17 v2</span>
+                                    {shopData?.name || t('pos')} <span className="text-[9px] opacity-20 font-mono">v17 v2</span>
                                 </h1>
                                 <div className="flex items-center gap-2">
                                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />

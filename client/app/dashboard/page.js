@@ -112,10 +112,10 @@ export default function ShopDashboard() {
                 }
             }
 
-            if (user.role === 'Shop Owner') {
+            if (user.role === 'Shop Owner' || user.role === 'Admin') {
                 setStaff(staff || []);
-                setShopSubscription(shop || null);
             }
+            setShopSubscription(shop || null);
             setLoading(false);
         } catch (error) {
             console.error('Error fetching data:', error);

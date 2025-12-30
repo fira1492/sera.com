@@ -32,6 +32,7 @@ export default function SalesHistoryPage() {
     // sale detail view
     const [selectedSale, setSelectedSale] = useState(null);
     const [showDetailModal, setShowDetailModal] = useState(false);
+    const [shopData, setShopData] = useState(null);
 
     useEffect(() => {
         if (!authLoading) {
@@ -40,11 +41,21 @@ export default function SalesHistoryPage() {
                 return;
             }
             fetchSales();
+            fetchShopDetails();
             if (user.role === 'Shop Owner' || user.role === 'Admin') {
                 fetchStaff();
             }
         }
     }, [user, authLoading, filters]);
+
+    const fetchShopDetails = async () => {
+        try {
+            const response = await api.get('/shop/details');
+            setShopData(response.data.shop);
+        } catch (error) {
+            console.error('Failed to fetch shop details');
+        }
+    };
 
     const fetchSales = async () => {
         setLoading(true);
@@ -108,15 +119,22 @@ export default function SalesHistoryPage() {
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => router.push(user.role === 'Cashier' ? '/pos' : '/dashboard')}
+                                onClick={() => router.push(user?.role_name === 'Cashier' ? '/pos' : '/dashboard')}
                                 className={theme === 'light' ? 'hover:bg-slate-100' : 'hover:bg-white/10'}
                             >
                                 <ArrowLeft className="w-5 h-5" />
                             </Button>
+                            {shopData?.logo_url && (
+                                <img
+                                    src={shopData.logo_url}
+                                    alt="Shop Logo"
+                                    className="h-10 w-auto max-w-[150px] object-contain rounded-lg hidden md:block"
+                                />
+                            )}
                             <div>
-                                <h1 className="text-2xl font-black tracking-tight">{t('sales_history') || 'Sales History'}</h1>
+                                <h1 className="text-2xl font-black tracking-tight">{shopData?.name || t('sales_history') || 'Sales History'}</h1>
                                 <p className={`text-sm font-medium ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>
-                                    {user.role === 'Admin' ? 'System Wide Overview' : user.role === 'Cashier' ? 'My Transactions' : 'Shop Overview'}
+                                    {user?.role_name === 'Admin' ? 'System Wide Overview' : user?.role_name === 'Cashier' ? 'My Transactions' : 'Shop Overview'}
                                 </p>
                             </div>
                         </div>

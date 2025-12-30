@@ -38,6 +38,7 @@ export default function ReturnsPage() {
     const [searchingSale, setSearchingSale] = useState(false);
     const [selectedSale, setSelectedSale] = useState(null);
     const [saleSearchTerm, setSaleSearchTerm] = useState('');
+    const [shopData, setShopData] = useState(null);
 
     // Form state
     const [returnForm, setReturnForm] = useState({
@@ -56,6 +57,7 @@ export default function ReturnsPage() {
                 return;
             }
             fetchReturns();
+            fetchShopDetails();
 
             if (initialSaleId) {
                 setSaleSearchTerm(initialSaleId);
@@ -63,6 +65,15 @@ export default function ReturnsPage() {
             }
         }
     }, [user, authLoading, initialSaleId]);
+
+    const fetchShopDetails = async () => {
+        try {
+            const response = await api.get('/shop/details');
+            setShopData(response.data.shop);
+        } catch (error) {
+            console.error('Failed to fetch shop details');
+        }
+    };
 
     // Auto-search if saleId is provided and modal opens
     useEffect(() => {
@@ -172,15 +183,27 @@ export default function ReturnsPage() {
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => router.push('/dashboard')}
+                                onClick={() => {
+                                    if (user?.role_name === 'Cashier') {
+                                        router.push('/pos');
+                                    } else {
+                                        router.push('/dashboard');
+                                    }
+                                }}
                                 className={theme === 'light' ? 'hover:bg-slate-100' : 'hover:bg-white/10'}
                             >
                                 <ArrowLeft className="w-5 h-5" />
                             </Button>
+                            {shopData?.logo_url && (
+                                <img
+                                    src={shopData.logo_url}
+                                    alt="Shop Logo"
+                                    className="h-10 w-auto max-w-[150px] object-contain rounded-lg hidden md:block"
+                                />
+                            )}
                             <div>
                                 <h1 className="text-2xl font-black tracking-tight flex items-center gap-2">
-                                    <RotateCcw className="w-6 h-6 text-indigo-500" />
-                                    Returns Management
+                                    {shopData?.name || 'Returns Center'}
                                 </h1>
                                 <p className={`text-sm font-medium ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>
                                     Track items, process refunds, and manage restocks
