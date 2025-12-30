@@ -178,13 +178,17 @@ const sendDailySalesReport = async (chatId, stats) => {
 
             `💰 *Financial Pulse*\n` +
             `• Today's Revenue: \`${stats.revenue.toLocaleString()} ETB\`\n` +
-            `• Est. Profit (Today): \`${(stats.revenue * 0.25).toLocaleString()} ETB\`\n` +
             `• *Total Profit (All Time):* \`${stats.totalProfit.toLocaleString()} ETB\`\n\n` +
 
             `🏪 *Shop Health*\n` +
             `• Total Products: \`${stats.totalProducts}\`\n` +
             `• Dead Stock: \`${stats.deadStock}\` items\n` +
-            `• Orders Today: \`${stats.orders}\`\n\n` +
+            `• Orders Today: \`${stats.orders}\`\n` +
+            `• ⏰ Expiring Soon: \`${stats.expiringSoonCount}\` items\n` +
+            `• ❌ Expired: \`${stats.expiredCount}\` items\n\n` +
+
+            (stats.expiringItems.length > 0 ? `⏰ *Expiring Soon*\n• ${stats.expiringItems.join('\n• ')}\n\n` : '') +
+            (stats.expiredItems.length > 0 ? `❌ *Expired Products*\n• ${stats.expiredItems.join('\n• ')}\n\n` : '') +
 
             `🏆 *Best Sellers Today*\n` +
             `${bestSellers}\n` +
@@ -209,12 +213,14 @@ const sendWeeklySalesReport = async (chatId, stats) => {
             `📅 _Week Ending ${new Date().toLocaleDateString()}_\n\n` +
             `💰 *Financial Performance*\n` +
             `• Weekly Revenue: \`${stats.revenue.toLocaleString()} ETB\`\n` +
-            `• Profit (Est. 25%): \`${(stats.revenue * 0.25).toLocaleString()} ETB\`\n\n` +
+            `• *Total Profit (All Time):* \`${stats.totalProfit.toLocaleString()} ETB\`\n\n` +
             `🛒 *Volume Metrics*\n` +
             `• Total Orders: \`${stats.orders}\`\n` +
             `• Total Items: \`${stats.itemsSold}\`\n\n` +
-            `🏆 *Best Seller this Week*\n` +
-            `• ${stats.topProduct || 'N/A'}\n\n` +
+            `🏪 *Stock Alerts*\n` +
+            `• ⏰ Expiring Soon: \`${stats.expiringSoonCount}\` items\n` +
+            `• ❌ Expired: \`${stats.expiredCount}\` items\n\n` +
+            (stats.expiringItems.length > 0 ? `⏰ *Expiring Soon List*\n• ${stats.expiringItems.join('\n• ')}\n\n` : '') +
             `🚀 Keep expanding your business!`;
 
         await bot.sendMessage(chatId, message, { parse_mode: 'Markdown' });
@@ -235,12 +241,13 @@ const sendMonthlySalesReport = async (chatId, stats) => {
             `📅 _Month: ${new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })}_\n\n` +
             `💰 *Revenue & Profit*\n` +
             `• Monthly Total: \`${stats.revenue.toLocaleString()} ETB\`\n` +
-            `• Est. Net Margin: \`${(stats.revenue * 0.25).toLocaleString()} ETB\`\n\n` +
+            `• *Total Profit (All Time):* \`${stats.totalProfit.toLocaleString()} ETB\`\n\n` +
             `📊 *Sales Insights*\n` +
             `• Total Transactions: \`${stats.orders}\`\n` +
             `• Avg Rev per Order: \`${(stats.revenue / (stats.orders || 1)).toFixed(2)} ETB\`\n\n` +
-            `🌟 *Monthly Legend*\n` +
-            `• ${stats.topProduct || 'N/A'}\n` +
+            `🏪 *Inventory Summary*\n` +
+            `• ⏰ Expiring Soon: \`${stats.expiringSoonCount}\` items\n` +
+            `• ❌ Expired: \`${stats.expiredCount}\` items\n\n` +
             `📈 Here's to an even more profitable next month! 🥂`;
 
         await bot.sendMessage(chatId, message, { parse_mode: 'Markdown' });

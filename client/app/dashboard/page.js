@@ -529,7 +529,7 @@ export default function ShopDashboard() {
                     )}
 
                     {/* Statistics Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-5 gap-6 mb-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
                         <StatCard
                             title={t('total_products')}
                             value={products.length}
@@ -553,12 +553,6 @@ export default function ShopDashboard() {
                             value={`${lowStock.length} ${t('items')}`}
                             icon={AlertTriangle}
                             color="danger"
-                        />
-                        <StatCard
-                            title="Expiring Soon"
-                            value={`${expiredStock.length} Items`}
-                            icon={Clock}
-                            color="warning"
                         />
                     </div>
 
@@ -794,21 +788,6 @@ export default function ShopDashboard() {
                                         <span className="text-xs font-black text-rose-400">0 sales</span>
                                     </div>
                                 ))}
-                            </div>
-                        </div>
-
-                        <div className={`p-6 rounded-[2rem] border transition-all ${theme === 'light' ? 'bg-emerald-50 border-emerald-100' : 'bg-emerald-500/10 border-emerald-500/20'}`}>
-                            <div className="flex items-center gap-4 mb-4">
-                                <div className="p-3 rounded-2xl bg-emerald-500 shadow-lg shadow-emerald-500/30">
-                                    <DollarSign className="w-5 h-5 text-white" />
-                                </div>
-                                <h3 className="font-black uppercase tracking-widest text-xs">{t('profit')} (PRO)</h3>
-                            </div>
-                            <div className="flex flex-col justify-center items-center h-[100px]">
-                                <p className="text-3xl font-black text-emerald-500">
-                                    {((stats.monthlyRevenue || 0) * 0.25).toLocaleString()} <span className="text-xs uppercase">ETB</span>
-                                </p>
-                                <p className="text-[10px] font-bold text-emerald-400/60 mt-2 uppercase tracking-widest italic">ESTIMATED NET MARGIN (25%)</p>
                             </div>
                         </div>
                     </div>
