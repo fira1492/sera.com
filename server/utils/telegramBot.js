@@ -159,19 +159,37 @@ const sendDailySalesReport = async (chatId, stats) => {
     if (!bot) return false;
 
     try {
-        const title = stats.isGlobal ? '🌐 *GLOBAL SYSTEM PERFORMANCE*' : '📊 *DAILY PERFORMANCE REPORT*';
+        const title = stats.isGlobal ? '🌐 *GLOBAL SYSTEM PERFORMANCE*' : '📊 *DAILY INSIGHTS REPORT*';
+        const dateStr = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+        let bestSellers = '';
+        if (stats.topProducts && stats.topProducts.length > 0) {
+            const medals = ['🥇', '🥈', '🥉'];
+            stats.topProducts.slice(0, 3).forEach((p, i) => {
+                bestSellers += `${medals[i] || '•'} *${p.name}* (Qty: ${p.total_sold})\n`;
+            });
+        } else {
+            bestSellers = 'No sales today yet.';
+        }
+
         const message =
             `${title}\n` +
-            `📅 _${new Date().toLocaleDateString()}_\n\n` +
-            `💰 *Financial Overview*\n` +
-            `• Revenue: \`${stats.revenue.toLocaleString()} ETB\`\n` +
-            `• Avg Order: \`${(stats.revenue / (stats.orders || 1)).toFixed(2)} ETB\`\n\n` +
-            `🛒 *Order Summary*\n` +
-            `• Total Orders: \`${stats.orders}\`\n` +
-            `• Items Sold: \`${stats.itemsSold}\`\n\n` +
-            `🔝 *Top Product Today*\n` +
-            `• ${stats.topProduct || 'N/A'}\n\n` +
-            `📈 Great job managing your shop today! 🎉`;
+            `📅 _${dateStr}_\n\n` +
+
+            `💰 *Financial Pulse*\n` +
+            `• Today's Revenue: \`${stats.revenue.toLocaleString()} ETB\`\n` +
+            `• Est. Profit (Today): \`${(stats.revenue * 0.25).toLocaleString()} ETB\`\n` +
+            `• *Total Profit (All Time):* \`${stats.totalProfit.toLocaleString()} ETB\`\n\n` +
+
+            `🏪 *Shop Health*\n` +
+            `• Total Products: \`${stats.totalProducts}\`\n` +
+            `• Dead Stock: \`${stats.deadStock}\` items\n` +
+            `• Orders Today: \`${stats.orders}\`\n\n` +
+
+            `🏆 *Best Sellers Today*\n` +
+            `${bestSellers}\n` +
+
+            `🚀 Keep pushing! Check dashboard for more.`;
 
         await bot.sendMessage(chatId, message, { parse_mode: 'Markdown' });
         return true;

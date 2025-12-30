@@ -30,12 +30,11 @@ const getShopStats = async (shopId, days) => {
             : [formattedDate];
 
         // 1. Revenue & Orders
-        // "s" alias is removed/unused in subquery to fix "subquery uses ungrouped column" error
         const [revenueData] = await db.pool.query(
             `SELECT
-    (COALESCE(SUM(total_amount), 0) -
-        COALESCE((SELECT SUM(refund_amount) FROM returns WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND sale_id IS NULL AND created_at >= ?), 0)) as revenue,
-            COUNT(*) as orders 
+                (COALESCE(SUM(total_amount), 0) -
+                COALESCE((SELECT SUM(refund_amount) FROM returns WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND sale_id IS NULL AND created_at >= ?), 0)) as revenue,
+                COUNT(*) as orders 
              FROM sales 
              WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND created_at >= ? `,
             complexParams
@@ -44,32 +43,73 @@ const getShopStats = async (shopId, days) => {
         // 2. Items Sold
         const [itemData] = await db.pool.query(
             `SELECT
-    (COALESCE(SUM(si.quantity), 0) -
-        COALESCE((SELECT SUM(quantity) FROM returns WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND sale_id IS NULL AND created_at >= ?), 0)) as itemsSold
+                (COALESCE(SUM(si.quantity), 0) -
+                COALESCE((SELECT SUM(quantity) FROM returns WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND sale_id IS NULL AND created_at >= ?), 0)) as itemsSold
              FROM sale_items si
              JOIN sales s ON si.sale_id = s.id
              WHERE ${shopId ? 's.shop_id = ?' : '1=1'} AND s.created_at >= ? `,
             complexParams
         );
 
-        // 3. Top Product
-        const [topProductData] = await db.pool.query(
+        // 3. Top 3 Products (Best Sellers)
+        const [topProductsData] = await db.pool.query(
             `SELECT p.name, SUM(si.quantity) as total_sold
              FROM sale_items si
              JOIN products p ON si.product_id = p.id
              JOIN sales s ON si.sale_id = s.id
              WHERE ${shopId ? 's.shop_id = ?' : '1=1'} AND s.created_at >= ?
-    GROUP BY p.id, p.name
+             GROUP BY p.id, p.name
              ORDER BY total_sold DESC
-             LIMIT 1`,
+             LIMIT 3`,
             simpleParams
         );
+
+        // 4. Extended Stats (Total Profit, Total Products, Dead Stock) - Valid only if shopId is present
+        let totalProfit = 0;
+        let totalProducts = 0;
+        let deadStock = 0;
+
+        if (shopId) {
+            // Total Profit (All Time)
+            const [profitData] = await db.pool.query(
+                `SELECT 
+                    (COALESCE(SUM(si.quantity * (si.price_at_sale - si.purchase_price)), 0) - 
+                     COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL), 0)) as totalProfit
+                 FROM sales s 
+                 JOIN sale_items si ON s.id = si.sale_id 
+                 WHERE s.shop_id = ?`,
+                [shopId, shopId]
+            );
+            totalProfit = parseFloat(profitData[0]?.totalProfit || 0);
+
+            // Inventory Stats (Total Products & Dead Stock)
+            // Dead Stock: Products with NO sales in the last 30 days
+            const [inventoryData] = await db.pool.query(
+                `SELECT 
+                    (SELECT COUNT(*) FROM products WHERE shop_id = ?) as totalProducts,
+                    (SELECT COUNT(*) FROM products p 
+                     LEFT JOIN (
+                        SELECT distinct product_id 
+                        FROM sale_items si 
+                        JOIN sales s ON si.sale_id = s.id 
+                        WHERE s.shop_id = ? AND s.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+                     ) sold ON p.id = sold.product_id 
+                     WHERE p.shop_id = ? AND sold.product_id IS NULL) as deadStock`,
+                [shopId, shopId, shopId]
+            );
+
+            totalProducts = inventoryData[0]?.totalProducts || 0;
+            deadStock = inventoryData[0]?.deadStock || 0;
+        }
 
         return {
             revenue: parseFloat(revenueData[0]?.revenue || 0),
             orders: revenueData[0]?.orders || 0,
             itemsSold: parseFloat(itemData[0]?.itemsSold || 0),
-            topProduct: topProductData[0]?.name || 'N/A',
+            topProducts: topProductsData || [],
+            totalProfit, // All Time
+            totalProducts,
+            deadStock,
             isGlobal: !shopId
         };
     } catch (error) {
