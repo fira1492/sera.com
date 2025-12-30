@@ -66,15 +66,21 @@ exports.addProduct = async (req, res) => {
         // Insert product
         const [result] = await pool.query(
             'INSERT INTO products (shop_id, name, category, price, purchase_price, supplier, barcode, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [shopId, name, category, price, purchase_price || 0, supplier || null, barcode || null, description || null]
+            [shopId, name, category, parseFloat(price) || 0, parseFloat(purchase_price) || 0, supplier || null, barcode || null, description || null]
         );
 
-        const productId = result.insertId;
+        // Robust ID retrieval for both MySQL and Postgres wrapper
+        const productId = result.insertId || result[0]?.id || result[0]?.insertId;
+
+        if (!productId) {
+            console.error('❌ Failed to retrieve Product ID. Result:', result);
+            throw new Error('Product ID could not be retrieved');
+        }
 
         // Insert inventory
         await pool.query(
             'INSERT INTO inventory (product_id, quantity, low_stock_threshold, expiry_date) VALUES (?, ?, ?, ?)',
-            [productId, quantity || 0, low_stock_threshold || 10, expiry_date || null]
+            [productId, parseInt(quantity) || 0, parseInt(low_stock_threshold) || 10, expiry_date === '' ? null : (expiry_date || null)]
         );
 
         await logActivity(req.user.id, 'ADD_PRODUCT', `Added product: ${name}`, req.ip);
@@ -82,7 +88,11 @@ exports.addProduct = async (req, res) => {
         res.status(201).json({ success: true, message: 'Product added successfully', productId });
     } catch (error) {
         console.error('Add product error:', error);
-        res.status(500).json({ success: false, message: 'Server error' });
+        res.status(500).json({
+            success: false,
+            message: error.message || 'Server error',
+            error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+        });
     }
 };
 
@@ -102,15 +112,15 @@ exports.updateProduct = async (req, res) => {
         // Update product
         await pool.query(
             'UPDATE products SET name = ?, category = ?, price = ?, purchase_price = ?, supplier = ?, barcode = ?, description = ? WHERE id = ?',
-            [name, category, price, purchase_price, supplier, barcode, description, id]
+            [name, category, parseFloat(price) || 0, parseFloat(purchase_price) || 0, supplier || null, barcode || null, description || null, id]
         );
 
         // Update inventory (handle empty date string for Postgres)
-        const validExpiryDate = expiry_date === '' ? null : expiry_date;
+        const validExpiryDate = expiry_date === '' ? null : (expiry_date || null);
 
         await pool.query(
             'UPDATE inventory SET quantity = ?, low_stock_threshold = ?, expiry_date = ? WHERE product_id = ?',
-            [quantity, low_stock_threshold, validExpiryDate, id]
+            [parseInt(quantity) || 0, parseInt(low_stock_threshold) || 10, validExpiryDate, id]
         );
 
         await logActivity(req.user.id, 'UPDATE_PRODUCT', `Updated product: ${name}`, req.ip);
@@ -118,7 +128,11 @@ exports.updateProduct = async (req, res) => {
         res.json({ success: true, message: 'Product updated successfully' });
     } catch (error) {
         console.error('Update product error:', error);
-        res.status(500).json({ success: false, message: 'Server error' });
+        res.status(500).json({
+            success: false,
+            message: error.message || 'Server error',
+            error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+        });
     }
 };
 
