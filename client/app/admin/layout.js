@@ -14,12 +14,14 @@ import {
     Menu,
     X,
     LogOut,
-    ChevronLeft
+    ChevronLeft,
+    Moon,
+    Sun
 } from 'lucide-react';
 
 export default function AdminLayout({ children }) {
     const { user, loading: authLoading, logout } = useAuth();
-    const { theme, mounted } = useSettings();
+    const { theme, mounted, toggleTheme } = useSettings();
     const router = useRouter();
     const pathname = usePathname();
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -181,10 +183,13 @@ export default function AdminLayout({ children }) {
                     {/* Footer Actions */}
                     <div className="mt-6 p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
                         <div className="flex items-center gap-4">
-                            {/* Theme Toggle (Mock functionality if not available in context, but keeping structure) */}
-                            <div className="p-2 rounded-lg bg-indigo-500 text-white">
-                                {theme === 'dark' ? <Menu className="w-4 h-4" /> : <Menu className="w-4 h-4" />} {/* Using Menu icon as placeholder if Moon/Sun not imported, but user asked for visuals. I'll rely on theme. */}
-                            </div>
+                            {/* Theme Toggle */}
+                            <button
+                                onClick={toggleTheme}
+                                className={`p-2 rounded-lg transition-all ${theme === 'light' ? 'bg-slate-200 text-slate-600' : 'bg-indigo-500 text-white'}`}
+                            >
+                                {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                            </button>
                             <span className="text-sm font-bold text-white">EN</span>
                         </div>
                         <button onClick={logout} className="px-6 py-2 bg-rose-500 text-white rounded-xl font-black text-xs uppercase tracking-widest">Logout</button>
