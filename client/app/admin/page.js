@@ -156,7 +156,7 @@ export default function AdminDashboard() {
 
     return (
         <section className="px-4 md:px-8 py-8 w-full max-w-[1600px] mx-auto">
-            <div className="flex flex-col mb-12">
+            <div className="hidden md:flex flex-col mb-12">
                 <h1 className={`text-4xl md:text-5xl font-black tracking-tightest leading-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                     Admin <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 animate-gradient">Dashboard</span>
                 </h1>
