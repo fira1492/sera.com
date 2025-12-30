@@ -435,512 +435,514 @@ export default function ShopDashboard() {
                 )}
             </header>
 
-            <main className="relative lg:ml-64 container mx-auto px-4 py-8 mt-16 lg:mt-0 transition-all duration-500">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
-                    <div className="flex flex-col">
-                        <h1 className={`text-4xl md:text-5xl font-black tracking-tightest leading-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                            {t('welcome')}, <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-500 animate-gradient">{user?.name}</span>
-                        </h1>
-                        <p className={`text-sm font-bold uppercase tracking-[0.2em] mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-indigo-200/50'}`}>
-                            {user?.role?.toUpperCase() || 'USER'} • {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
-                        </p>
+            <main className="relative lg:pl-64 px-4 md:px-8 py-8 mt-16 lg:mt-0 transition-all duration-500 w-full">
+                <div className="max-w-[1600px] mx-auto">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                        <div className="flex flex-col">
+                            <h1 className={`text-4xl md:text-5xl font-black tracking-tightest leading-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                                {t('welcome')}, <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-500 animate-gradient">{user?.name}</span>
+                            </h1>
+                            <p className={`text-sm font-bold uppercase tracking-[0.2em] mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-indigo-200/50'}`}>
+                                {user?.role?.toUpperCase() || 'USER'} • {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+                            </p>
+                        </div>
                     </div>
-                </div>
 
-                {/* Subscription Warning Banner */}
-                {subscriptionInfo?.showBanner && (
-                    <div className={`mb-8 p-6 rounded-2xl border-2 backdrop-blur-xl shadow-2xl transition-all duration-500 ${subscriptionInfo.status === 'expired'
-                        ? 'bg-red-500/10 border-red-500/50 text-red-800 dark:text-red-100'
-                        : 'bg-yellow-500/10 border-yellow-500/50 text-yellow-800 dark:text-yellow-100'
-                        }`}>
-                        <div className="flex items-start space-x-6">
-                            <div className={`p-4 rounded-2xl ${subscriptionInfo.status === 'expired' ? 'bg-red-500/20' : 'bg-yellow-500/20'}`}>
-                                <AlertTriangle className={`w-12 h-12 ${subscriptionInfo.status === 'expired' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400'}`} />
-                            </div>
-                            <div className="flex-1">
-                                <h3 className="text-2xl font-black mb-3 leading-none italic uppercase tracking-tighter shadow-sm">
-                                    {subscriptionInfo.status === 'expired'
-                                        ? '🚨 Subscription Expired!'
-                                        : subscriptionInfo.daysRemaining <= 0
-                                            ? '⌛ Trial Expired Today!'
-                                            : `🔥 ${subscriptionInfo.daysRemaining} ${subscriptionInfo.daysRemaining === 1 ? 'Day' : 'Days'} Remaining`
-                                    }
-                                </h3>
-                                <p className="text-lg mb-6 opacity-90 leading-relaxed font-medium">
-                                    {subscriptionInfo.status === 'expired'
-                                        ? 'Your access has been restricted. Renew now to resume operations and unlock all premium features.'
-                                        : subscriptionInfo.status === 'trial'
-                                            ? `Your free trial is ending on ${new Date(subscriptionInfo.expiryDate).toLocaleDateString()}. Experience the full power of PRO by upgrading today!`
-                                            : `Your PRO access will expire on ${new Date(subscriptionInfo.expiryDate).toLocaleDateString()}. Keep your business running smoothly by renewing.`
-                                    }
-                                </p>
-                                <div className="flex flex-wrap gap-4">
-                                    <Button
-                                        size="lg"
-                                        onClick={() => router.push('/subscription')}
-                                        className={`font-black uppercase tracking-widest px-8 shadow-xl transition-all hover:scale-105 active:scale-95 border-0 ${subscriptionInfo.status === 'expired'
-                                            ? 'bg-red-600 hover:bg-red-700 text-white'
-                                            : 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                                            }`}
-                                    >
-                                        <CreditCard className="w-5 h-5 mr-3" />
-                                        {subscriptionInfo.status === 'expired' ? 'Renew Access Now' : 'Upgrade to PRO'}
-                                    </Button>
-                                    {subscriptionInfo.status !== 'expired' && (
+                    {/* Subscription Warning Banner */}
+                    {subscriptionInfo?.showBanner && (
+                        <div className={`mb-8 p-6 rounded-2xl border-2 backdrop-blur-xl shadow-2xl transition-all duration-500 ${subscriptionInfo.status === 'expired'
+                            ? 'bg-red-500/10 border-red-500/50 text-red-800 dark:text-red-100'
+                            : 'bg-yellow-500/10 border-yellow-500/50 text-yellow-800 dark:text-yellow-100'
+                            }`}>
+                            <div className="flex items-start space-x-6">
+                                <div className={`p-4 rounded-2xl ${subscriptionInfo.status === 'expired' ? 'bg-red-500/20' : 'bg-yellow-500/20'}`}>
+                                    <AlertTriangle className={`w-12 h-12 ${subscriptionInfo.status === 'expired' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400'}`} />
+                                </div>
+                                <div className="flex-1">
+                                    <h3 className="text-2xl font-black mb-3 leading-none italic uppercase tracking-tighter shadow-sm">
+                                        {subscriptionInfo.status === 'expired'
+                                            ? '🚨 Subscription Expired!'
+                                            : subscriptionInfo.daysRemaining <= 0
+                                                ? '⌛ Trial Expired Today!'
+                                                : `🔥 ${subscriptionInfo.daysRemaining} ${subscriptionInfo.daysRemaining === 1 ? 'Day' : 'Days'} Remaining`
+                                        }
+                                    </h3>
+                                    <p className="text-lg mb-6 opacity-90 leading-relaxed font-medium">
+                                        {subscriptionInfo.status === 'expired'
+                                            ? 'Your access has been restricted. Renew now to resume operations and unlock all premium features.'
+                                            : subscriptionInfo.status === 'trial'
+                                                ? `Your free trial is ending on ${new Date(subscriptionInfo.expiryDate).toLocaleDateString()}. Experience the full power of PRO by upgrading today!`
+                                                : `Your PRO access will expire on ${new Date(subscriptionInfo.expiryDate).toLocaleDateString()}. Keep your business running smoothly by renewing.`
+                                        }
+                                    </p>
+                                    <div className="flex flex-wrap gap-4">
                                         <Button
-                                            variant="outline"
                                             size="lg"
                                             onClick={() => router.push('/subscription')}
-                                            className="bg-slate-900/5 hover:bg-slate-900/10 dark:bg-white/5 dark:hover:bg-white/10 border-slate-300 dark:border-white/20 text-slate-900 dark:text-white font-bold uppercase tracking-widest"
+                                            className={`font-black uppercase tracking-widest px-8 shadow-xl transition-all hover:scale-105 active:scale-95 border-0 ${subscriptionInfo.status === 'expired'
+                                                ? 'bg-red-600 hover:bg-red-700 text-white'
+                                                : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                                                }`}
                                         >
-                                            View Details
+                                            <CreditCard className="w-5 h-5 mr-3" />
+                                            {subscriptionInfo.status === 'expired' ? 'Renew Access Now' : 'Upgrade to PRO'}
                                         </Button>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* Statistics Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                    <StatCard
-                        title={t('total_products')}
-                        value={products.length}
-                        icon={Package}
-                        color="primary"
-                    />
-                    <StatCard
-                        title={t('monthly_revenue')}
-                        value={`${parseFloat(stats.monthlyRevenue || 0).toLocaleString()} ${t('etb')}`}
-                        icon={DollarSign}
-                        color="success"
-                    />
-                    <StatCard
-                        title={t('total_sales')}
-                        value={stats.totalSales || 0}
-                        icon={TrendingUp}
-                        color="purple"
-                    />
-                    <StatCard
-                        title={t('low_stock')}
-                        value={`${lowStock.length} ${t('items')}`}
-                        icon={AlertTriangle}
-                        color="danger"
-                    />
-                </div>
-
-                {/* Profit Analytics Row */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                    <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
-                        ? 'bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200'
-                        : 'bg-gradient-to-br from-emerald-500/10 to-green-500/10 border-emerald-500/30'
-                        }`}>
-                        <div className="flex items-center justify-between mb-4">
-                            <div>
-                                <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`}>
-                                    💰 Total Profit (All Time)
-                                </p>
-                                <p className={`text-3xl font-black ${theme === 'light' ? 'text-emerald-700' : 'text-emerald-300'}`}>
-                                    {parseFloat(stats.totalProfit || 0).toLocaleString()} {t('etb')}
-                                </p>
-                            </div>
-                            <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-emerald-100' : 'bg-emerald-500/20'}`}>
-                                <DollarSign className={`w-8 h-8 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`} />
-                            </div>
-                        </div>
-                        <p className={`text-xs ${theme === 'light' ? 'text-emerald-600/70' : 'text-emerald-400/70'}`}>
-                            Revenue minus cost of goods sold
-                        </p>
-                    </div>
-
-                    <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
-                        ? 'bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200'
-                        : 'bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border-blue-500/30'
-                        }`}>
-                        <div className="flex items-center justify-between mb-4">
-                            <div>
-                                <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`}>
-                                    📊 Monthly Profit
-                                </p>
-                                <p className={`text-3xl font-black ${theme === 'light' ? 'text-blue-700' : 'text-blue-300'}`}>
-                                    {parseFloat(stats.monthlyProfit || 0).toLocaleString()} {t('etb')}
-                                </p>
-                            </div>
-                            <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-blue-100' : 'bg-blue-500/20'}`}>
-                                <TrendingUp className={`w-8 h-8 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`} />
-                            </div>
-                        </div>
-                        <p className={`text-xs ${theme === 'light' ? 'text-blue-600/70' : 'text-blue-400/70'}`}>
-                            Your actual earnings this month
-                        </p>
-                    </div>
-                </div>
-
-                {/* Smart Inventory Forecast */}
-                {inventoryForecast.length > 0 && (
-                    <div className={`mb-8 p-6 rounded-2xl border backdrop-blur-xl ${theme === 'light'
-                        ? 'bg-white border-slate-200'
-                        : 'bg-white/5 border-white/10'
-                        }`}>
-                        <h3 className={`text-lg font-bold mb-4 flex items-center ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                            <TrendingDown className="w-5 h-5 mr-2 text-purple-500" />
-                            📊 Smart Stock Forecast
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {inventoryForecast.slice(0, 6).map((forecast) => (
-                                <div
-                                    key={forecast.product_id}
-                                    className={`p-4 rounded-xl border transition-all ${forecast.alert_level === 'critical'
-                                        ? 'bg-red-50 border-red-300 dark:bg-red-500/10 dark:border-red-500/30'
-                                        : forecast.alert_level === 'warning'
-                                            ? 'bg-yellow-50 border-yellow-300 dark:bg-yellow-500/10 dark:border-yellow-500/30'
-                                            : 'bg-green-50 border-green-300 dark:bg-green-500/10 dark:border-green-500/30'
-                                        }`}
-                                >
-                                    <div className="flex justify-between items-start mb-2">
-                                        <h4 className={`font-bold ${forecast.alert_level === 'critical'
-                                            ? 'text-red-700 dark:text-red-400'
-                                            : forecast.alert_level === 'warning'
-                                                ? 'text-yellow-700 dark:text-yellow-400'
-                                                : 'text-green-700 dark:text-green-400'
-                                            }`}>
-                                            {forecast.product_name}
-                                        </h4>
-                                        <span className={`px-2 py-1 rounded-full text-xs font-bold ${forecast.alert_level === 'critical'
-                                            ? 'bg-red-200 text-red-800 dark:bg-red-500/30 dark:text-red-300'
-                                            : forecast.alert_level === 'warning'
-                                                ? 'bg-yellow-200 text-yellow-800 dark:bg-yellow-500/30 dark:text-yellow-300'
-                                                : 'bg-green-200 text-green-800 dark:bg-green-500/30 dark:text-green-300'
-                                            }`}>
-                                            {forecast.current_stock}
-                                        </span>
-                                    </div>
-                                    <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-slate-700' : 'text-white/80'}`}>
-                                        {forecast.message}
-                                    </p>
-                                    <p className={`text-xs ${theme === 'light' ? 'text-slate-500' : 'text-white/50'}`}>
-                                        Avg: {forecast.daily_average}/day
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
-                        {inventoryForecast.length > 6 && (
-                            <p className={`text-center text-sm mt-4 ${theme === 'light' ? 'text-slate-500' : 'text-white/50'}`}>
-                                Showing top 6 items. {inventoryForecast.length - 6} more products tracked.
-                            </p>
-                        )}
-                    </div>
-                )}
-
-                {/* Charts */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-                    <Card title={t('daily_revenue_chart')} icon={TrendingUp}>
-                        <ResponsiveContainer width="100%" height={350}>
-                            <LineChart data={stats.dailyRevenue || []}>
-                                <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#e2e8f0' : '#ffffff10'} vertical={false} />
-                                <XAxis dataKey="date" stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
-                                <YAxis stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: theme === 'light' ? '#ffffff' : '#1e1b4b',
-                                        border: theme === 'light' ? '1px solid #e2e8f0' : '1px solid #312e81',
-                                        borderRadius: '12px',
-                                        color: theme === 'light' ? '#0f172a' : '#ffffff'
-                                    }}
-                                    itemStyle={{ color: theme === 'light' ? '#4f46e5' : '#e0e7ff' }}
-                                />
-                                <Line type="monotone" dataKey="revenue" stroke="#6366f1" strokeWidth={4} dot={{ r: 4, fill: '#818cf8' }} activeDot={{ r: 8 }} />
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </Card>
-
-                    <Card title={t('top_products_chart')} icon={Package}>
-                        <ResponsiveContainer width="100%" height={350}>
-                            <BarChart data={stats.topProducts?.slice(0, 5) || []}>
-                                <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#e2e8f0' : '#ffffff10'} vertical={false} />
-                                <XAxis dataKey="name" stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
-                                <YAxis stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: theme === 'light' ? '#ffffff' : '#064e3b',
-                                        border: theme === 'light' ? '1px solid #e2e8f0' : '1px solid #065f46',
-                                        borderRadius: '12px',
-                                        color: theme === 'light' ? '#0f172a' : '#ffffff'
-                                    }}
-                                    itemStyle={{ color: theme === 'light' ? '#059669' : '#ecfdf5' }}
-                                />
-                                <Bar dataKey="total_sold" fill="#10b981" radius={[4, 4, 0, 0]} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </Card>
-                </div>
-
-                {/* Low Stock Alerts */}
-                {lowStock.length > 0 && (
-                    <div className={`${theme === 'light' ? 'bg-rose-50 border-rose-200' : 'bg-red-500/10 border-red-500/30'} backdrop-blur-xl border rounded-2xl p-6 shadow-2xl mb-8`}>
-                        <h3 className={`text-xl font-bold ${theme === 'light' ? 'text-rose-700' : 'text-red-400'} mb-6 flex items-center uppercase tracking-widest`}>
-                            <AlertTriangle className="w-6 h-6 mr-3" />
-                            {t('critical_low_stock')}
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {lowStock.slice(0, 6).map((product) => (
-                                <div key={product.id} className="bg-white/5 border border-red-500/20 rounded-xl p-4 flex items-center justify-between hover:bg-white/10 transition-all">
-                                    <div>
-                                        <p className="font-bold text-white">{product.name}</p>
-                                        <p className="text-xs text-red-300 opacity-80">{product.category}</p>
-                                    </div>
-                                    <div className="text-right">
-                                        <p className={`text-2xl font-black ${theme === 'light' ? 'text-rose-600' : 'text-red-500'} leading-none`}>{product.quantity}</p>
-                                        <p className={`text-[10px] ${theme === 'light' ? 'text-rose-500' : 'text-red-300'} uppercase font-bold`}>{t('remaining')}</p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-
-                {/* Smart Insights Section */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                    <div className={`p-6 rounded-[2rem] border transition-all ${theme === 'light' ? 'bg-indigo-50 border-indigo-100' : 'bg-indigo-500/10 border-indigo-500/20'}`}>
-                        <div className="flex items-center gap-4 mb-4">
-                            <div className="p-3 rounded-2xl bg-indigo-500 shadow-lg shadow-indigo-500/30">
-                                <TrendingUp className="w-5 h-5 text-white" />
-                            </div>
-                            <h3 className="font-black uppercase tracking-widest text-xs">{t('best_sellers')}</h3>
-                        </div>
-                        <div className="space-y-3">
-                            {stats.topProducts?.slice(0, 3).map((p, i) => (
-                                <div key={i} className="flex justify-between items-center bg-white/5 p-3 rounded-xl">
-                                    <span className="text-xs font-bold truncate max-w-[120px]">{p.name}</span>
-                                    <span className="text-xs font-black text-indigo-400">{p.total_sold} items</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className={`p-6 rounded-[2rem] border transition-all ${theme === 'light' ? 'bg-rose-50 border-rose-100' : 'bg-red-500/10 border-red-500/20'}`}>
-                        <div className="flex items-center gap-4 mb-4">
-                            <div className="p-3 rounded-2xl bg-rose-500 shadow-lg shadow-rose-500/30">
-                                <Package className="w-5 h-5 text-white" />
-                            </div>
-                            <h3 className="font-black uppercase tracking-widest text-xs">{t('dead_stock')}</h3>
-                        </div>
-                        <div className="space-y-3">
-                            {products.filter(p => !stats.topProducts?.find(tp => tp.name === p.name)).slice(0, 3).map((p, i) => (
-                                <div key={i} className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-rose-500/10">
-                                    <span className="text-xs font-bold truncate max-w-[120px]">{p.name}</span>
-                                    <span className="text-xs font-black text-rose-400">0 sales</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className={`p-6 rounded-[2rem] border transition-all ${theme === 'light' ? 'bg-emerald-50 border-emerald-100' : 'bg-emerald-500/10 border-emerald-500/20'}`}>
-                        <div className="flex items-center gap-4 mb-4">
-                            <div className="p-3 rounded-2xl bg-emerald-500 shadow-lg shadow-emerald-500/30">
-                                <DollarSign className="w-5 h-5 text-white" />
-                            </div>
-                            <h3 className="font-black uppercase tracking-widest text-xs">{t('profit')} (PRO)</h3>
-                        </div>
-                        <div className="flex flex-col justify-center items-center h-[100px]">
-                            <p className="text-3xl font-black text-emerald-500">
-                                {((stats.monthlyRevenue || 0) * 0.25).toLocaleString()} <span className="text-xs uppercase">ETB</span>
-                            </p>
-                            <p className="text-[10px] font-bold text-emerald-400/60 mt-2 uppercase tracking-widest italic">ESTIMATED NET MARGIN (25%)</p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Main Inventory Table */}
-                <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div className="md:col-span-1">
-                        <Input
-                            placeholder={`${t('search')}...`}
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            icon={Search}
-                        />
-                    </div>
-                    <select
-                        className={`p-4 rounded-2xl border bg-transparent font-bold text-xs focus:ring-2 ring-indigo-500 transition-all ${theme === 'light' ? 'border-slate-200 text-slate-900' : 'border-white/10 text-white'}`}
-                        onChange={(e) => setFilters(prev => ({ ...prev, category: e.target.value }))}
-                    >
-                        <option value="">{t('category')}: ALL</option>
-                        {Array.from(new Set(products.map(p => p.category))).map(cat => (
-                            <option key={cat} value={cat} className="bg-[#030712]">{cat}</option>
-                        ))}
-                    </select>
-
-                    <select
-                        className={`p-4 rounded-2xl border bg-transparent font-bold text-xs focus:ring-2 ring-indigo-500 transition-all ${theme === 'light' ? 'border-slate-200 text-slate-900' : 'border-white/10 text-white'}`}
-                        onChange={(e) => setFilters(prev => ({ ...prev, stock: e.target.value }))}
-                    >
-                        <option value="all">STOCK: ALL</option>
-                        <option value="low" className="bg-[#030712]">LOW STOCK</option>
-                        <option value="out" className="bg-[#030712]">OUT OF STOCK</option>
-                    </select>
-
-                    <div className={`p-4 rounded-2xl border flex items-center justify-between transition-all ${theme === 'light' ? 'border-slate-200' : 'border-white/10'}`}>
-                        <div className="flex flex-col flex-1">
-                            <span className="text-[10px] font-black uppercase text-indigo-400 tracking-tighter leading-none">{t('price_range')}</span>
-                            <div className="flex items-center mt-1">
-                                <input
-                                    type="number"
-                                    value={filters.maxPrice}
-                                    onChange={(e) => setFilters(prev => ({ ...prev, maxPrice: e.target.value }))}
-                                    className={`bg-transparent border-none p-0 focus:ring-0 text-xs font-black w-full max-w-[100px] ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}
-                                />
-                                <span className="text-[10px] font-bold opacity-40 ml-1">ETB</span>
-                            </div>
-                        </div>
-                        <input
-                            type="range"
-                            min="0"
-                            max="10000000"
-                            step="1000"
-                            value={filters.maxPrice}
-                            className="accent-indigo-500 h-1 bg-white/10 rounded-lg appearance-none cursor-pointer w-[40%]"
-                            onChange={(e) => setFilters(prev => ({ ...prev, maxPrice: e.target.value }))}
-                        />
-                    </div>
-                </div>
-
-                <Card
-                    title={t('product_catalog')}
-                    className="mb-12 overflow-hidden"
-                    headerAction={
-                        <Button size="md" onClick={handleOpenAddProduct}>
-                            <Plus className="w-5 h-5 mr-1" /> {t('add_product')}
-                        </Button>
-                    }
-                >
-                    <div className="overflow-x-auto -mx-6">
-                        <table className="w-full border-collapse">
-                            <thead>
-                                <tr className={theme === 'light' ? 'bg-slate-50/50' : 'bg-white/5'}>
-                                    <th className={`text-left py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('product_name')}</th>
-                                    <th className={`text-left py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('category')}</th>
-                                    <th className={`text-left py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('price')}</th>
-                                    <th className={`text-center py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('stock')}</th>
-                                    <th className={`text-right py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('actions')}</th>
-                                </tr>
-                            </thead>
-                            <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-100' : 'divide-white/5'}`}>
-                                {products
-                                    .filter(p => {
-                                        const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                                            p.barcode?.includes(searchTerm) ||
-                                            p.category.toLowerCase().includes(searchTerm.toLowerCase());
-                                        const matchesCategory = !filters.category || p.category === filters.category;
-                                        const matchesPrice = parseFloat(p.price) <= filters.maxPrice;
-                                        const matchesStock = filters.stock === 'all' ||
-                                            (filters.stock === 'low' && p.quantity <= p.low_stock_threshold) ||
-                                            (filters.stock === 'out' && p.quantity <= 0);
-                                        return matchesSearch && matchesCategory && matchesPrice && matchesStock;
-                                    })
-                                    .map((product) => (
-                                        <tr key={product.id} className={`group transition-all ${theme === 'light' ? 'hover:bg-slate-50' : 'hover:bg-white/5'}`}>
-                                            <td className="py-5 px-6">
-                                                <p className="text-sm font-bold">{product.name}</p>
-                                                {product.barcode && <p className={`text-[10px] font-mono tracking-tighter ${theme === 'light' ? 'text-slate-400' : 'text-indigo-300/60'}`}>SKU: {product.barcode}</p>}
-                                            </td>
-                                            <td className="py-5 px-6">
-                                                <span className={`text-xs font-medium px-2 py-1 rounded border ${theme === 'light'
-                                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-100'
-                                                    : 'bg-indigo-500/10 text-indigo-200/80 border-indigo-500/20'
-                                                    }`}>{product.category}</span>
-                                            </td>
-                                            <td className="py-5 px-6">
-                                                <p className={`text-sm font-black ${theme === 'light' ? 'text-indigo-600' : 'text-emerald-400'}`}>
-                                                    {parseFloat(product.price).toLocaleString()} <span className="text-[10px]">{t('etb')}</span>
-                                                </p>
-                                            </td>
-                                            <td className="py-5 px-6 text-center">
-                                                <span className={`inline-block px-4 py-1 text-xs font-black rounded-full uppercase tracking-tighter ${product.quantity <= product.low_stock_threshold
-                                                    ? 'bg-rose-500/20 text-rose-500 border border-rose-500/30'
-                                                    : (theme === 'light' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30')
-                                                    }`}>
-                                                    {product.quantity} {t('items')}
-                                                </span>
-                                            </td>
-                                            <td className="py-5 px-6 text-right">
-                                                <div className="flex justify-end space-x-2 md:opacity-0 md:group-hover:opacity-100 transition-all transform md:translate-x-2 md:group-hover:translate-x-0">
-                                                    <button
-                                                        onClick={() => openEditProduct(product)}
-                                                        className={`p-2.5 rounded-lg transition-all border ${theme === 'light'
-                                                            ? 'bg-white hover:bg-indigo-50 text-indigo-600 border-slate-200'
-                                                            : 'bg-indigo-500/10 hover:bg-indigo-50 text-white border-indigo-500/30'
-                                                            }`}
-                                                    >
-                                                        <Edit className="w-4 h-4" />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleDeleteProduct(product.id)}
-                                                        className={`p-2.5 rounded-lg transition-all border ${theme === 'light'
-                                                            ? 'bg-white hover:bg-rose-50 text-rose-600 border-slate-200'
-                                                            : 'bg-red-500/10 hover:bg-red-500 text-white border-red-500/30'
-                                                            }`}
-                                                    >
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </Card>
-
-                {/* Staff Management Section */}
-                {
-                    user?.role === 'Shop Owner' && staff.length > 0 && (
-                        <Card title={t('staff_management')}>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                {staff.map((member) => (
-                                    <div key={member.id} className={`border rounded-2xl p-6 transition-all group ${theme === 'light' ? 'bg-slate-50 border-slate-200 hover:bg-white hover:shadow-xl' : 'bg-white/5 border-white/10 hover:bg-white/10'
-                                        }`}>
-                                        <div className="flex items-center justify-between mb-6">
-                                            <div className="flex items-center space-x-4">
-                                                <div className="bg-gradient-to-br from-indigo-500 to-purple-500 w-12 h-12 rounded-2xl flex items-center justify-center font-black text-white shadow-lg">
-                                                    {member.name.charAt(0).toUpperCase()}
-                                                </div>
-                                                <div>
-                                                    <button
-                                                        onClick={() => router.push(`/sales?staffId=${member.id}`)}
-                                                        className="font-bold text-lg leading-none hover:underline text-left hover:text-indigo-500 transition-colors"
-                                                    >
-                                                        {member.name}
-                                                    </button>
-                                                    <p className={`text-xs mt-1 uppercase font-bold tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-300/60'}`}>{member.role}</p>
-                                                </div>
-                                            </div>
+                                        {subscriptionInfo.status !== 'expired' && (
                                             <Button
-                                                size="sm"
-                                                variant={member.status === 'active' ? 'danger' : 'success'}
-                                                onClick={() => handleToggleStaffStatus(member.id, member.status)}
-                                                className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                                variant="outline"
+                                                size="lg"
+                                                onClick={() => router.push('/subscription')}
+                                                className="bg-slate-900/5 hover:bg-slate-900/10 dark:bg-white/5 dark:hover:bg-white/10 border-slate-300 dark:border-white/20 text-slate-900 dark:text-white font-bold uppercase tracking-widest"
                                             >
-                                                {member.status === 'active' ? 'Ban' : 'Activate'}
+                                                View Details
                                             </Button>
-                                        </div>
-                                        <div className="flex items-center justify-between">
-                                            <p className={`text-xs font-mono truncate mr-2 ${theme === 'light' ? 'text-slate-500' : 'text-indigo-100/60'}`}>{member.email}</p>
-                                            <span className={`px-3 py-1 text-[10px] font-black rounded-full uppercase tracking-tighter ${member.status === 'active'
-                                                ? (theme === 'light' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30')
-                                                : (theme === 'light' ? 'bg-red-100 text-red-700 border-red-200' : 'bg-red-500/20 text-red-400 border border-red-500/30')
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Statistics Cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+                        <StatCard
+                            title={t('total_products')}
+                            value={products.length}
+                            icon={Package}
+                            color="primary"
+                        />
+                        <StatCard
+                            title={t('monthly_revenue')}
+                            value={`${parseFloat(stats.monthlyRevenue || 0).toLocaleString()} ${t('etb')}`}
+                            icon={DollarSign}
+                            color="success"
+                        />
+                        <StatCard
+                            title={t('total_sales')}
+                            value={stats.totalSales || 0}
+                            icon={TrendingUp}
+                            color="purple"
+                        />
+                        <StatCard
+                            title={t('low_stock')}
+                            value={`${lowStock.length} ${t('items')}`}
+                            icon={AlertTriangle}
+                            color="danger"
+                        />
+                    </div>
+
+                    {/* Profit Analytics Row */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
+                            ? 'bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200'
+                            : 'bg-gradient-to-br from-emerald-500/10 to-green-500/10 border-emerald-500/30'
+                            }`}>
+                            <div className="flex items-center justify-between mb-4">
+                                <div>
+                                    <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`}>
+                                        💰 Total Profit (All Time)
+                                    </p>
+                                    <p className={`text-3xl font-black ${theme === 'light' ? 'text-emerald-700' : 'text-emerald-300'}`}>
+                                        {parseFloat(stats.totalProfit || 0).toLocaleString()} {t('etb')}
+                                    </p>
+                                </div>
+                                <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-emerald-100' : 'bg-emerald-500/20'}`}>
+                                    <DollarSign className={`w-8 h-8 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`} />
+                                </div>
+                            </div>
+                            <p className={`text-xs ${theme === 'light' ? 'text-emerald-600/70' : 'text-emerald-400/70'}`}>
+                                Revenue minus cost of goods sold
+                            </p>
+                        </div>
+
+                        <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
+                            ? 'bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200'
+                            : 'bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border-blue-500/30'
+                            }`}>
+                            <div className="flex items-center justify-between mb-4">
+                                <div>
+                                    <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`}>
+                                        📊 Monthly Profit
+                                    </p>
+                                    <p className={`text-3xl font-black ${theme === 'light' ? 'text-blue-700' : 'text-blue-300'}`}>
+                                        {parseFloat(stats.monthlyProfit || 0).toLocaleString()} {t('etb')}
+                                    </p>
+                                </div>
+                                <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-blue-100' : 'bg-blue-500/20'}`}>
+                                    <TrendingUp className={`w-8 h-8 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`} />
+                                </div>
+                            </div>
+                            <p className={`text-xs ${theme === 'light' ? 'text-blue-600/70' : 'text-blue-400/70'}`}>
+                                Your actual earnings this month
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Smart Inventory Forecast */}
+                    {inventoryForecast.length > 0 && (
+                        <div className={`mb-8 p-6 rounded-2xl border backdrop-blur-xl ${theme === 'light'
+                            ? 'bg-white border-slate-200'
+                            : 'bg-white/5 border-white/10'
+                            }`}>
+                            <h3 className={`text-lg font-bold mb-4 flex items-center ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                                <TrendingDown className="w-5 h-5 mr-2 text-purple-500" />
+                                📊 Smart Stock Forecast
+                            </h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                                {inventoryForecast.slice(0, 6).map((forecast) => (
+                                    <div
+                                        key={forecast.product_id}
+                                        className={`p-4 rounded-xl border transition-all ${forecast.alert_level === 'critical'
+                                            ? 'bg-red-50 border-red-300 dark:bg-red-500/10 dark:border-red-500/30'
+                                            : forecast.alert_level === 'warning'
+                                                ? 'bg-yellow-50 border-yellow-300 dark:bg-yellow-500/10 dark:border-yellow-500/30'
+                                                : 'bg-green-50 border-green-300 dark:bg-green-500/10 dark:border-green-500/30'
+                                            }`}
+                                    >
+                                        <div className="flex justify-between items-start mb-2">
+                                            <h4 className={`font-bold ${forecast.alert_level === 'critical'
+                                                ? 'text-red-700 dark:text-red-400'
+                                                : forecast.alert_level === 'warning'
+                                                    ? 'text-yellow-700 dark:text-yellow-400'
+                                                    : 'text-green-700 dark:text-green-400'
                                                 }`}>
-                                                {member.status}
+                                                {forecast.product_name}
+                                            </h4>
+                                            <span className={`px-2 py-1 rounded-full text-xs font-bold ${forecast.alert_level === 'critical'
+                                                ? 'bg-red-200 text-red-800 dark:bg-red-500/30 dark:text-red-300'
+                                                : forecast.alert_level === 'warning'
+                                                    ? 'bg-yellow-200 text-yellow-800 dark:bg-yellow-500/30 dark:text-yellow-300'
+                                                    : 'bg-green-200 text-green-800 dark:bg-green-500/30 dark:text-green-300'
+                                                }`}>
+                                                {forecast.current_stock}
                                             </span>
+                                        </div>
+                                        <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-slate-700' : 'text-white/80'}`}>
+                                            {forecast.message}
+                                        </p>
+                                        <p className={`text-xs ${theme === 'light' ? 'text-slate-500' : 'text-white/50'}`}>
+                                            Avg: {forecast.daily_average}/day
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                            {inventoryForecast.length > 6 && (
+                                <p className={`text-center text-sm mt-4 ${theme === 'light' ? 'text-slate-500' : 'text-white/50'}`}>
+                                    Showing top 6 items. {inventoryForecast.length - 6} more products tracked.
+                                </p>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Charts */}
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
+                        <Card title={t('daily_revenue_chart')} icon={TrendingUp}>
+                            <ResponsiveContainer width="100%" height={350}>
+                                <LineChart data={stats.dailyRevenue || []}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#e2e8f0' : '#ffffff10'} vertical={false} />
+                                    <XAxis dataKey="date" stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
+                                    <YAxis stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
+                                    <Tooltip
+                                        contentStyle={{
+                                            backgroundColor: theme === 'light' ? '#ffffff' : '#1e1b4b',
+                                            border: theme === 'light' ? '1px solid #e2e8f0' : '1px solid #312e81',
+                                            borderRadius: '12px',
+                                            color: theme === 'light' ? '#0f172a' : '#ffffff'
+                                        }}
+                                        itemStyle={{ color: theme === 'light' ? '#4f46e5' : '#e0e7ff' }}
+                                    />
+                                    <Line type="monotone" dataKey="revenue" stroke="#6366f1" strokeWidth={4} dot={{ r: 4, fill: '#818cf8' }} activeDot={{ r: 8 }} />
+                                </LineChart>
+                            </ResponsiveContainer>
+                        </Card>
+
+                        <Card title={t('top_products_chart')} icon={Package}>
+                            <ResponsiveContainer width="100%" height={350}>
+                                <BarChart data={stats.topProducts?.slice(0, 5) || []}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#e2e8f0' : '#ffffff10'} vertical={false} />
+                                    <XAxis dataKey="name" stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
+                                    <YAxis stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
+                                    <Tooltip
+                                        contentStyle={{
+                                            backgroundColor: theme === 'light' ? '#ffffff' : '#064e3b',
+                                            border: theme === 'light' ? '1px solid #e2e8f0' : '1px solid #065f46',
+                                            borderRadius: '12px',
+                                            color: theme === 'light' ? '#0f172a' : '#ffffff'
+                                        }}
+                                        itemStyle={{ color: theme === 'light' ? '#059669' : '#ecfdf5' }}
+                                    />
+                                    <Bar dataKey="total_sold" fill="#10b981" radius={[4, 4, 0, 0]} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </Card>
+                    </div>
+
+                    {/* Low Stock Alerts */}
+                    {lowStock.length > 0 && (
+                        <div className={`${theme === 'light' ? 'bg-rose-50 border-rose-200' : 'bg-red-500/10 border-red-500/30'} backdrop-blur-xl border rounded-2xl p-6 shadow-2xl mb-8`}>
+                            <h3 className={`text-xl font-bold ${theme === 'light' ? 'text-rose-700' : 'text-red-400'} mb-6 flex items-center uppercase tracking-widest`}>
+                                <AlertTriangle className="w-6 h-6 mr-3" />
+                                {t('critical_low_stock')}
+                            </h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                                {lowStock.slice(0, 6).map((product) => (
+                                    <div key={product.id} className="bg-white/5 border border-red-500/20 rounded-xl p-4 flex items-center justify-between hover:bg-white/10 transition-all">
+                                        <div>
+                                            <p className="font-bold text-white">{product.name}</p>
+                                            <p className="text-xs text-red-300 opacity-80">{product.category}</p>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className={`text-2xl font-black ${theme === 'light' ? 'text-rose-600' : 'text-red-500'} leading-none`}>{product.quantity}</p>
+                                            <p className={`text-[10px] ${theme === 'light' ? 'text-rose-500' : 'text-red-300'} uppercase font-bold`}>{t('remaining')}</p>
                                         </div>
                                     </div>
                                 ))}
                             </div>
-                        </Card>
-                    )
-                }
-            </main >
+                        </div>
+                    )}
+
+                    {/* Smart Insights Section */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-8">
+                        <div className={`p-6 rounded-[2rem] border transition-all ${theme === 'light' ? 'bg-indigo-50 border-indigo-100' : 'bg-indigo-500/10 border-indigo-500/20'}`}>
+                            <div className="flex items-center gap-4 mb-4">
+                                <div className="p-3 rounded-2xl bg-indigo-500 shadow-lg shadow-indigo-500/30">
+                                    <TrendingUp className="w-5 h-5 text-white" />
+                                </div>
+                                <h3 className="font-black uppercase tracking-widest text-xs">{t('best_sellers')}</h3>
+                            </div>
+                            <div className="space-y-3">
+                                {stats.topProducts?.slice(0, 3).map((p, i) => (
+                                    <div key={i} className="flex justify-between items-center bg-white/5 p-3 rounded-xl">
+                                        <span className="text-xs font-bold truncate max-w-[120px]">{p.name}</span>
+                                        <span className="text-xs font-black text-indigo-400">{p.total_sold} items</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className={`p-6 rounded-[2rem] border transition-all ${theme === 'light' ? 'bg-rose-50 border-rose-100' : 'bg-red-500/10 border-red-500/20'}`}>
+                            <div className="flex items-center gap-4 mb-4">
+                                <div className="p-3 rounded-2xl bg-rose-500 shadow-lg shadow-rose-500/30">
+                                    <Package className="w-5 h-5 text-white" />
+                                </div>
+                                <h3 className="font-black uppercase tracking-widest text-xs">{t('dead_stock')}</h3>
+                            </div>
+                            <div className="space-y-3">
+                                {products.filter(p => !stats.topProducts?.find(tp => tp.name === p.name)).slice(0, 3).map((p, i) => (
+                                    <div key={i} className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-rose-500/10">
+                                        <span className="text-xs font-bold truncate max-w-[120px]">{p.name}</span>
+                                        <span className="text-xs font-black text-rose-400">0 sales</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className={`p-6 rounded-[2rem] border transition-all ${theme === 'light' ? 'bg-emerald-50 border-emerald-100' : 'bg-emerald-500/10 border-emerald-500/20'}`}>
+                            <div className="flex items-center gap-4 mb-4">
+                                <div className="p-3 rounded-2xl bg-emerald-500 shadow-lg shadow-emerald-500/30">
+                                    <DollarSign className="w-5 h-5 text-white" />
+                                </div>
+                                <h3 className="font-black uppercase tracking-widest text-xs">{t('profit')} (PRO)</h3>
+                            </div>
+                            <div className="flex flex-col justify-center items-center h-[100px]">
+                                <p className="text-3xl font-black text-emerald-500">
+                                    {((stats.monthlyRevenue || 0) * 0.25).toLocaleString()} <span className="text-xs uppercase">ETB</span>
+                                </p>
+                                <p className="text-[10px] font-bold text-emerald-400/60 mt-2 uppercase tracking-widest italic">ESTIMATED NET MARGIN (25%)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Main Inventory Table */}
+                    <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="md:col-span-1">
+                            <Input
+                                placeholder={`${t('search')}...`}
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                icon={Search}
+                            />
+                        </div>
+                        <select
+                            className={`p-4 rounded-2xl border bg-transparent font-bold text-xs focus:ring-2 ring-indigo-500 transition-all ${theme === 'light' ? 'border-slate-200 text-slate-900' : 'border-white/10 text-white'}`}
+                            onChange={(e) => setFilters(prev => ({ ...prev, category: e.target.value }))}
+                        >
+                            <option value="">{t('category')}: ALL</option>
+                            {Array.from(new Set(products.map(p => p.category))).map(cat => (
+                                <option key={cat} value={cat} className="bg-[#030712]">{cat}</option>
+                            ))}
+                        </select>
+
+                        <select
+                            className={`p-4 rounded-2xl border bg-transparent font-bold text-xs focus:ring-2 ring-indigo-500 transition-all ${theme === 'light' ? 'border-slate-200 text-slate-900' : 'border-white/10 text-white'}`}
+                            onChange={(e) => setFilters(prev => ({ ...prev, stock: e.target.value }))}
+                        >
+                            <option value="all">STOCK: ALL</option>
+                            <option value="low" className="bg-[#030712]">LOW STOCK</option>
+                            <option value="out" className="bg-[#030712]">OUT OF STOCK</option>
+                        </select>
+
+                        <div className={`p-4 rounded-2xl border flex items-center justify-between transition-all ${theme === 'light' ? 'border-slate-200' : 'border-white/10'}`}>
+                            <div className="flex flex-col flex-1">
+                                <span className="text-[10px] font-black uppercase text-indigo-400 tracking-tighter leading-none">{t('price_range')}</span>
+                                <div className="flex items-center mt-1">
+                                    <input
+                                        type="number"
+                                        value={filters.maxPrice}
+                                        onChange={(e) => setFilters(prev => ({ ...prev, maxPrice: e.target.value }))}
+                                        className={`bg-transparent border-none p-0 focus:ring-0 text-xs font-black w-full max-w-[100px] ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}
+                                    />
+                                    <span className="text-[10px] font-bold opacity-40 ml-1">ETB</span>
+                                </div>
+                            </div>
+                            <input
+                                type="range"
+                                min="0"
+                                max="10000000"
+                                step="1000"
+                                value={filters.maxPrice}
+                                className="accent-indigo-500 h-1 bg-white/10 rounded-lg appearance-none cursor-pointer w-[40%]"
+                                onChange={(e) => setFilters(prev => ({ ...prev, maxPrice: e.target.value }))}
+                            />
+                        </div>
+                    </div>
+
+                    <Card
+                        title={t('product_catalog')}
+                        className="mb-12 overflow-hidden"
+                        headerAction={
+                            <Button size="md" onClick={handleOpenAddProduct}>
+                                <Plus className="w-5 h-5 mr-1" /> {t('add_product')}
+                            </Button>
+                        }
+                    >
+                        <div className="overflow-x-auto -mx-6">
+                            <table className="w-full border-collapse">
+                                <thead>
+                                    <tr className={theme === 'light' ? 'bg-slate-50/50' : 'bg-white/5'}>
+                                        <th className={`text-left py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('product_name')}</th>
+                                        <th className={`text-left py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('category')}</th>
+                                        <th className={`text-left py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('price')}</th>
+                                        <th className={`text-center py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('stock')}</th>
+                                        <th className={`text-right py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('actions')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-100' : 'divide-white/5'}`}>
+                                    {products
+                                        .filter(p => {
+                                            const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                                                p.barcode?.includes(searchTerm) ||
+                                                p.category.toLowerCase().includes(searchTerm.toLowerCase());
+                                            const matchesCategory = !filters.category || p.category === filters.category;
+                                            const matchesPrice = parseFloat(p.price) <= filters.maxPrice;
+                                            const matchesStock = filters.stock === 'all' ||
+                                                (filters.stock === 'low' && p.quantity <= p.low_stock_threshold) ||
+                                                (filters.stock === 'out' && p.quantity <= 0);
+                                            return matchesSearch && matchesCategory && matchesPrice && matchesStock;
+                                        })
+                                        .map((product) => (
+                                            <tr key={product.id} className={`group transition-all ${theme === 'light' ? 'hover:bg-slate-50' : 'hover:bg-white/5'}`}>
+                                                <td className="py-5 px-6">
+                                                    <p className="text-sm font-bold">{product.name}</p>
+                                                    {product.barcode && <p className={`text-[10px] font-mono tracking-tighter ${theme === 'light' ? 'text-slate-400' : 'text-indigo-300/60'}`}>SKU: {product.barcode}</p>}
+                                                </td>
+                                                <td className="py-5 px-6">
+                                                    <span className={`text-xs font-medium px-2 py-1 rounded border ${theme === 'light'
+                                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-100'
+                                                        : 'bg-indigo-500/10 text-indigo-200/80 border-indigo-500/20'
+                                                        }`}>{product.category}</span>
+                                                </td>
+                                                <td className="py-5 px-6">
+                                                    <p className={`text-sm font-black ${theme === 'light' ? 'text-indigo-600' : 'text-emerald-400'}`}>
+                                                        {parseFloat(product.price).toLocaleString()} <span className="text-[10px]">{t('etb')}</span>
+                                                    </p>
+                                                </td>
+                                                <td className="py-5 px-6 text-center">
+                                                    <span className={`inline-block px-4 py-1 text-xs font-black rounded-full uppercase tracking-tighter ${product.quantity <= product.low_stock_threshold
+                                                        ? 'bg-rose-500/20 text-rose-500 border border-rose-500/30'
+                                                        : (theme === 'light' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30')
+                                                        }`}>
+                                                        {product.quantity} {t('items')}
+                                                    </span>
+                                                </td>
+                                                <td className="py-5 px-6 text-right">
+                                                    <div className="flex justify-end space-x-2 md:opacity-0 md:group-hover:opacity-100 transition-all transform md:translate-x-2 md:group-hover:translate-x-0">
+                                                        <button
+                                                            onClick={() => openEditProduct(product)}
+                                                            className={`p-2.5 rounded-lg transition-all border ${theme === 'light'
+                                                                ? 'bg-white hover:bg-indigo-50 text-indigo-600 border-slate-200'
+                                                                : 'bg-indigo-500/10 hover:bg-indigo-50 text-white border-indigo-500/30'
+                                                                }`}
+                                                        >
+                                                            <Edit className="w-4 h-4" />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleDeleteProduct(product.id)}
+                                                            className={`p-2.5 rounded-lg transition-all border ${theme === 'light'
+                                                                ? 'bg-white hover:bg-rose-50 text-rose-600 border-slate-200'
+                                                                : 'bg-red-500/10 hover:bg-red-500 text-white border-red-500/30'
+                                                                }`}
+                                                        >
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </Card>
+
+                    {/* Staff Management Section */}
+                    {
+                        user?.role === 'Shop Owner' && staff.length > 0 && (
+                            <Card title={t('staff_management')}>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {staff.map((member) => (
+                                        <div key={member.id} className={`border rounded-2xl p-6 transition-all group ${theme === 'light' ? 'bg-slate-50 border-slate-200 hover:bg-white hover:shadow-xl' : 'bg-white/5 border-white/10 hover:bg-white/10'
+                                            }`}>
+                                            <div className="flex items-center justify-between mb-6">
+                                                <div className="flex items-center space-x-4">
+                                                    <div className="bg-gradient-to-br from-indigo-500 to-purple-500 w-12 h-12 rounded-2xl flex items-center justify-center font-black text-white shadow-lg">
+                                                        {member.name.charAt(0).toUpperCase()}
+                                                    </div>
+                                                    <div>
+                                                        <button
+                                                            onClick={() => router.push(`/sales?staffId=${member.id}`)}
+                                                            className="font-bold text-lg leading-none hover:underline text-left hover:text-indigo-500 transition-colors"
+                                                        >
+                                                            {member.name}
+                                                        </button>
+                                                        <p className={`text-xs mt-1 uppercase font-bold tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-300/60'}`}>{member.role}</p>
+                                                    </div>
+                                                </div>
+                                                <Button
+                                                    size="sm"
+                                                    variant={member.status === 'active' ? 'danger' : 'success'}
+                                                    onClick={() => handleToggleStaffStatus(member.id, member.status)}
+                                                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                                >
+                                                    {member.status === 'active' ? 'Ban' : 'Activate'}
+                                                </Button>
+                                            </div>
+                                            <div className="flex items-center justify-between">
+                                                <p className={`text-xs font-mono truncate mr-2 ${theme === 'light' ? 'text-slate-500' : 'text-indigo-100/60'}`}>{member.email}</p>
+                                                <span className={`px-3 py-1 text-[10px] font-black rounded-full uppercase tracking-tighter ${member.status === 'active'
+                                                    ? (theme === 'light' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30')
+                                                    : (theme === 'light' ? 'bg-red-100 text-red-700 border-red-200' : 'bg-red-500/20 text-red-400 border border-red-500/30')
+                                                    }`}>
+                                                    {member.status}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </Card>
+                        )
+                    }
+                </div>
+            </main>
 
             {/* Modals with premium dark theme */}
             < Modal
