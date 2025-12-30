@@ -72,17 +72,19 @@ router.get('/data', authenticate, async (req, res) => {
             `, [shopId, shopId, shopId]), 'MonthlyRevenue'),
             // 4: Daily Revenue (Last 30 Days)
             wrapInfo(pool.query(`
-                SELECT DATE(date_series) as date,
-                    (
-                        COALESCE((SELECT SUM(total_amount) FROM sales WHERE shop_id = ? AND DATE(created_at) = DATE(date_series)), 0) -
-                        COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL AND DATE(created_at) = DATE(date_series)), 0)
-                    ) as revenue
+                SELECT date, SUM(revenue) as revenue
                 FROM (
-                    SELECT DATE_SUB(CURDATE(), INTERVAL (a.a + (10 * b.a)) DAY) as date_series
-                    FROM (SELECT 0 as a UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) as a
-                    CROSS JOIN (SELECT 0 as a UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3) as b
-                ) dates
-                WHERE date_series >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+                    SELECT DATE(created_at) as date, SUM(total_amount) as revenue
+                    FROM sales
+                    WHERE shop_id = ? AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+                    GROUP BY DATE(created_at)
+                    UNION ALL
+                    SELECT DATE(created_at) as date, -SUM(refund_amount) as revenue
+                    FROM returns
+                    WHERE shop_id = ? AND sale_id IS NULL AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+                    GROUP BY DATE(created_at)
+                ) combined
+                GROUP BY date
                 ORDER BY date ASC
             `, [shopId, shopId]), 'DailyRevenue'),
             // 5: Top Products
