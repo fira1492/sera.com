@@ -8,9 +8,9 @@ router.use(authenticate, checkSubscription);
 
 // Product management
 router.get('/', productController.getProducts);
-router.post('/', authorize('Shop Owner', 'Inventory Manager'), productController.addProduct);
-router.put('/:id', authorize('Shop Owner', 'Inventory Manager'), productController.updateProduct);
-router.delete('/:id', authorize('Shop Owner', 'Inventory Manager'), productController.deleteProduct);
+router.post('/', authorize('Shop Owner', 'Inventory Manager', 'Cashier', 'Admin'), productController.addProduct);
+router.put('/:id', authorize('Shop Owner', 'Inventory Manager', 'Cashier', 'Admin'), productController.updateProduct);
+router.delete('/:id', authorize('Shop Owner', 'Inventory Manager', 'Admin'), productController.deleteProduct);
 
 // Alerts
 router.get('/low-stock', productController.getLowStock);
