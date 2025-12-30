@@ -227,9 +227,6 @@ export default function LandingPage() {
               <div className="absolute inset-0 bg-gradient-to-b from-transparent via-cyan-400/20 to-transparent h-20 w-full animate-scan z-20" />
             </div>
 
-            {/* Floating Decorative Cubes/Shapes */}
-            <div className="absolute -top-10 -right-10 w-24 h-24 bg-gradient-to-br from-purple-500/20 to-blue-500/20 backdrop-blur-xl rounded-3xl border border-white/10 animate-float z-30" style={{ animationDelay: '1s' }} />
-            <div className="absolute -bottom-20 left-10 w-40 h-40 bg-gradient-to-tr from-cyan-500/10 to-indigo-500/10 backdrop-blur-2xl rounded-[3rem] border border-white/5 animate-float-slow" />
           </div>
         </div>
       </section>
