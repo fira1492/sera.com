@@ -11,6 +11,19 @@ exports.initializePayment = async (req, res) => {
         const userId = req.user.id;
         const shopId = req.user.shop_id;
 
+        // Prevent duplicate payment initialization within a short window (5 minutes)
+        const [existingPending] = await pool.query(
+            'SELECT id FROM transactions WHERE shop_id = ? AND amount = ? AND status = "pending" AND created_at > DATE_SUB(NOW(), INTERVAL 5 MINUTE) LIMIT 1',
+            [shopId, amount]
+        );
+
+        if (existingPending.length > 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'A similar payment is already being processed. Please check your transaction history or wait a few minutes.'
+            });
+        }
+
         // Generate unique transaction reference
         const tx_ref = `tx-sera-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 

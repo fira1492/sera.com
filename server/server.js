@@ -17,6 +17,8 @@ const paymentRoutes = require('./routes/paymentRoutes');
 const agentRoutes = require('./routes/agentRoutes');
 const returnsRoutes = require('./routes/returnsRoutes');
 
+const { apiLimiter, authLimiter } = require('./middleware/rateLimiter');
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -30,6 +32,13 @@ app.use(cors({
     origin: true,
     credentials: true
 }));
+
+// Global Rate Limiter
+app.use('/api', apiLimiter);
+
+// Specific Auth Limiter
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
 
 // Simple Request Logger for Debugging
 app.use((req, res, next) => {
