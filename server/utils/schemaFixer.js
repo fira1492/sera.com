@@ -89,11 +89,24 @@ const fixSchema = async () => {
                 ['sales', 'total_amount', 'DECIMAL(20, 2)'],
                 ['sales', 'discount_amount', 'DECIMAL(20, 2)'],
                 ['sales', 'original_total', 'DECIMAL(20, 2)'],
+                ['sale_items', 'price_at_sale', 'DECIMAL(20, 2)'],
                 ['returns', 'refund_amount', 'DECIMAL(20, 2)'],
-                ['transactions', 'amount', 'DECIMAL(20, 2)']
+                ['transactions', 'amount', 'DECIMAL(20, 2)'],
+                ['commissions', 'amount', 'DECIMAL(20, 2)']
             ];
             for (const [tbl, col, type] of numericCols) {
-                await runQuery(`ALTER TABLE ${tbl} ALTER COLUMN ${col} TYPE ${type}`, [], `Widen: ${tbl}.${col}`);
+                // Use USING for explicit casting to handle overflow or type mismatches safely
+                await runQuery(`ALTER TABLE ${tbl} ALTER COLUMN ${col} TYPE ${type} USING ${col}::${type}`, [], `Widen: ${tbl}.${col}`);
+            }
+
+            // High-capacity quantities
+            const intCols = [
+                ['inventory', 'quantity', 'BIGINT'],
+                ['sale_items', 'quantity', 'BIGINT'],
+                ['returns', 'quantity', 'BIGINT']
+            ];
+            for (const [tbl, col, type] of intCols) {
+                await runQuery(`ALTER TABLE ${tbl} ALTER COLUMN ${col} TYPE ${type}`, [], `Upg: ${tbl}.${col}`);
             }
 
             // Ensure barcode is VARCHAR (Sometimes mistakenly made numeric which overflows easily)
