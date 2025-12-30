@@ -403,51 +403,52 @@ export default function ShopDashboard() {
                     </button>
                 </div>
 
-                {/* Mobile Drawer */}
-                {showMobileMenu && (
-                    <div className={`fixed inset-0 top-[65px] z-[60] p-4 flex flex-col animate-in slide-in-from-right duration-300 overflow-y-auto ${theme === 'light' ? 'bg-white' : 'bg-[#030712]'}`}>
-                        <div className="space-y-6 flex-1">
-                            <div className="grid grid-cols-2 gap-3">
-                                <MobileActionButton icon={ShoppingCart} label={t('pos')} onClick={() => { router.push('/pos'); setShowMobileMenu(false); }} color="purple" />
-                                <MobileActionButton icon={RotateCcw} label="Returns" onClick={() => { router.push('/returns'); setShowMobileMenu(false); }} color="emerald" />
-                                <MobileActionButton icon={FileText} label="Sales" onClick={() => { router.push('/sales'); setShowMobileMenu(false); }} color="blue" />
-                                <MobileActionButton icon={Megaphone} label="Broadcasts" onClick={() => { openBroadcasts(); setShowMobileMenu(false); }} color="amber" badge={hasUnreadBroadcasts} />
-                            </div>
-
-                            {(user?.role === 'Shop Owner' || user?.role === 'Admin') && (
-                                <div className="space-y-3">
-                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 px-1">Shop Management</p>
-                                    <div className="grid grid-cols-1 gap-2">
-                                        <SidebarLink icon={CreditCard} label={t('subscription')} onClick={() => { router.push('/subscription'); setShowMobileMenu(false); }} />
-                                        <SidebarLink icon={Users} label={t('add_staff')} onClick={() => { handleOpenAddStaff(); setShowMobileMenu(false); }} variant="indigo" />
-                                        <SidebarLink icon={Send} label={t('telegram')} onClick={() => { router.push('/settings/telegram'); setShowMobileMenu(false); }} />
-                                        <SidebarLink icon={Edit} label="Receipt Designer" onClick={() => { router.push('/settings/receipt'); setShowMobileMenu(false); }} />
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="mt-6 p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-                            <div className="flex items-center gap-4">
-                                <button onClick={toggleTheme} className="p-2 rounded-lg bg-indigo-500 text-white">
-                                    {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-                                </button>
-                                <select
-                                    value={language}
-                                    onChange={(e) => changeLanguage(e.target.value)}
-                                    className={`bg-transparent text-sm font-bold uppercase ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}
-                                >
-                                    <option value="en" className="bg-slate-900 text-white">EN</option>
-                                    <option value="am" className="bg-slate-900 text-white">አማ</option>
-                                    <option value="om" className="bg-slate-900 text-white">ORO</option>
-                                    <option value="ti" className="bg-slate-900 text-white">ትግር</option>
-                                </select>
-                            </div>
-                            <button onClick={logout} className="px-6 py-2 bg-rose-500 text-white rounded-xl font-black text-xs uppercase tracking-widest">Logout</button>
-                        </div>
-                    </div>
-                )}
             </header>
+
+            {/* Mobile Drawer - Moved outside header for better accessibility */}
+            {showMobileMenu && (
+                <div className={`fixed inset-0 top-[64px] z-[100] p-4 flex flex-col lg:hidden transition-all duration-300 ${theme === 'light' ? 'bg-white' : 'bg-[#030712]'}`}>
+                    <div className="space-y-6 flex-1 overflow-y-auto no-scrollbar">
+                        <div className="grid grid-cols-2 gap-3">
+                            <MobileActionButton icon={ShoppingCart} label={t('pos')} onClick={() => { router.push('/pos'); setShowMobileMenu(false); }} color="purple" />
+                            <MobileActionButton icon={RotateCcw} label="Returns" onClick={() => { router.push('/returns'); setShowMobileMenu(false); }} color="emerald" />
+                            <MobileActionButton icon={FileText} label="Sales" onClick={() => { router.push('/sales'); setShowMobileMenu(false); }} color="blue" />
+                            <MobileActionButton icon={Megaphone} label="Broadcasts" onClick={() => { openBroadcasts(); setShowMobileMenu(false); }} color="amber" badge={hasUnreadBroadcasts} />
+                        </div>
+
+                        {(user?.role === 'Shop Owner' || user?.role === 'Admin') && (
+                            <div className="space-y-3">
+                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 px-1">Shop Management</p>
+                                <div className="grid grid-cols-1 gap-2">
+                                    <SidebarLink icon={CreditCard} label={t('subscription')} onClick={() => { router.push('/subscription'); setShowMobileMenu(false); }} />
+                                    <SidebarLink icon={Users} label={t('add_staff')} onClick={() => { handleOpenAddStaff(); setShowMobileMenu(false); }} variant="indigo" />
+                                    <SidebarLink icon={Send} label={t('telegram')} onClick={() => { router.push('/settings/telegram'); setShowMobileMenu(false); }} />
+                                    <SidebarLink icon={Edit} label="Receipt Designer" onClick={() => { router.push('/settings/receipt'); setShowMobileMenu(false); }} />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="mt-6 p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                            <button onClick={toggleTheme} className="p-2 rounded-lg bg-indigo-500 text-white">
+                                {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                            </button>
+                            <select
+                                value={language}
+                                onChange={(e) => changeLanguage(e.target.value)}
+                                className={`bg-transparent text-sm font-bold uppercase ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}
+                            >
+                                <option value="en" className="bg-slate-900 text-white">EN</option>
+                                <option value="am" className="bg-slate-900 text-white">አማ</option>
+                                <option value="om" className="bg-slate-900 text-white">ORO</option>
+                                <option value="ti" className="bg-slate-900 text-white">ትግር</option>
+                            </select>
+                        </div>
+                        <button onClick={logout} className="px-6 py-2 bg-rose-500 text-white rounded-xl font-black text-xs uppercase tracking-widest">Logout</button>
+                    </div>
+                </div>
+            )}
 
             <main className={`relative ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'} px-4 md:px-8 py-8 mt-16 lg:mt-0 transition-all duration-500 w-full`}>
                 <div className="max-w-[1600px] mx-auto">
