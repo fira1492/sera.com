@@ -63,11 +63,11 @@ export default function BroadcastPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Form Section */}
                 <div className="lg:col-span-2 space-y-6">
-                    <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl">
+                    <div className={`backdrop-blur-xl border rounded-3xl p-8 shadow-2xl transition-all duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
                         <form onSubmit={handleSendBroadcast} className="space-y-8">
                             {/* Role Filter */}
                             <div>
-                                <label className="block text-[10px] font-black text-purple-400 mb-3 uppercase tracking-[0.2em] flex items-center gap-2">
+                                <label className={`block text-[10px] font-black mb-3 uppercase tracking-[0.2em] flex items-center gap-2 ${theme === 'light' ? 'text-indigo-600' : 'text-purple-400'}`}>
                                     <Users className="w-3 h-3" />
                                     Target Audience
                                 </label>
@@ -75,18 +75,18 @@ export default function BroadcastPage() {
                                     <select
                                         value={roleFilter}
                                         onChange={(e) => setRoleFilter(e.target.value)}
-                                        className="w-full px-5 py-4 bg-white/5 border border-white/10 rounded-2xl text-white focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all outline-none appearance-none cursor-pointer font-bold"
+                                        className={`w-full px-5 py-4 border rounded-2xl transition-all outline-none appearance-none cursor-pointer font-bold ${theme === 'light' ? 'bg-slate-50 border-slate-200 text-slate-900 focus:ring-indigo-500/20 focus:border-indigo-500' : 'bg-white/5 border-white/10 text-white focus:ring-purple-500/50 focus:border-purple-500'}`}
                                     >
-                                        <option value="" className="bg-slate-900">Everyone (Recommended)</option>
-                                        <option value="Shop Owner" className="bg-slate-900">Shop Owners</option>
-                                        <option value="Agent" className="bg-slate-900">Agents</option>
+                                        <option value="" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Everyone (Recommended)</option>
+                                        <option value="Shop Owner" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Shop Owners</option>
+                                        <option value="Agent" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Agents</option>
                                     </select>
                                 </div>
                             </div>
 
                             {/* Message Input */}
                             <div>
-                                <label className="block text-[10px] font-black text-purple-400 mb-3 uppercase tracking-[0.2em] flex items-center gap-2">
+                                <label className={`block text-[10px] font-black mb-3 uppercase tracking-[0.2em] flex items-center gap-2 ${theme === 'light' ? 'text-indigo-600' : 'text-purple-400'}`}>
                                     <Send className="w-3 h-3" />
                                     Transmission Data (Markdown)
                                 </label>
@@ -96,15 +96,15 @@ export default function BroadcastPage() {
                                         onChange={(e) => setMessage(e.target.value)}
                                         placeholder="What's the system update?..."
                                         rows={8}
-                                        className="w-full px-6 py-5 bg-white/5 border border-white/10 rounded-2xl text-white focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-all outline-none resize-none font-mono text-sm leading-relaxed"
+                                        className={`w-full px-6 py-5 border rounded-2xl transition-all outline-none resize-none font-mono text-sm leading-relaxed ${theme === 'light' ? 'bg-slate-50 border-slate-200 text-slate-900 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-inner' : 'bg-white/5 border-white/10 text-white focus:ring-purple-500/50 focus:border-purple-500'}`}
                                     />
-                                    <div className="absolute bottom-4 right-4 text-[10px] text-purple-400/50 font-black">
+                                    <div className={`absolute bottom-4 right-4 text-[10px] font-black ${theme === 'light' ? 'text-slate-400' : 'text-purple-400/50'}`}>
                                         {message.length} CHARS
                                     </div>
                                 </div>
                                 <div className="mt-4 flex flex-wrap gap-2">
                                     {['*bold*', '_italic_', '`code`'].map(tag => (
-                                        <span key={tag} className="px-3 py-1 rounded-full bg-white/5 border border-white/5 text-[10px] font-black text-purple-300/50 tracking-tighter cursor-default">{tag}</span>
+                                        <span key={tag} className={`px-3 py-1 rounded-full border text-[10px] font-black tracking-tighter cursor-default ${theme === 'light' ? 'bg-slate-100 border-slate-200 text-slate-500' : 'bg-white/5 border-white/5 text-purple-300/50'}`}>{tag}</span>
                                     ))}
                                 </div>
                             </div>
@@ -122,19 +122,19 @@ export default function BroadcastPage() {
 
                     {/* Results */}
                     {result && (
-                        <div className="bg-emerald-500/10 backdrop-blur-xl border border-emerald-500/20 rounded-3xl p-8 shadow-2xl animate-fade-in">
+                        <div className={`backdrop-blur-xl border rounded-3xl p-8 shadow-2xl animate-fade-in ${theme === 'light' ? 'bg-emerald-50 border-emerald-100' : 'bg-emerald-500/10 border-emerald-500/20'}`}>
                             <div className="flex items-center gap-6">
                                 <div className="w-16 h-16 bg-emerald-500/20 rounded-2xl flex items-center justify-center">
-                                    <CheckCircle className="w-8 h-8 text-emerald-400" />
+                                    <CheckCircle className="w-8 h-8 text-emerald-500" />
                                 </div>
                                 <div>
-                                    <h3 className="text-xl font-bold text-white mb-1">Packet Transmitted Successfully</h3>
-                                    <div className="flex items-center gap-4 text-emerald-400 font-bold">
-                                        <span className="flex items-center gap-1.5 bg-emerald-500/10 px-4 py-1.5 rounded-full text-[10px] uppercase tracking-widest">
+                                    <h3 className={`text-xl font-bold mb-1 ${theme === 'light' ? 'text-emerald-900' : 'text-white'}`}>Packet Transmitted Successfully</h3>
+                                    <div className="flex items-center gap-4 text-emerald-500 font-bold">
+                                        <span className={`flex items-center gap-1.5 bg-emerald-500/10 px-4 py-1.5 rounded-full text-[10px] uppercase tracking-widest`}>
                                             {result.success} OK
                                         </span>
                                         {result.failed > 0 && (
-                                            <span className="bg-rose-500/10 text-rose-400 px-4 py-1.5 rounded-full text-[10px] uppercase tracking-widest">
+                                            <span className="bg-rose-500/10 text-rose-500 px-4 py-1.5 rounded-full text-[10px] uppercase tracking-widest">
                                                 {result.failed} FAIL
                                             </span>
                                         )}
@@ -147,25 +147,25 @@ export default function BroadcastPage() {
 
                 {/* Sidebar Info */}
                 <div className="space-y-6">
-                    <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl">
-                        <h3 className="text-sm font-black text-white mb-6 uppercase tracking-widest flex items-center gap-2">
+                    <div className={`backdrop-blur-xl border rounded-3xl p-8 shadow-2xl transition-all duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                        <h3 className={`text-sm font-black mb-6 uppercase tracking-widest flex items-center gap-2 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                             <div className="w-2 h-2 bg-purple-500 rounded-full animate-pulse" />
                             Transmission Status
                         </h3>
                         <div className="space-y-6">
-                            <p className="text-xs text-purple-200/50 leading-relaxed font-bold">
-                                Only users with linked <span className="text-purple-400">Telegram 2FA</span> will receive this transmission.
+                            <p className={`text-xs leading-relaxed font-bold ${theme === 'light' ? 'text-slate-500' : 'text-purple-200/50'}`}>
+                                Only users with linked <span className="text-purple-500">Telegram 2FA</span> will receive this transmission.
                             </p>
-                            <p className="text-xs text-purple-200/50 leading-relaxed font-bold">
+                            <p className={`text-xs leading-relaxed font-bold ${theme === 'light' ? 'text-slate-500' : 'text-purple-200/50'}`}>
                                 Ensure Markdown formatting is correct to avoid API rejection.
                             </p>
                         </div>
-                        <div className="mt-8 pt-8 border-t border-white/10">
-                            <div className="flex justify-between text-[10px] font-black text-purple-300/30 mb-2 uppercase tracking-widest">
+                        <div className={`mt-8 pt-8 border-t ${theme === 'light' ? 'border-slate-100' : 'border-white/10'}`}>
+                            <div className={`flex justify-between text-[10px] font-black mb-2 uppercase tracking-widest ${theme === 'light' ? 'text-slate-400' : 'text-purple-300/30'}`}>
                                 <span>Signal Latency</span>
                                 <span>24MS</span>
                             </div>
-                            <div className="h-1 bg-white/5 rounded-full overflow-hidden">
+                            <div className={`h-1 rounded-full overflow-hidden ${theme === 'light' ? 'bg-slate-100' : 'bg-white/5'}`}>
                                 <div className="h-full w-[70%] bg-purple-500/50 animate-pulse" />
                             </div>
                         </div>

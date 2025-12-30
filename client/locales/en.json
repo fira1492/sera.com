@@ -94,5 +94,18 @@
     "agent": "Agent",
     "shop_owner": "Shop Owner",
     "referral_code": "Referral Code",
-    "sales_history": "Sales History"
+    "sales_history": "Sales History",
+    "hero_title_1": "Retail Ecosystem",
+    "hero_title_2": "Year 2070",
+    "hero_subtitle": "The most advanced commerce engine for modern shops. Powered by data, built for the future.",
+    "get_started": "Initialize System",
+    "learn_more": "Protocol Overview",
+    "feature_1_title": "Neural POS",
+    "feature_1_desc": "High-frequency transaction processing with sub-millisecond latency.",
+    "feature_2_title": "Quantum Inventory",
+    "feature_2_desc": "Predictive stock management using advanced temporal algorithms.",
+    "feature_3_title": "Holographic Analytics",
+    "feature_3_desc": "Deep-space data visualization for your business growth.",
+    "sec_features_title": "Core Modules",
+    "sec_features_subtitle": "Everything you need to dominate the market."
 }

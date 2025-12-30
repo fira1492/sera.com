@@ -109,37 +109,48 @@ export default function AdminLayout({ children }) {
                         />
                     </nav>
 
-                    <div className={`mt-auto pt-6 border-t border-white/10 ${isSidebarCollapsed ? 'items-center' : ''}`}>
-                        <div className={`flex items-center gap-3 p-2 rounded-xl bg-white/5 border border-white/5 group transition-all hover:bg-white/10 ${isSidebarCollapsed ? 'justify-center px-0' : ''}`}>
-                            <div className="h-8 w-8 min-w-[32px] rounded-full bg-purple-500 flex items-center justify-center font-bold text-xs text-white">
-                                {user?.name?.[0]?.toUpperCase()}
+                    <div className={`mt-auto pt-6 border-t ${theme === 'light' ? 'border-slate-200' : 'border-white/10'} ${isSidebarCollapsed ? 'items-center' : ''}`}>
+                        <div className={`flex flex-col gap-3 w-full`}>
+                            {/* Theme Toggle Button */}
+                            <button
+                                onClick={toggleTheme}
+                                className={`flex items-center gap-3 p-3 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-slate-100 text-slate-600' : 'hover:bg-white/5 text-purple-300'}`}
+                                title={theme === 'light' ? 'Switch to Dark' : 'Switch to Light'}
+                            >
+                                {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                {!isSidebarCollapsed && <span className="text-xs font-bold">{theme === 'light' ? 'Dark Mode' : 'Light Mode'}</span>}
+                            </button>
+
+                            <div className={`flex items-center gap-3 p-2 rounded-xl ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/5'} border group transition-all hover:bg-white/10 ${isSidebarCollapsed ? 'justify-center px-0' : ''}`}>
+                                <div className="h-8 w-8 min-w-[32px] rounded-full bg-purple-500 flex items-center justify-center font-bold text-xs text-white">
+                                    {user?.name?.[0]?.toUpperCase()}
+                                </div>
+                                {!isSidebarCollapsed && (
+                                    <>
+                                        <div className="flex-1 overflow-hidden">
+                                            <p className={`text-[11px] font-black truncate ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{user?.name}</p>
+                                            <p className="text-[9px] text-purple-400 uppercase tracking-tighter font-bold">ADMIN</p>
+                                        </div>
+                                        <button onClick={logout} className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all">
+                                            <LogOut className="w-4 h-4" />
+                                        </button>
+                                    </>
+                                )}
                             </div>
-                            {!isSidebarCollapsed && (
-                                <>
-                                    <div className="flex-1 overflow-hidden">
-                                        <p className="text-[11px] font-black truncate">{user?.name}</p>
-                                        <p className="text-[9px] text-purple-300 uppercase tracking-tighter">ADMIN</p>
-                                    </div>
-                                    <button onClick={logout} className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all">
-                                        <LogOut className="w-4 h-4" />
-                                    </button>
-                                </>
-                            )}
                         </div>
                     </div>
                 </div>
             </aside>
 
             {/* Mobile Header - Enhanced with Quick Actions like Client Menu */}
-            <header className="fixed top-0 left-0 w-full z-[60] lg:hidden bg-[#030712]/90 backdrop-blur-2xl border-b border-white/10 shadow-2xl">
+            <header className={`fixed top-0 left-0 w-full z-[60] lg:hidden backdrop-blur-2xl border-b transition-colors duration-300 ${theme === 'light' ? 'bg-white/90 border-slate-200' : 'bg-[#030712]/90 border-white/10'} shadow-2xl`}>
                 <div className="px-4 py-3 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center font-black text-white text-xs shadow-lg">S</div>
-                        <h1 className="text-sm font-black text-white uppercase tracking-tighter">Admin</h1>
+                        <h1 className={`text-sm font-black uppercase tracking-tighter ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Admin</h1>
                     </div>
 
-
-                    <button onClick={() => setShowMobileMenu(!showMobileMenu)} className="p-2 text-white bg-white/5 rounded-xl border border-white/10">
+                    <button onClick={() => setShowMobileMenu(!showMobileMenu)} className={`p-2 rounded-xl border transition-all ${theme === 'light' ? 'text-slate-900 border-slate-200 bg-slate-50' : 'text-white border-white/10 bg-white/5'}`}>
                         {showMobileMenu ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                     </button>
                 </div>
@@ -205,25 +216,48 @@ export default function AdminLayout({ children }) {
     );
 }
 
-function SidebarLink({ icon: Icon, label, onClick, active, variant, hasBadge, collapsed }) {
+function SidebarLink({ icon: Icon, label, onClick, active, variant = 'default', hasBadge, collapsed }) {
+    const { theme } = useSettings();
+    const isLight = theme === 'light';
+
     const colors = {
-        purple: 'hover:bg-purple-500/10 text-purple-400',
-        emerald: 'hover:bg-emerald-500/10 text-emerald-400',
-        indigo: 'hover:bg-indigo-500/10 text-indigo-400',
-        amber: 'hover:bg-amber-500/10 text-amber-400',
-        default: 'hover:bg-white/5 text-slate-400 hover:text-white'
+        purple: isLight
+            ? active ? 'bg-purple-100 text-purple-700' : 'text-slate-600 hover:bg-purple-50 hover:text-purple-600'
+            : active ? 'bg-purple-500/20 text-purple-400' : 'text-white/60 hover:bg-white/5 hover:text-white',
+        emerald: isLight
+            ? active ? 'bg-emerald-100 text-emerald-700' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-600'
+            : active ? 'bg-emerald-500/20 text-emerald-400' : 'text-white/60 hover:bg-white/5 hover:text-white',
+        amber: isLight
+            ? active ? 'bg-amber-100 text-amber-700' : 'text-slate-600 hover:bg-amber-50 hover:text-amber-600'
+            : active ? 'bg-amber-500/20 text-amber-400' : 'text-white/60 hover:bg-white/5 hover:text-white',
+        blue: isLight
+            ? active ? 'bg-blue-100 text-blue-700' : 'text-slate-600 hover:bg-blue-50 hover:text-blue-600'
+            : active ? 'bg-blue-500/20 text-blue-400' : 'text-white/60 hover:bg-white/5 hover:text-white',
+        default: isLight
+            ? active ? 'bg-indigo-100 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-indigo-600'
+            : active ? 'bg-indigo-500/20 text-indigo-400' : 'text-white/60 hover:bg-white/5 hover:text-white'
     };
 
-    const activeStyles = active ? 'bg-white/10 text-white border-l-2 border-purple-500' : 'border-l-2 border-transparent';
+    const activeBaseStyles = active
+        ? `shadow-sm ${collapsed ? '' : 'border-l-4'}`
+        : 'border-l-4 border-transparent';
+
+    const activeBorderColors = {
+        purple: 'border-purple-500',
+        emerald: 'border-emerald-500',
+        amber: 'border-amber-500',
+        blue: 'border-blue-500',
+        default: 'border-indigo-500'
+    };
 
     return (
         <button
             onClick={onClick}
             title={collapsed ? label : ''}
-            className={`w-full flex items-center ${collapsed ? 'justify-center p-3' : 'justify-between p-3'} rounded-xl transition-all group ${colors[variant] || colors.default} ${activeStyles}`}
+            className={`w-full flex items-center relative transition-all duration-300 group ${collapsed ? 'justify-center p-3' : 'justify-between p-3'} rounded-xl ${colors[variant] || colors.default} ${activeBaseStyles} ${active ? activeBorderColors[variant] || activeBorderColors.default : ''}`}
         >
             <div className="flex items-center gap-3">
-                <Icon className={`${collapsed ? 'w-5 h-5' : 'w-4 h-4'}`} />
+                <Icon className={`${collapsed ? 'w-5 h-5' : 'w-4 h-4'} transition-transform group-hover:scale-110`} />
                 {!collapsed && <span className="text-xs font-bold tracking-tight">{label}</span>}
             </div>
             {hasBadge && (
@@ -234,17 +268,20 @@ function SidebarLink({ icon: Icon, label, onClick, active, variant, hasBadge, co
 }
 
 function MobileActionButton({ icon: Icon, label, onClick, color, badge }) {
+    const { theme } = useSettings();
+    const isLight = theme === 'light';
+
     const bgColors = {
-        purple: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
-        emerald: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
-        blue: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
-        amber: 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+        purple: isLight ? 'bg-purple-50 text-purple-600 border-purple-100 hover:bg-purple-100' : 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+        emerald: isLight ? 'bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+        blue: isLight ? 'bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100' : 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+        amber: isLight ? 'bg-amber-50 text-amber-600 border-amber-100 hover:bg-amber-100' : 'bg-amber-500/20 text-amber-400 border-amber-500/30'
     };
 
     return (
         <button
             onClick={onClick}
-            className={`relative flex flex-col items-center justify-center p-4 rounded-2xl border transition-all active:scale-95 ${bgColors[color] || 'bg-white/5 text-white border-white/10'}`}
+            className={`relative flex flex-col items-center justify-center p-4 rounded-2xl border transition-all active:scale-95 ${bgColors[color] || (isLight ? 'bg-white text-slate-900 border-slate-200' : 'bg-white/5 text-white border-white/10')}`}
         >
             <Icon className="w-6 h-6 mb-2" />
             <span className="text-[10px] font-black uppercase tracking-tighter">{label}</span>

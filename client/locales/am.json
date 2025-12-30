@@ -91,5 +91,18 @@
     "purchase_price": "የመግዣ ዋጋ",
     "selling_price": "የመሸጫ ዋጋ",
     "filters": "ማጣሪያዎች",
-    "sales_history": "የሽያጭ ታሪክ"
+    "sales_history": "የሽያጭ ታሪክ",
+    "hero_title_1": "የችርቻሮ ሥነ-ምህዳር",
+    "hero_title_2": "ዓመተ 2070",
+    "hero_subtitle": "ለዘመናዊ ሱቆች እጅግ የላቀ የንግድ ሞተር። በመረጃ የሚመራ፣ ለወደፊት የተገነባ።",
+    "get_started": "ሲስተሙን አስጀምር",
+    "learn_more": "የፕሮቶኮል አጠቃላይ እይታ",
+    "feature_1_title": "ኒውራል POS",
+    "feature_1_desc": "ከሚሊ ሰከንድ በታች በሆነ ፍጥነት ግብይቶችን ማከናወን።",
+    "feature_2_title": "ኳንተም ክምችት",
+    "feature_2_desc": "የተራቀቁ አልጎሪዝሞችን በመጠቀም የሚገመት የክምችት አስተዳደር።",
+    "feature_3_title": "ሆሎግራፊክ ትንተና",
+    "feature_3_desc": "ለንግድዎ እድገት ጥልቅ የመረጃ እይታ።",
+    "sec_features_title": "ዋና ሞጁሎች",
+    "sec_features_subtitle": "ገበያውን ለመቆጣጠር የሚያስፈልግዎ ነገር ሁሉ."
 }

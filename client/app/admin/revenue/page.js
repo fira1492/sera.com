@@ -80,8 +80,8 @@ export default function AdminRevenuePage() {
     const CustomTooltip = ({ active, payload, label }) => {
         if (active && payload && payload.length) {
             return (
-                <div className="bg-white/95 backdrop-blur-xl p-4 rounded-xl shadow-2xl border border-purple-200 text-slate-900">
-                    <p className="font-semibold mb-2">{label}</p>
+                <div className={`${theme === 'light' ? 'bg-white/95 border-slate-200' : 'bg-slate-900/95 border-purple-500/30'} backdrop-blur-xl p-4 rounded-xl shadow-2xl border text-slate-900`}>
+                    <p className={`font-semibold mb-2 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{label}</p>
                     {payload.map((entry, index) => (
                         <p key={index} className="text-sm" style={{ color: entry.color }}>
                             {entry.name}: <span className="font-bold">{entry.value.toLocaleString()} ETB</span>
@@ -107,58 +107,58 @@ export default function AdminRevenuePage() {
             {/* Key Metrics - Glassmorphism Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                 {/* Total Revenue */}
-                <div className="group relative overflow-hidden rounded-3xl bg-white/5 backdrop-blur-xl border border-white/10 p-6 hover:scale-[1.02] transition-all duration-300 shadow-2xl">
+                <div className={`group relative overflow-hidden rounded-3xl backdrop-blur-xl border p-6 hover:scale-[1.02] transition-all duration-300 shadow-2xl ${theme === 'light' ? 'bg-white border-slate-200 shadow-slate-200/50' : 'bg-white/5 border-white/10'}`}>
                     <div className="relative">
                         <div className="flex items-center justify-between mb-4">
-                            <p className="text-purple-300 text-[10px] font-black uppercase tracking-widest">Total Revenue</p>
+                            <p className={theme === 'light' ? 'text-slate-500 text-[10px] font-black uppercase tracking-widest' : 'text-purple-300 text-[10px] font-black uppercase tracking-widest'}>Total Revenue</p>
                             <div className="bg-blue-500/20 p-3 rounded-2xl">
                                 <DollarSign className="w-6 h-6 text-blue-400" />
                             </div>
                         </div>
-                        <h3 className="text-3xl font-black text-white mb-1">
+                        <h3 className={`text-3xl font-black mb-1 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                             {revenueData?.totalRevenue.toLocaleString()}
                         </h3>
-                        <p className="text-purple-300/50 text-[10px] font-bold uppercase tracking-tighter">Ethiopian Birr (ETB)</p>
+                        <p className={theme === 'light' ? 'text-slate-400 text-[10px] font-bold uppercase tracking-tighter' : 'text-purple-300/50 text-[10px] font-bold uppercase tracking-tighter'}>Ethiopian Birr (ETB)</p>
                     </div>
                 </div>
 
                 {/* MRR */}
-                <div className="group relative overflow-hidden rounded-3xl bg-white/5 backdrop-blur-xl border border-white/10 p-6 hover:scale-[1.02] transition-all duration-300 shadow-2xl">
+                <div className={`group relative overflow-hidden rounded-3xl backdrop-blur-xl border p-6 hover:scale-[1.02] transition-all duration-300 shadow-2xl ${theme === 'light' ? 'bg-white border-slate-200 shadow-slate-200/50' : 'bg-white/5 border-white/10'}`}>
                     <div className="relative">
                         <div className="flex items-center justify-between mb-4">
-                            <p className="text-purple-300 text-[10px] font-black uppercase tracking-widest">MRR</p>
+                            <p className={theme === 'light' ? 'text-slate-500 text-[10px] font-black uppercase tracking-widest' : 'text-purple-300 text-[10px] font-black uppercase tracking-widest'}>MRR</p>
                             <div className="bg-purple-500/20 p-3 rounded-2xl">
                                 <Calendar className="w-6 h-6 text-purple-400" />
                             </div>
                         </div>
-                        <h3 className="text-3xl font-black text-white mb-1">
+                        <h3 className={`text-3xl font-black mb-1 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                             {revenueData?.mrr.toLocaleString()}
                         </h3>
-                        <p className="text-purple-300/50 text-[10px] font-bold uppercase tracking-tighter">Monthly Recurring</p>
+                        <p className={theme === 'light' ? 'text-slate-400 text-[10px] font-bold uppercase tracking-tighter' : 'text-purple-300/50 text-[10px] font-bold uppercase tracking-tighter'}>Monthly Recurring</p>
                     </div>
                 </div>
 
                 {/* ARR */}
-                <div className="group relative overflow-hidden rounded-3xl bg-white/5 backdrop-blur-xl border border-white/10 p-6 hover:scale-[1.02] transition-all duration-300 shadow-2xl">
+                <div className={`group relative overflow-hidden rounded-3xl backdrop-blur-xl border p-6 hover:scale-[1.02] transition-all duration-300 shadow-2xl ${theme === 'light' ? 'bg-white border-slate-200 shadow-slate-200/50' : 'bg-white/5 border-white/10'}`}>
                     <div className="relative">
                         <div className="flex items-center justify-between mb-4">
-                            <p className="text-purple-300 text-[10px] font-black uppercase tracking-widest">ARR</p>
+                            <p className={theme === 'light' ? 'text-slate-500 text-[10px] font-black uppercase tracking-widest' : 'text-purple-300 text-[10px] font-black uppercase tracking-widest'}>ARR</p>
                             <div className="bg-emerald-500/20 p-3 rounded-2xl">
                                 <TrendingUp className="w-6 h-6 text-emerald-400" />
                             </div>
                         </div>
-                        <h3 className="text-3xl font-black text-white mb-1">
+                        <h3 className={`text-3xl font-black mb-1 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                             {revenueData?.arr.toLocaleString()}
                         </h3>
-                        <p className="text-purple-300/50 text-[10px] font-bold uppercase tracking-tighter">Annual Recurring</p>
+                        <p className={theme === 'light' ? 'text-slate-400 text-[10px] font-bold uppercase tracking-tighter' : 'text-purple-300/50 text-[10px] font-bold uppercase tracking-tighter'}>Annual Recurring</p>
                     </div>
                 </div>
 
                 {/* Growth Rate */}
-                <div className={`group relative overflow-hidden rounded-3xl bg-white/5 backdrop-blur-xl border border-white/10 p-6 hover:scale-[1.02] transition-all duration-300 shadow-2xl`}>
+                <div className={`group relative overflow-hidden rounded-3xl backdrop-blur-xl border p-6 hover:scale-[1.02] transition-all duration-300 shadow-2xl ${theme === 'light' ? 'bg-white border-slate-200 shadow-slate-200/50' : 'bg-white/5 border-white/10'}`}>
                     <div className="relative">
                         <div className="flex items-center justify-between mb-4">
-                            <p className="text-purple-300 text-[10px] font-black uppercase tracking-widest">Growth Rate</p>
+                            <p className={theme === 'light' ? 'text-slate-500 text-[10px] font-black uppercase tracking-widest' : 'text-purple-300 text-[10px] font-black uppercase tracking-widest'}>Growth Rate</p>
                             <div className={`p-3 rounded-2xl ${revenueData?.growthRate >= 0 ? 'bg-emerald-500/20' : 'bg-rose-500/20'}`}>
                                 {revenueData?.growthRate >= 0 ?
                                     <ArrowUpRight className="w-6 h-6 text-emerald-400" /> :
@@ -166,10 +166,10 @@ export default function AdminRevenuePage() {
                                 }
                             </div>
                         </div>
-                        <h3 className="text-3xl font-black text-white mb-1">
+                        <h3 className={`text-3xl font-black mb-1 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                             {revenueData?.growthRate >= 0 ? '+' : ''}{Math.abs(revenueData?.growthRate || 0)}%
                         </h3>
-                        <p className="text-purple-300/50 text-[10px] font-bold uppercase tracking-tighter">Month over Month</p>
+                        <p className={theme === 'light' ? 'text-slate-400 text-[10px] font-bold uppercase tracking-tighter' : 'text-purple-300/50 text-[10px] font-bold uppercase tracking-tighter'}>Month over Month</p>
                     </div>
                 </div>
             </div>
@@ -177,8 +177,8 @@ export default function AdminRevenuePage() {
             {/* Charts Row */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
                 {/* Revenue Trend */}
-                <div className="bg-white/5 backdrop-blur-xl rounded-3xl border border-white/10 p-6 shadow-2xl">
-                    <h3 className="text-xl font-bold text-white mb-6 flex items-center">
+                <div className={`backdrop-blur-xl rounded-3xl border p-6 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                    <h3 className={`text-xl font-bold mb-6 flex items-center ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                         <div className="bg-purple-500/20 p-2 rounded-lg mr-3">
                             <TrendingUp className="w-5 h-5 text-purple-400" />
                         </div>
@@ -192,9 +192,9 @@ export default function AdminRevenuePage() {
                                     <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.1} />
                                 </linearGradient>
                             </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" />
-                            <XAxis dataKey="month" stroke="#ffffff40" style={{ fontSize: '10px', fontWeight: 'bold' }} />
-                            <YAxis stroke="#ffffff40" style={{ fontSize: '10px', fontWeight: 'bold' }} />
+                            <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#00000010' : '#ffffff10'} />
+                            <XAxis dataKey="month" stroke={theme === 'light' ? '#00000040' : '#ffffff40'} style={{ fontSize: '10px', fontWeight: 'bold' }} />
+                            <YAxis stroke={theme === 'light' ? '#00000040' : '#ffffff40'} style={{ fontSize: '10px', fontWeight: 'bold' }} />
                             <Tooltip content={<CustomTooltip />} />
                             <Area type="monotone" dataKey="revenue" stroke="#8b5cf6" strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" name="Revenue (ETB)" />
                         </AreaChart>
@@ -202,8 +202,8 @@ export default function AdminRevenuePage() {
                 </div>
 
                 {/* Revenue by Plan */}
-                <div className="bg-white/5 backdrop-blur-xl rounded-3xl border border-white/10 p-6 shadow-2xl">
-                    <h3 className="text-xl font-bold text-white mb-6 flex items-center">
+                <div className={`backdrop-blur-xl rounded-3xl border p-6 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                    <h3 className={`text-xl font-bold mb-6 flex items-center ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                         <div className="bg-cyan-500/20 p-2 rounded-lg mr-3">
                             <Calendar className="w-5 h-5 text-cyan-400" />
                         </div>
@@ -232,7 +232,7 @@ export default function AdminRevenuePage() {
                         {(revenueData?.revenueByPlan || []).map((entry, index) => (
                             <div key={index} className="flex items-center gap-2">
                                 <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }}></div>
-                                <span className="text-[10px] font-black uppercase text-purple-300 tracking-widest">{entry.plan_type}</span>
+                                <span className={`text-[10px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-purple-300'}`}>{entry.plan_type}</span>
                             </div>
                         ))}
                     </div>
@@ -242,52 +242,52 @@ export default function AdminRevenuePage() {
             {/* Bottom Row */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Payment Stats */}
-                <div className="bg-white/5 backdrop-blur-xl rounded-3xl border border-white/10 p-8 shadow-2xl">
-                    <h3 className="text-xl font-bold text-white mb-8 flex items-center">
+                <div className={`backdrop-blur-xl rounded-3xl border p-8 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                    <h3 className={`text-xl font-bold mb-8 flex items-center ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                         <div className="bg-emerald-500/20 p-2 rounded-lg mr-3 shadow-inner">
                             <CreditCard className="w-5 h-5 text-emerald-400" />
                         </div>
                         Payment Health
                     </h3>
                     <div className="relative flex flex-col items-center justify-center mb-8">
-                        <div className="text-6xl font-black text-white">{revenueData?.successRate}%</div>
+                        <div className={`text-6xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{revenueData?.successRate}%</div>
                         <div className="text-[10px] font-black uppercase tracking-[0.3em] text-emerald-400 mt-2">Success Rate</div>
-                        <div className="mt-4 w-full h-2 bg-white/5 rounded-full overflow-hidden">
+                        <div className={`mt-4 w-full h-2 rounded-full overflow-hidden ${theme === 'light' ? 'bg-slate-100' : 'bg-white/5'}`}>
                             <div className="h-full bg-emerald-500" style={{ width: `${revenueData?.successRate}%` }}></div>
                         </div>
                     </div>
                     <div className="grid grid-cols-3 gap-4">
                         <div className="text-center">
-                            <p className="text-[10px] font-black text-purple-300 uppercase mb-1">Total</p>
-                            <p className="text-xl font-bold text-white">{revenueData?.paymentStats?.total || 0}</p>
+                            <p className={`text-[10px] font-black uppercase mb-1 ${theme === 'light' ? 'text-slate-400' : 'text-purple-300'}`}>Total</p>
+                            <p className={`text-xl font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{revenueData?.paymentStats?.total || 0}</p>
                         </div>
                         <div className="text-center">
-                            <p className="text-[10px] font-black text-emerald-400 uppercase mb-1">OK</p>
-                            <p className="text-xl font-bold text-white">{revenueData?.paymentStats?.successful || 0}</p>
+                            <p className={`text-[10px] font-black uppercase mb-1 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`}>OK</p>
+                            <p className={`text-xl font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{revenueData?.paymentStats?.successful || 0}</p>
                         </div>
                         <div className="text-center">
-                            <p className="text-[10px] font-black text-rose-400 uppercase mb-1">Fail</p>
-                            <p className="text-xl font-bold text-white">{revenueData?.paymentStats?.failed || 0}</p>
+                            <p className={`text-[10px] font-black uppercase mb-1 ${theme === 'light' ? 'text-rose-600' : 'text-rose-400'}`}>Fail</p>
+                            <p className={`text-xl font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{revenueData?.paymentStats?.failed || 0}</p>
                         </div>
                     </div>
                 </div>
 
                 {/* Top Customers */}
-                <div className="lg:col-span-2 bg-white/5 backdrop-blur-xl rounded-3xl border border-white/10 p-8 shadow-2xl">
-                    <h3 className="text-xl font-bold text-white mb-8">Top Revenue Sources</h3>
+                <div className={`lg:col-span-2 backdrop-blur-xl rounded-3xl border p-8 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                    <h3 className={`text-xl font-bold mb-8 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Top Revenue Sources</h3>
                     <div className="space-y-4">
                         {(revenueData?.topCustomers || []).map((customer, index) => (
-                            <div key={index} className="flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/5 transition-all">
+                            <div key={index} className={`flex items-center justify-between p-4 border transition-all ${theme === 'light' ? 'bg-slate-50 border-slate-100 hover:bg-white hover:border-indigo-200' : 'bg-white/5 border-white/5 hover:bg-white/10'}`}>
                                 <div className="flex items-center gap-4">
                                     <div className="h-10 w-10 rounded-full bg-indigo-500 flex items-center justify-center font-black text-white shadow-lg">#{index + 1}</div>
                                     <div>
-                                        <p className="font-bold text-white">{customer.shop_name}</p>
-                                        <p className="text-[10px] font-bold text-purple-400 uppercase tracking-tighter">{customer.owner_name}</p>
+                                        <p className={`font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{customer.shop_name}</p>
+                                        <p className={`text-[10px] font-bold uppercase tracking-tighter ${theme === 'light' ? 'text-indigo-600' : 'text-purple-400'}`}>{customer.owner_name}</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-lg font-black text-emerald-400">{customer.total_paid.toLocaleString()} ETB</p>
-                                    <p className="text-[10px] font-bold text-purple-300 uppercase">{customer.payment_count} TXNs</p>
+                                    <p className={`text-lg font-black ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`}>{customer.total_paid.toLocaleString()} ETB</p>
+                                    <p className={`text-[10px] font-bold uppercase ${theme === 'light' ? 'text-slate-400' : 'text-purple-300'}`}>{customer.payment_count} TXNs</p>
                                 </div>
                             </div>
                         ))}

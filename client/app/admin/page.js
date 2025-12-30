@@ -179,30 +179,30 @@ export default function AdminDashboard() {
 
             {/* System Controls */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                <div className="relative overflow-hidden rounded-2xl bg-white/5 backdrop-blur-xl border border-white/10 p-6 shadow-2xl">
+                <div className={`relative overflow-hidden rounded-2xl backdrop-blur-xl border p-6 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200 shadow-slate-200/50' : 'bg-white/5 border-white/10'}`}>
                     <div className="flex items-center justify-between">
                         <div>
-                            <h3 className="text-xl font-bold text-white mb-1">Payment Requirement</h3>
-                            <p className="text-purple-200 text-sm">Control if clients need to pay for access</p>
+                            <h3 className={`text-xl font-bold mb-1 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Payment Requirement</h3>
+                            <p className={theme === 'light' ? 'text-slate-500 text-sm font-medium' : 'text-purple-200 text-sm'}>Control if clients need to pay for access</p>
                         </div>
                         <button
                             onClick={togglePayment}
-                            className={`relative inline-flex h-9 w-16 items-center rounded-full transition-all duration-300 ${paymentEnabled ? 'bg-gradient-to-r from-purple-500 to-pink-500 shadow-lg shadow-purple-500/30' : 'bg-white/10'}`}
+                            className={`relative inline-flex h-9 w-16 items-center rounded-full transition-all duration-300 ${paymentEnabled ? 'bg-gradient-to-r from-purple-500 to-pink-500 shadow-lg shadow-purple-500/30' : (theme === 'light' ? 'bg-slate-200' : 'bg-white/10')}`}
                         >
                             <span className={`inline-block h-7 w-7 transform rounded-full bg-white transition-transform duration-300 ${paymentEnabled ? 'translate-x-8' : 'translate-x-1'}`} />
                         </button>
                     </div>
                 </div>
 
-                <div className="relative overflow-hidden rounded-2xl bg-white/5 backdrop-blur-xl border border-white/10 p-6 shadow-2xl">
+                <div className={`relative overflow-hidden rounded-2xl backdrop-blur-xl border p-6 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200 shadow-slate-200/50' : 'bg-white/5 border-white/10'}`}>
                     <div className="flex items-center justify-between">
                         <div>
-                            <h3 className="text-xl font-bold text-white mb-1">Agent System</h3>
-                            <p className="text-purple-200 text-sm">Enable/Disable referral and commission system</p>
+                            <h3 className={`text-xl font-bold mb-1 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Agent System</h3>
+                            <p className={theme === 'light' ? 'text-slate-500 text-sm font-medium' : 'text-purple-200 text-sm'}>Enable/Disable referral and commission system</p>
                         </div>
                         <button
                             onClick={toggleAgentSystem}
-                            className={`relative inline-flex h-9 w-16 items-center rounded-full transition-all duration-300 ${agentSystemEnabled ? 'bg-gradient-to-r from-indigo-500 to-blue-500 shadow-lg shadow-indigo-500/30' : 'bg-white/10'}`}
+                            className={`relative inline-flex h-9 w-16 items-center rounded-full transition-all duration-300 ${agentSystemEnabled ? 'bg-gradient-to-r from-indigo-500 to-blue-500 shadow-lg shadow-indigo-500/30' : (theme === 'light' ? 'bg-slate-200' : 'bg-white/10')}`}
                         >
                             <span className={`inline-block h-7 w-7 transform rounded-full bg-white transition-transform duration-300 ${agentSystemEnabled ? 'translate-x-8' : 'translate-x-1'}`} />
                         </button>
@@ -220,9 +220,9 @@ export default function AdminDashboard() {
 
             {/* Revenue Overview Section */}
             {revenueData && (
-                <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-8 mb-8 shadow-2xl">
+                <div className={`backdrop-blur-xl border rounded-2xl p-8 mb-8 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200 shadow-slate-200/50' : 'bg-white/5 border-white/10'}`}>
                     <div className="flex items-center justify-between mb-8">
-                        <h3 className="text-xl font-bold text-white flex items-center">
+                        <h3 className={`text-xl font-bold flex items-center ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                             <div className="bg-purple-500/20 p-2 rounded-lg mr-3">
                                 <TrendingUp className="w-5 h-5 text-purple-400" />
                             </div>
@@ -232,38 +232,38 @@ export default function AdminDashboard() {
                             variant="outline"
                             size="sm"
                             onClick={() => router.push('/admin/revenue')}
-                            className="bg-white/5 hover:bg-white/10 border-white/10 text-white"
+                            className={theme === 'light' ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/5 hover:bg-white/10 border-white/10 text-white'}
                         >
                             View Detailed Analytics →
                         </Button>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-                        <div className="text-center group p-4 rounded-xl hover:bg-white/5 transition-all duration-300">
-                            <p className="text-purple-200 text-sm mb-2">Total Revenue</p>
-                            <p className="text-3xl font-bold text-blue-400">
+                        <div className={`text-center group p-4 rounded-xl transition-all duration-300 ${theme === 'light' ? 'hover:bg-slate-50' : 'hover:bg-white/5'}`}>
+                            <p className={theme === 'light' ? 'text-slate-500 text-sm mb-2 font-bold uppercase tracking-widest' : 'text-purple-200 text-sm mb-2'}>Total Revenue</p>
+                            <p className={`text-3xl font-bold ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`}>
                                 {revenueData.totalRevenue?.toLocaleString() || 0} <span className="text-sm">ETB</span>
                             </p>
                         </div>
-                        <div className="text-center group p-4 rounded-xl hover:bg-white/5 transition-all duration-300">
-                            <p className="text-purple-200 text-sm mb-2">MRR</p>
-                            <p className="text-3xl font-bold text-purple-400">
+                        <div className={`text-center group p-4 rounded-xl transition-all duration-300 ${theme === 'light' ? 'hover:bg-slate-50' : 'hover:bg-white/5'}`}>
+                            <p className={theme === 'light' ? 'text-slate-500 text-sm mb-2 font-bold uppercase tracking-widest' : 'text-purple-200 text-sm mb-2'}>MRR</p>
+                            <p className={`text-3xl font-bold ${theme === 'light' ? 'text-purple-600' : 'text-purple-400'}`}>
                                 {revenueData.mrr?.toLocaleString() || 0} <span className="text-sm">ETB</span>
                             </p>
-                            <p className="text-[10px] text-purple-300 mt-1 uppercase tracking-tighter">Monthly Recurring</p>
+                            <p className={`text-[10px] uppercase tracking-tighter mt-1 ${theme === 'light' ? 'text-slate-400 font-black' : 'text-purple-300'}`}>Monthly Recurring</p>
                         </div>
-                        <div className="text-center group p-4 rounded-xl hover:bg-white/5 transition-all duration-300">
-                            <p className="text-purple-200 text-sm mb-2">ARR</p>
-                            <p className="text-3xl font-bold text-green-400">
+                        <div className={`text-center group p-4 rounded-xl transition-all duration-300 ${theme === 'light' ? 'hover:bg-slate-50' : 'hover:bg-white/5'}`}>
+                            <p className={theme === 'light' ? 'text-slate-500 text-sm mb-2 font-bold uppercase tracking-widest' : 'text-purple-200 text-sm mb-2'}>ARR</p>
+                            <p className={`text-3xl font-bold ${theme === 'light' ? 'text-green-600' : 'text-green-400'}`}>
                                 {revenueData.arr?.toLocaleString() || 0} <span className="text-sm">ETB</span>
                             </p>
-                            <p className="text-[10px] text-green-300 mt-1 uppercase tracking-tighter">Annual Recurring</p>
+                            <p className={`text-[10px] uppercase tracking-tighter mt-1 ${theme === 'light' ? 'text-slate-400 font-black' : 'text-green-300'}`}>Annual Recurring</p>
                         </div>
-                        <div className="text-center group p-4 rounded-xl hover:bg-white/5 transition-all duration-300">
-                            <p className="text-purple-200 text-sm mb-2">Growth Rate</p>
-                            <p className={`text-3xl font-bold ${revenueData.growthRate >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                        <div className={`text-center group p-4 rounded-xl transition-all duration-300 ${theme === 'light' ? 'hover:bg-slate-50' : 'hover:bg-white/5'}`}>
+                            <p className={theme === 'light' ? 'text-slate-500 text-sm mb-2 font-bold uppercase tracking-widest' : 'text-purple-200 text-sm mb-2'}>Growth Rate</p>
+                            <p className={`text-3xl font-bold ${revenueData.growthRate >= 0 ? (theme === 'light' ? 'text-emerald-600' : 'text-emerald-400') : (theme === 'light' ? 'text-red-600' : 'text-red-400')}`}>
                                 {revenueData.growthRate >= 0 ? '+' : ''}{revenueData.growthRate}%
                             </p>
-                            <p className="text-[10px] text-purple-300 mt-1 uppercase tracking-tighter">Month over Month</p>
+                            <p className={`text-[10px] uppercase tracking-tighter mt-1 ${theme === 'light' ? 'text-slate-400 font-black' : 'text-purple-300'}`}>Month over Month</p>
                         </div>
                     </div>
                 </div>
@@ -271,8 +271,8 @@ export default function AdminDashboard() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
                 {/* Subscription Breakdown */}
-                <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl">
-                    <h3 className="text-xl font-bold text-white mb-6 flex items-center">
+                <div className={`backdrop-blur-xl border rounded-2xl p-6 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                    <h3 className={`text-xl font-bold mb-6 flex items-center ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                         <div className="bg-blue-500/20 p-2 rounded-lg mr-3">
                             <Activity className="w-5 h-5 text-blue-400" />
                         </div>
@@ -283,11 +283,11 @@ export default function AdminDashboard() {
                             <div
                                 key={idx}
                                 onClick={() => handleShowSubscriptionDetails(item.subscription_status)}
-                                className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all duration-300 cursor-pointer group"
+                                className={`flex items-center justify-between p-3 rounded-xl border transition-all duration-300 cursor-pointer group ${theme === 'light' ? 'bg-slate-50 border-slate-100 hover:bg-slate-100/80 hover:border-indigo-200' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}
                             >
-                                <span className="text-purple-200 capitalize font-medium group-hover:text-white transition-colors">{item.subscription_status}</span>
+                                <span className={`capitalize font-medium transition-colors ${theme === 'light' ? 'text-slate-600 group-hover:text-indigo-700' : 'text-purple-200 group-hover:text-white'}`}>{item.subscription_status}</span>
                                 <div className="flex items-center gap-2">
-                                    <span className="font-bold text-white text-lg">{item.count}</span>
+                                    <span className={`font-bold text-lg ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{item.count}</span>
                                     <ArrowRight className="w-4 h-4 text-purple-400 opacity-0 group-hover:opacity-100 transition-all" />
                                 </div>
                             </div>
@@ -296,39 +296,39 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Churn Rate */}
-                <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl flex flex-col items-center justify-center text-center">
-                    <h3 className="text-xl font-bold text-white mb-6 uppercase tracking-wider text-purple-300">Churn Rate</h3>
+                <div className={`backdrop-blur-xl border rounded-2xl p-6 shadow-2xl flex flex-col items-center justify-center text-center transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                    <h3 className={`text-xl font-bold mb-6 uppercase tracking-wider ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Churn Rate</h3>
                     <div className="relative">
-                        <div className="text-6xl font-black text-white mb-2">{stats?.churnRate || '0%'}</div>
-                        <div className="w-full h-1 bg-gradient-to-r from-transparent via-purple-500 to-transparent"></div>
+                        <div className={`text-6xl font-black mb-2 animate-pulse-subtle ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{stats?.churnRate || '0%'}</div>
+                        <div className={`w-full h-1 bg-gradient-to-r from-transparent via-purple-500 to-transparent`}></div>
                     </div>
-                    <p className="text-purple-200 mt-4 font-medium">Last 30 days retention impact</p>
+                    <p className={`mt-4 font-medium ${theme === 'light' ? 'text-slate-500' : 'text-purple-200'}`}>Last 30 days retention impact</p>
                 </div>
             </div>
 
             {/* Commission Management Table */}
-            <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl mb-8">
-                <h3 className="text-xl font-bold text-white mb-6">Commission Management</h3>
+            <div className={`backdrop-blur-xl border rounded-2xl p-6 shadow-2xl mb-8 transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                <h3 className={`text-xl font-bold mb-6 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Commission Management</h3>
                 <div className="overflow-x-auto">
                     <table className="w-full">
                         <thead>
-                            <tr className="border-b border-white/10">
-                                <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest">Agent</th>
-                                <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest">Shop</th>
-                                <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest">Amount</th>
-                                <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest">Status</th>
-                                <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest text-right">Actions</th>
+                            <tr className={`border-b ${theme === 'light' ? 'border-slate-100' : 'border-white/10'}`}>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Agent</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Shop</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Amount</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Status</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest text-right ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5">
+                        <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-50' : 'divide-white/5'}`}>
                             {commissions.map((c) => (
-                                <tr key={c.id} className="group hover:bg-white/5 transition-all duration-300">
+                                <tr key={c.id} className={`group transition-all duration-300 ${theme === 'light' ? 'hover:bg-slate-50/50' : 'hover:bg-white/5'}`}>
                                     <td className="py-4 px-4">
-                                        <div className="text-sm text-white font-medium">{c.agent_name}</div>
-                                        <div className="text-[10px] text-purple-300/60">{c.agent_email}</div>
+                                        <div className={`text-sm font-medium ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{c.agent_name}</div>
+                                        <div className={`text-[10px] ${theme === 'light' ? 'text-slate-400 font-bold' : 'text-purple-300/60'}`}>{c.agent_email}</div>
                                     </td>
-                                    <td className="py-4 px-4 text-sm text-purple-200">{c.shop_name}</td>
-                                    <td className="py-4 px-4 text-sm font-black text-indigo-400">{c.amount} ETB</td>
+                                    <td className={`py-4 px-4 text-sm ${theme === 'light' ? 'text-slate-600 font-medium' : 'text-purple-200'}`}>{c.shop_name}</td>
+                                    <td className={`py-4 px-4 text-sm font-black ${theme === 'light' ? 'text-indigo-700' : 'text-indigo-400'}`}>{c.amount} ETB</td>
                                     <td className="py-4 px-4">
                                         <span className={`px-3 py-1 text-[10px] font-bold rounded-full uppercase tracking-tighter ${c.status === 'paid'
                                             ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
@@ -355,31 +355,31 @@ export default function AdminDashboard() {
                 </div>
             </div>
 
-            <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl mb-8">
-                <h3 className="text-xl font-bold text-white mb-6">Recent Users</h3>
+            <div className={`backdrop-blur-xl border rounded-2xl p-6 shadow-2xl mb-8 transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                <h3 className={`text-xl font-bold mb-6 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Recent Users</h3>
                 <div className="overflow-x-auto">
                     <table className="w-full">
                         <thead>
-                            <tr className="border-b border-white/10">
-                                <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest">Name</th>
-                                <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest">Email</th>
-                                <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest">Role</th>
-                                <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest">Status</th>
-                                <th className="text-left py-4 px-4 text-xs font-bold text-purple-300 uppercase tracking-widest text-right text-indigo-300">Shop ID</th>
+                            <tr className={`border-b ${theme === 'light' ? 'border-slate-100' : 'border-white/10'}`}>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Name</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Email</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Role</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Status</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest text-right ${theme === 'light' ? 'text-indigo-700' : 'text-indigo-300'}`}>Shop ID</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5">
+                        <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-50' : 'divide-white/5'}`}>
                             {users.slice(0, 5).map((u) => (
-                                <tr key={u.id} className="group hover:bg-white/5 transition-all duration-300">
-                                    <td className="py-4 px-4 text-sm text-white font-medium">{u.name}</td>
-                                    <td className="py-4 px-4 text-sm text-purple-200">{u.email}</td>
-                                    <td className="py-4 px-4 text-sm text-purple-200">{u.role}</td>
+                                <tr key={u.id} className={`group transition-all duration-300 ${theme === 'light' ? 'hover:bg-slate-50/50' : 'hover:bg-white/5'}`}>
+                                    <td className={`py-4 px-4 text-sm font-medium ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{u.name}</td>
+                                    <td className={`py-4 px-4 text-sm ${theme === 'light' ? 'text-slate-600' : 'text-purple-200'}`}>{u.email}</td>
+                                    <td className={`py-4 px-4 text-sm ${theme === 'light' ? 'text-slate-600 font-bold' : 'text-purple-200'}`}>{u.role}</td>
                                     <td className="py-4 px-4">
                                         <span className={`px-3 py-1 text-[10px] font-bold rounded-full uppercase tracking-tighter ${u.status === 'active' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
                                             {u.status}
                                         </span>
                                     </td>
-                                    <td className="py-4 px-4 text-sm text-right font-mono text-indigo-300">#{u.shop_id || 'N/A'}</td>
+                                    <td className={`py-4 px-4 text-sm text-right font-mono font-bold ${theme === 'light' ? 'text-indigo-700' : 'text-indigo-300'}`}>#{u.shop_id || 'N/A'}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -388,37 +388,37 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl">
-                    <h3 className="text-xl font-bold text-white mb-6">Recent Broadcasts</h3>
+                <div className={`backdrop-blur-xl border rounded-2xl p-6 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                    <h3 className={`text-xl font-bold mb-6 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Recent Broadcasts</h3>
                     <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                         {broadcasts.map((b, idx) => (
-                            <div key={idx} className="p-4 bg-white/5 rounded-xl border border-white/10">
+                            <div key={idx} className={`p-4 rounded-xl border ${theme === 'light' ? 'bg-slate-50 border-slate-100' : 'bg-white/5 border-white/10'}`}>
                                 <div className="flex items-start justify-between mb-2">
                                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-widest ${b.type === 'info' ? 'bg-blue-500/20 text-blue-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
                                         {b.type}
                                     </span>
-                                    <span className="text-[10px] text-purple-300 font-medium">{new Date(b.sent_at).toLocaleDateString()}</span>
+                                    <span className={`text-[10px] font-bold ${theme === 'light' ? 'text-slate-400 underline underline-offset-4 decoration-indigo-200' : 'text-purple-300'}`}>{new Date(b.sent_at).toLocaleDateString()}</span>
                                 </div>
-                                <p className="text-sm text-purple-100 leading-relaxed">{b.message}</p>
+                                <p className={`text-sm leading-relaxed ${theme === 'light' ? 'text-slate-600 font-medium' : 'text-purple-100'}`}>{b.message}</p>
                             </div>
                         ))}
                     </div>
                 </div>
 
-                <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl">
-                    <h3 className="text-xl font-bold text-white mb-6">Activity Logs</h3>
+                <div className={`backdrop-blur-xl border rounded-2xl p-6 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                    <h3 className={`text-xl font-bold mb-6 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Activity Logs</h3>
                     <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                         {logs.map((l, idx) => (
-                            <div key={idx} className="flex items-start space-x-4 p-3 rounded-xl hover:bg-white/5 transition-all">
+                            <div key={idx} className={`flex items-start space-x-4 p-3 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-slate-50' : 'hover:bg-white/5'}`}>
                                 <div className="bg-purple-500/20 p-2 rounded-lg mt-1 border border-purple-500/30">
                                     <Activity className="w-4 h-4 text-purple-400" />
                                 </div>
                                 <div className="flex-1">
-                                    <p className="text-sm text-white font-medium">
-                                        <span className="text-purple-300 font-black">{l.user_name || 'System'}</span> {l.action}
+                                    <p className={`text-sm font-medium ${theme === 'light' ? 'text-slate-700' : 'text-white'}`}>
+                                        <span className={`font-black ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>{l.user_name || 'System'}</span> {l.action}
                                     </p>
-                                    <p className="text-xs text-purple-200/60 mt-0.5 uppercase tracking-tighter font-bold">{l.description}</p>
-                                    <p className="text-[10px] text-purple-400 mt-2 font-mono">{new Date(l.created_at).toLocaleString()}</p>
+                                    <p className={`text-xs mt-0.5 uppercase tracking-tighter font-bold ${theme === 'light' ? 'text-slate-400' : 'text-purple-200/60'}`}>{l.description}</p>
+                                    <p className={`text-[10px] mt-2 font-mono font-bold ${theme === 'light' ? 'text-slate-400' : 'text-purple-400'}`}>{new Date(l.created_at).toLocaleString()}</p>
                                 </div>
                             </div>
                         ))}
@@ -431,40 +431,40 @@ export default function AdminDashboard() {
                 isOpen={showBroadcastModal}
                 onClose={() => setShowBroadcastModal(false)}
                 title="System Broadcast Protocol"
-                className="bg-slate-900/90 backdrop-blur-2xl border border-white/20"
+                className={`backdrop-blur-2xl border transition-colors duration-300 ${theme === 'light' ? 'bg-white/95 border-slate-200 shadow-slate-200/50' : 'bg-slate-900/90 border-white/20'}`}
             >
                 <div className="space-y-6 p-4">
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-xs font-black text-purple-400 mb-2 uppercase tracking-[0.2em]">Priority</label>
+                            <label className={`block text-xs font-black mb-2 uppercase tracking-[0.2em] ${theme === 'light' ? 'text-indigo-600' : 'text-purple-400'}`}>Priority</label>
                             <select
                                 value={broadcastData.type}
                                 onChange={(e) => setBroadcastData({ ...broadcastData, type: e.target.value })}
-                                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white outline-none focus:border-purple-500"
+                                className={`w-full px-4 py-3 border rounded-xl outline-none focus:border-indigo-500 font-bold ${theme === 'light' ? 'bg-slate-50 border-slate-200 text-slate-900' : 'bg-white/5 border-white/10 text-white'}`}
                             >
-                                <option value="info" className="bg-slate-900">Info</option>
-                                <option value="warning" className="bg-slate-900">Warning</option>
+                                <option value="info" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Info</option>
+                                <option value="warning" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Warning</option>
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-black text-purple-400 mb-2 uppercase tracking-[0.2em]">Target</label>
+                            <label className={`block text-xs font-black mb-2 uppercase tracking-[0.2em] ${theme === 'light' ? 'text-indigo-600' : 'text-purple-400'}`}>Target</label>
                             <select
                                 value={broadcastData.target_role || ''}
                                 onChange={(e) => setBroadcastData({ ...broadcastData, target_role: e.target.value || null })}
-                                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white outline-none focus:border-purple-500"
+                                className={`w-full px-4 py-3 border rounded-xl outline-none focus:border-indigo-500 font-bold ${theme === 'light' ? 'bg-slate-50 border-slate-200 text-slate-900' : 'bg-white/5 border-white/10 text-white'}`}
                             >
-                                <option value="" className="bg-slate-900">All</option>
-                                <option value="Agent" className="bg-slate-900">Agents</option>
+                                <option value="" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>All</option>
+                                <option value="Agent" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Agents</option>
                             </select>
                         </div>
                     </div>
                     <div>
-                        <label className="block text-xs font-black text-purple-400 mb-2 uppercase tracking-[0.2em]">Message</label>
+                        <label className={`block text-xs font-black mb-2 uppercase tracking-[0.2em] ${theme === 'light' ? 'text-indigo-600' : 'text-purple-400'}`}>Message</label>
                         <textarea
                             value={broadcastData.message}
                             onChange={(e) => setBroadcastData({ ...broadcastData, message: e.target.value })}
                             rows={4}
-                            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white outline-none focus:border-purple-500 resize-none"
+                            className={`w-full px-4 py-3 border rounded-xl outline-none focus:border-indigo-500 resize-none font-medium ${theme === 'light' ? 'bg-slate-50 border-slate-200 text-slate-900' : 'bg-white/5 border-white/10 text-white'}`}
                             placeholder="Enter transmission data..."
                         />
                     </div>
@@ -480,21 +480,21 @@ export default function AdminDashboard() {
                 isOpen={showSubscriptionModal}
                 onClose={() => setShowSubscriptionModal(false)}
                 title={`${selectedSubscription} Subscribers`}
-                className="bg-slate-900/90 backdrop-blur-2xl border border-white/20"
+                className={`backdrop-blur-2xl border transition-colors duration-300 ${theme === 'light' ? 'bg-white/95 border-slate-200 shadow-slate-200/50 text-slate-900' : 'bg-slate-900/90 border-white/20'}`}
             >
                 <div className="max-h-[60vh] overflow-y-auto p-2">
                     <table className="w-full">
                         <thead>
-                            <tr className="border-b border-white/10">
-                                <th className="text-left py-3 px-4 text-[10px] font-black text-purple-300 uppercase tracking-widest">User</th>
-                                <th className="text-left py-3 px-4 text-[10px] font-black text-purple-300 uppercase tracking-widest">Email</th>
+                            <tr className={`border-b ${theme === 'light' ? 'border-slate-100' : 'border-white/10'}`}>
+                                <th className={`text-left py-3 px-4 text-[10px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>User</th>
+                                <th className={`text-left py-3 px-4 text-[10px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Email</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5">
+                        <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-50' : 'divide-white/5'}`}>
                             {users.filter(u => u.subscription_status === selectedSubscription).map((u) => (
-                                <tr key={u.id}>
-                                    <td className="py-3 px-4 text-sm text-white">{u.shop_name || u.name}</td>
-                                    <td className="py-3 px-4 text-sm text-purple-200">{u.email}</td>
+                                <tr key={u.id} className={theme === 'light' ? 'hover:bg-slate-50/50' : 'hover:bg-white/5'}>
+                                    <td className={`py-3 px-4 text-sm font-medium ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{u.shop_name || u.name}</td>
+                                    <td className={`py-3 px-4 text-sm ${theme === 'light' ? 'text-slate-500' : 'text-purple-200'}`}>{u.email}</td>
                                 </tr>
                             ))}
                         </tbody>

@@ -90,5 +90,18 @@
     "unit_profit": "ናይ ሓደ ርብሒ",
     "purchase_price": "ናይ መግዝኢ ዋጋ",
     "selling_price": "ናይ መሸጪ ዋጋ",
-    "filters": "ማጽረዪታት"
+    "filters": "ማጽረዪታት",
+    "hero_title_1": "ኢኮ-ሲስተም ንግዲ",
+    "hero_title_2": "ዓመተ 2070",
+    "hero_subtitle": "ንዘመናዊ ድኳናት ዝኸውን ዝበለጸ ሞተር ንግዲ። ብዳታ ዝምራሕ፣ ንመጻኢ ዝተሃንጸ።",
+    "get_started": "ሲስተም አስጀምር",
+    "learn_more": "አጠቃላይ ረአይ",
+    "feature_1_title": "ኒውራል POS",
+    "feature_1_desc": "ብጣዕሚ ቅልጡፍ ዝኾነ መስርሕ ንግዲ።",
+    "feature_2_title": "ኳንተም ክምችት",
+    "feature_2_desc": "ብዝተራቀቁ አልጎሪዝማት ዝምራሕ ምሕደራ ክምችት።",
+    "feature_3_title": "ሆሎግራፊክ ትንተና",
+    "feature_3_desc": "ንዕቤት ንግድኹም ዝኸውን ዓሚቕ ትንተና።",
+    "sec_features_title": "ቀንዲ ሞጁላት",
+    "sec_features_subtitle": "ዕዳጋ ንምቁጽጻር ዘድልዩኹም ኩሎም ነገራት."
 }

@@ -98,38 +98,38 @@ export default function AdminEnterpriseControlsPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
                 {/* God Mode - Manual Subscription Override */}
-                <div className="bg-white/5 backdrop-blur-xl p-8 rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden group">
-                    <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
-                        <Shield className="w-32 h-32" />
+                <div className={`backdrop-blur-xl p-8 rounded-3xl border shadow-2xl relative overflow-hidden group transition-all duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                    <div className={`absolute top-0 right-0 p-8 transition-opacity ${theme === 'light' ? 'opacity-5 group-hover:opacity-10' : 'opacity-10 group-hover:opacity-20'}`}>
+                        <Shield className={`w-32 h-32 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`} />
                     </div>
-                    <h2 className="text-2xl font-black text-white mb-8 flex items-center gap-3">
+                    <h2 className={`text-2xl font-black mb-8 flex items-center gap-3 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                         <div className="bg-amber-500/20 p-2 rounded-xl">
-                            <Zap className="w-6 h-6 text-amber-400" />
+                            <Zap className="w-6 h-6 text-amber-500" />
                         </div>
                         GOD MODE ACCESS
                     </h2>
                     <form onSubmit={handleGrantAccess} className="space-y-6 relative z-10">
                         <div>
-                            <label className="block text-[10px] font-black text-amber-400 mb-3 uppercase tracking-[0.2em]">Shop Identifier</label>
+                            <label className={`block text-[10px] font-black mb-3 uppercase tracking-[0.2em] ${theme === 'light' ? 'text-amber-600' : 'text-amber-400'}`}>Shop Identifier</label>
                             <input
                                 type="number"
                                 value={grantForm.shopId}
                                 onChange={(e) => setGrantForm({ ...grantForm, shopId: e.target.value })}
-                                className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-amber-500 transition-all font-mono"
+                                className={`w-full px-6 py-4 border rounded-2xl outline-none transition-all font-mono ${theme === 'light' ? 'bg-slate-50 border-slate-200 text-slate-900 focus:border-amber-500' : 'bg-white/5 border-white/10 text-white focus:border-amber-500'}`}
                                 placeholder="ENTER SHOP ID"
                                 required
                             />
                         </div>
                         <div>
-                            <label className="block text-[10px] font-black text-amber-400 mb-3 uppercase tracking-[0.2em]">Access Duration</label>
+                            <label className={`block text-[10px] font-black mb-3 uppercase tracking-[0.2em] ${theme === 'light' ? 'text-amber-600' : 'text-amber-400'}`}>Access Duration</label>
                             <select
                                 value={grantForm.days}
                                 onChange={(e) => setGrantForm({ ...grantForm, days: e.target.value })}
-                                className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-amber-500 transition-all font-bold"
+                                className={`w-full px-6 py-4 border rounded-2xl outline-none transition-all font-bold ${theme === 'light' ? 'bg-slate-50 border-slate-200 text-slate-900 focus:border-amber-500' : 'bg-white/5 border-white/10 text-white focus:border-amber-500'}`}
                             >
-                                <option value="7" className="bg-slate-900 font-bold">7 DAYS (TRIAL)</option>
-                                <option value="30" className="bg-slate-900 font-bold">30 DAYS (STANDARD)</option>
-                                <option value="90" className="bg-slate-900 font-bold">90 DAYS (QUARTERLY)</option>
+                                <option value="7" className={theme === 'light' ? 'bg-white' : 'bg-slate-900 font-bold'}>7 DAYS (TRIAL)</option>
+                                <option value="30" className={theme === 'light' ? 'bg-white' : 'bg-slate-900 font-bold'}>30 DAYS (STANDARD)</option>
+                                <option value="90" className={theme === 'light' ? 'bg-white' : 'bg-slate-900 font-bold'}>90 DAYS (QUARTERLY)</option>
                             </select>
                         </div>
                         <Button
@@ -143,23 +143,23 @@ export default function AdminEnterpriseControlsPage() {
                 </div>
 
                 {/* Churn Analytics Summary */}
-                <div className="bg-white/5 backdrop-blur-xl p-8 rounded-3xl border border-white/10 shadow-2xl">
-                    <h2 className="text-2xl font-black text-white mb-8 flex items-center gap-3">
+                <div className={`backdrop-blur-xl p-8 rounded-3xl border shadow-2xl transition-all duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                    <h2 className={`text-2xl font-black mb-8 flex items-center gap-3 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                         <div className="bg-rose-500/20 p-2 rounded-xl">
-                            <AlertTriangle className="w-6 h-6 text-rose-400" />
+                            <AlertTriangle className="w-6 h-6 text-rose-500" />
                         </div>
                         CHURN WARNINGS
                     </h2>
                     <div className="grid grid-cols-1 gap-6">
-                        <div className="bg-rose-500/10 p-8 rounded-3xl border border-rose-500/20 text-center">
-                            <p className="text-[10px] font-black text-rose-400 uppercase tracking-widest mb-2">EXPIRED / EXPIRING (24H)</p>
-                            <p className="text-7xl font-black text-white">{churnWarnings.length}</p>
+                        <div className={`p-8 rounded-3xl border text-center ${theme === 'light' ? 'bg-rose-50 border-rose-100' : 'bg-rose-500/10 border-rose-500/20'}`}>
+                            <p className="text-[10px] font-black text-rose-500 uppercase tracking-widest mb-2">EXPIRED / EXPIRING (24H)</p>
+                            <p className={`text-7xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{churnWarnings.length}</p>
                         </div>
-                        <div className="bg-white/5 p-6 rounded-2xl border border-white/5">
-                            <h4 className="text-[10px] font-black text-purple-400 uppercase tracking-widest mb-4">RECOMMENDED PROTOCOLS</h4>
+                        <div className={`p-6 rounded-2xl border ${theme === 'light' ? 'bg-slate-50 border-slate-100' : 'bg-white/5 border-white/5'}`}>
+                            <h4 className={`text-[10px] font-black uppercase tracking-widest mb-4 ${theme === 'light' ? 'text-indigo-600' : 'text-purple-400'}`}>RECOMMENDED PROTOCOLS</h4>
                             <div className="grid grid-cols-2 gap-3">
                                 {['RETENTION EMAIL', 'DISCOUNT OFFER', 'SUPPORT SYNC', 'TEMP ACCESS'].map(protocol => (
-                                    <div key={protocol} className="px-3 py-2 rounded-lg bg-white/5 border border-white/5 text-[9px] font-black text-purple-200/50 flex items-center gap-2">
+                                    <div key={protocol} className={`px-3 py-2 rounded-lg border text-[9px] font-black flex items-center gap-2 ${theme === 'light' ? 'bg-white border-slate-200 text-slate-500' : 'bg-white/5 border-white/5 text-purple-200/50'}`}>
                                         <div className="w-1.5 h-1.5 rounded-full bg-purple-500" />
                                         {protocol}
                                     </div>
@@ -171,50 +171,50 @@ export default function AdminEnterpriseControlsPage() {
             </div>
 
             {/* Expiring Shops List */}
-            <div className="bg-white/5 backdrop-blur-xl p-8 rounded-3xl border border-white/10 shadow-2xl">
-                <h2 className="text-2xl font-black text-white mb-8 flex items-center gap-3">
+            <div className={`backdrop-blur-xl p-8 rounded-3xl border shadow-2xl transition-all duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                <h2 className={`text-2xl font-black mb-8 flex items-center gap-3 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
                     <div className="bg-purple-500/20 p-2 rounded-xl">
-                        <Clock className="w-6 h-6 text-purple-400" />
+                        <Clock className="w-6 h-6 text-purple-500" />
                     </div>
                     LIVE RISK MONITOR
                 </h2>
                 {churnWarnings.length === 0 ? (
                     <div className="text-center py-20">
                         <div className="bg-emerald-500/20 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
-                            <CheckCircle className="w-12 h-12 text-emerald-400" />
+                            <CheckCircle className="w-12 h-12 text-emerald-500" />
                         </div>
-                        <p className="text-2xl font-black text-white uppercase tracking-tighter">NETWORK HEALTH OPTIMAL</p>
-                        <p className="text-purple-300/40 text-sm font-bold mt-2">No active shops are currently at risk of churn.</p>
+                        <p className={`text-2xl font-black uppercase tracking-tighter ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>NETWORK HEALTH OPTIMAL</p>
+                        <p className={`text-sm font-bold mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-purple-300/40'}`}>No active shops are currently at risk of churn.</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {churnWarnings.map((shop) => (
                             <div
                                 key={shop.id}
-                                className="group p-6 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/5 transition-all duration-300"
+                                className={`group p-6 rounded-2xl border transition-all duration-300 ${theme === 'light' ? 'bg-slate-50 border-slate-100 hover:bg-white hover:border-indigo-200' : 'bg-white/5 border-white/5 hover:bg-white/10'}`}
                             >
                                 <div className="flex items-start justify-between mb-6">
                                     <div className="flex items-center gap-4">
                                         <div className="h-12 w-12 rounded-2xl bg-indigo-500/20 flex items-center justify-center border border-indigo-500/30">
-                                            <Store className="w-6 h-6 text-indigo-400" />
+                                            <Store className="w-6 h-6 text-indigo-500" />
                                         </div>
                                         <div>
-                                            <h3 className="text-lg font-black text-white">{shop.name}</h3>
-                                            <p className="text-[10px] font-black text-purple-300/50 uppercase tracking-tighter">ID: #{shop.id}</p>
+                                            <h3 className={`text-lg font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{shop.name}</h3>
+                                            <p className={`text-[10px] font-black uppercase tracking-tighter ${theme === 'light' ? 'text-slate-400' : 'text-purple-300/50'}`}>ID: #{shop.id}</p>
                                         </div>
                                     </div>
-                                    <div className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${shop.subscription_status === 'trial' ? 'bg-blue-500/10 text-blue-400' : 'bg-purple-500/10 text-purple-400'
+                                    <div className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${shop.subscription_status === 'trial' ? 'bg-blue-500/10 text-blue-500' : 'bg-purple-500/10 text-purple-600'
                                         }`}>
                                         {shop.subscription_status}
                                     </div>
                                 </div>
                                 <div className="space-y-3 mb-8">
-                                    <div className="flex items-center gap-3 text-purple-200/60 transition-colors group-hover:text-purple-100">
+                                    <div className={`flex items-center gap-3 transition-colors ${theme === 'light' ? 'text-slate-600' : 'text-purple-200/60 group-hover:text-purple-100'}`}>
                                         <Mail className="w-4 h-4" />
                                         <span className="text-xs font-bold">{shop.email}</span>
                                     </div>
-                                    <div className="flex items-center gap-3 text-purple-200/60 transition-colors group-hover:text-purple-100">
-                                        <Clock className="w-4 h-4 text-rose-400" />
+                                    <div className={`flex items-center gap-3 transition-colors ${theme === 'light' ? 'text-slate-600' : 'text-purple-200/60 group-hover:text-purple-100'}`}>
+                                        <Clock className="w-4 h-4 text-rose-500" />
                                         <span className="text-xs font-black uppercase">EXPIRES: {new Date(shop.subscription_expiry).toLocaleDateString()}</span>
                                     </div>
                                 </div>
@@ -222,14 +222,14 @@ export default function AdminEnterpriseControlsPage() {
                                     <Button
                                         onClick={() => handleQuickGrant(shop.id, 7)}
                                         disabled={processing}
-                                        className="flex-1 py-3 bg-white/10 hover:bg-white/20 border-0 text-white font-black text-[10px] uppercase tracking-widest rounded-xl transition-all"
+                                        className={`flex-1 py-3 border-0 font-black text-[10px] uppercase tracking-widest rounded-xl transition-all ${theme === 'light' ? 'bg-slate-200 text-slate-900 hover:bg-slate-300' : 'bg-white/10 text-white hover:bg-white/20'}`}
                                     >
                                         {processing ? 'GRANTING...' : 'QUICK GRANT (7D)'}
                                     </Button>
                                     <Button
                                         variant="outline"
                                         onClick={() => window.open(`mailto:${shop.email}`, '_blank')}
-                                        className="px-4 border-white/10 text-white hover:bg-white/10"
+                                        className={`px-4 ${theme === 'light' ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-white/10 text-white hover:bg-white/10'}`}
                                     >
                                         <Mail className="w-4 h-4" />
                                     </Button>

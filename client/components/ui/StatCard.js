@@ -1,7 +1,8 @@
 'use client';
 import { useSettings } from '@/context/SettingsContext';
 
-export default function StatCard({ title, value, icon: Icon, trend, color = 'primary' }) {
+export default function StatCard({ title, label, value, icon: Icon, trend, color = 'primary' }) {
+    const displayTitle = title || label;
     const { theme } = useSettings();
     const isLight = theme === 'light';
 
@@ -15,13 +16,13 @@ export default function StatCard({ title, value, icon: Icon, trend, color = 'pri
 
     return (
         <div className={`card-hover animate-fade-in transition-all duration-300 ${isLight
-                ? 'bg-white border border-slate-200 shadow-lg'
-                : 'bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl  shadow-black/50'
+            ? 'bg-white border border-slate-200 shadow-lg'
+            : 'bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl  shadow-black/50'
             } rounded-3xl p-6`}>
             <div className="flex items-center justify-between">
                 <div className="flex-1">
                     <p className={`text-sm font-medium uppercase tracking-wider mb-2 ${isLight ? 'text-slate-500' : 'text-indigo-200/70'
-                        }`}>{title}</p>
+                        }`}>{displayTitle}</p>
                     <div className="flex items-baseline gap-2">
                         <p className={`text-4xl font-black ${isLight ? 'text-slate-900' : 'text-white'
                             }`}>{value}</p>

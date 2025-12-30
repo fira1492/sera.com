@@ -3,7 +3,25 @@
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { ShoppingCart, Package, TrendingUp, BarChart3, Zap, Shield, Users, ArrowRight, Check, Sparkles, Star, Sun, Moon, Languages } from 'lucide-react';
+import {
+  ShoppingCart,
+  Package,
+  TrendingUp,
+  BarChart3,
+  Zap,
+  Shield,
+  Users,
+  ArrowRight,
+  Check,
+  Sparkles,
+  Star,
+  Sun,
+  Moon,
+  Languages,
+  Cpu,
+  Globe,
+  Lock
+} from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 
 export default function LandingPage() {
@@ -12,8 +30,6 @@ export default function LandingPage() {
   const { t, theme, mounted, toggleTheme, language, changeLanguage } = useSettings();
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [scrollY, setScrollY] = useState(0);
-
-
 
   useEffect(() => {
     if (user) {
@@ -32,71 +48,82 @@ export default function LandingPage() {
     };
   }, [user, router]);
 
-  // Calculate image transition based on scroll (0 = first image, 1 = second image)
-  const imageTransition = Math.min(scrollY / 500, 1);
-
   if (!mounted) return null;
 
   return (
-    <div className="min-h-screen bg-[#030712] text-white selection:bg-indigo-500/30">
-      {/* Background Effects */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-600/10 blur-[80px] animate-float will-change-transform" />
-        <div className="absolute top-[20%] right-[-10%] w-[40%] h-[40%] rounded-full bg-purple-600/10 blur-[80px] animate-float-slow will-change-transform" style={{ animationDelay: '2s' }} />
-        <div className="absolute bottom-[-10%] left-[20%] w-[40%] h-[40%] rounded-full bg-indigo-600/10 blur-[80px] animate-float will-change-transform" style={{ animationDelay: '4s' }} />
+    <div className={`min-h-screen transition-all duration-700 selection:bg-cyan-500/30 overflow-x-hidden ${theme === 'light' ? 'bg-slate-50 text-slate-900' : 'bg-[#030712] text-white'}`}>
+
+      {/* 2070 Cyber-Grid Background */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div className={`absolute inset-0 opacity-[0.03] ${theme === 'light' ? 'bg-[radial-gradient(#000_1px,transparent_1px)]' : 'bg-[radial-gradient(#fff_1px,transparent_1px)]'} [background-size:40px_40px] [mask-image:radial-gradient(ellipse_at_center,black,transparent)]`} />
+
+        {/* Glowing Orbs */}
+        <div
+          className="absolute w-[800px] h-[800px] rounded-full blur-[120px] mix-blend-screen opacity-20 animate-pulse transition-all duration-1000"
+          style={{
+            background: 'radial-gradient(circle, #06b6d4 0%, transparent 70%)',
+            left: `${mousePos.x - 400}px`,
+            top: `${mousePos.y - 400}px`,
+          }}
+        />
+        <div className="absolute top-[-20%] right-[-10%] w-[60%] h-[60%] rounded-full bg-purple-600/10 blur-[120px] animate-float-slow" />
+        <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-blue-600/10 blur-[120px] animate-float" />
       </div>
 
       {/* Navigation */}
-      <nav className="relative z-50 backdrop-blur-xl bg-white/5 border-b border-white/10 sticky top-0">
+      <nav className={`fixed top-0 left-0 right-0 z-[100] backdrop-blur-2xl border-b transition-all duration-500 ${theme === 'light' ? 'bg-white/70 border-slate-200' : 'bg-[#030712]/70 border-white/10'}`}>
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 group cursor-pointer">
-              <div className="relative">
-                <div className="absolute inset-0 bg-blue-500 blur-lg opacity-50 group-hover:opacity-100 transition-opacity" />
-                <img src="/logo.jpg" alt="Sera" className="w-10 h-10 rounded-lg relative transform group-hover:scale-110 transition-transform duration-500" />
+            <div className="flex items-center gap-4 group cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+              <div className="relative w-10 h-10 overflow-hidden rounded-xl border border-white/20 shadow-2xl hover:scale-110 transition-transform duration-500">
+                <img src="/logo.jpg" alt="Sera" className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/20 to-transparent animate-pulse" />
               </div>
-              <span className="text-xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-                {t('app_name')}
-              </span>
+              <div className="flex flex-col">
+                <span className={`text-xl font-black tracking-tighter uppercase ${theme === 'light' ? 'text-slate-900' : 'bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400 bg-clip-text text-transparent'}`}>
+                  {t('app_name')}
+                </span>
+                <span className="text-[10px] font-black tracking-[0.3em] opacity-40 uppercase">RetailOS v2.0</span>
+              </div>
             </div>
 
             <div className="flex items-center gap-6">
-              {/* Theme & Language Toggle */}
-              <div className="hidden md:flex items-center gap-3 p-1 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md">
-                <button
-                  onClick={toggleTheme}
-                  className="p-2 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-all"
-                >
-                  {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-                </button>
-                <div className="w-px h-4 bg-white/10" />
-                <div className="flex items-center gap-2 px-2">
-                  <Languages className="w-4 h-4 text-gray-400" />
-                  <select
-                    value={language}
-                    onChange={(e) => changeLanguage(e.target.value)}
-                    className="bg-transparent text-xs font-bold focus:outline-none cursor-pointer pr-2 uppercase"
-                  >
-                    <option value="en" className="bg-slate-900 text-white">EN</option>
-                    <option value="am" className="bg-slate-900 text-white">አማ</option>
-                    <option value="om" className="bg-slate-900 text-white">ORO</option>
-                    <option value="ti" className="bg-slate-900 text-white">ትግር</option>
-                  </select>
+              {/* Language Selector - 2070 Style */}
+              <div className={`hidden md:flex items-center gap-2 p-1.5 rounded-full border transition-all ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                <div className="p-1.5 rounded-full bg-cyan-500/10 text-cyan-500">
+                  <Globe className="w-3.5 h-3.5" />
                 </div>
+                <select
+                  value={language}
+                  onChange={(e) => changeLanguage(e.target.value)}
+                  className="bg-transparent text-[10px] font-black focus:outline-none cursor-pointer pr-2 uppercase tracking-widest"
+                >
+                  <option value="en" className={theme === 'light' ? 'text-slate-900 bg-white' : 'text-white bg-slate-900'}>EN</option>
+                  <option value="am" className={theme === 'light' ? 'text-slate-900 bg-white' : 'text-white bg-slate-900'}>አማ</option>
+                  <option value="om" className={theme === 'light' ? 'text-slate-900 bg-white' : 'text-white bg-slate-900'}>ORO</option>
+                  <option value="ti" className={theme === 'light' ? 'text-slate-900 bg-white' : 'text-white bg-slate-900'}>ትግር</option>
+                </select>
               </div>
 
-              <div className="flex items-center gap-4">
+              <button
+                onClick={toggleTheme}
+                className={`p-2.5 rounded-full border transition-all hover:scale-110 ${theme === 'light' ? 'bg-slate-100 border-slate-200 text-slate-600' : 'bg-white/5 border-white/10 text-white/70'}`}
+              >
+                {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              </button>
+
+              <div className="flex items-center gap-3">
                 <button
                   onClick={() => router.push('/login')}
-                  className="px-4 py-2 text-sm text-gray-300 hover:text-white transition-colors"
+                  className={`hidden sm:block px-5 py-2 text-xs font-black uppercase tracking-widest hover:opacity-100 transition-opacity ${theme === 'light' ? 'text-slate-600 opacity-70' : 'text-white opacity-60'}`}
                 >
                   {t('sign_in')}
                 </button>
                 <button
                   onClick={() => router.push('/register')}
-                  className="px-6 py-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full text-sm font-medium hover:shadow-lg hover:shadow-blue-500/50 transform hover:scale-105 transition-all"
+                  className="px-6 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-900 rounded-full text-xs font-black uppercase tracking-[0.2em] shadow-[0_0_20px_rgba(6,182,212,0.5)] transform hover:scale-105 active:scale-95 transition-all outline-none"
                 >
-                  Start Free Trial
+                  Initialize
                 </button>
               </div>
             </div>
@@ -105,388 +132,264 @@ export default function LandingPage() {
       </nav>
 
       {/* Hero Section */}
-      <section className="relative z-10 container mx-auto px-6 pt-16 md:pt-32 pb-20">
-        {/* Full-Screen Scroll-Animated Background Images */}
-        <div className="fixed inset-0 z-0 overflow-hidden">
-          {/* First Image - fades out on scroll with scale effect */}
-          <div
-            className="absolute inset-0 bg-cover bg-center transition-all duration-1000 ease-out blur-[2px]"
-            style={{
-              backgroundImage: `url("/hero-bg-1.jpg")`,
-              opacity: 0.5 * (1 - imageTransition),
-              transform: `scale(${1.1 - imageTransition * 0.1})`,
-            }}
-          />
-          {/* Second Image - fades in on scroll with scale effect */}
-          <div
-            className="absolute inset-0 bg-cover bg-center transition-all duration-1000 ease-out blur-[2px]"
-            style={{
-              backgroundImage: `url("/hero-bg-2.jpg")`,
-              opacity: 0.5 * imageTransition,
-              transform: `scale(${1 + imageTransition * 0.1})`,
-            }}
-          />
+      <section className="relative pt-40 pb-20 container mx-auto px-6 overflow-hidden">
+        <div className="grid lg:grid-cols-2 gap-16 items-center">
 
-          {/* Beautiful color tint overlay */}
-          <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/40 via-purple-900/30 to-blue-900/40 mix-blend-overlay" />
+          <div className="relative z-10 space-y-8">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-500 animate-pulse">
+              <Cpu className="w-4 h-4" />
+              <span className="text-[10px] font-black uppercase tracking-[0.3em]">Quantum Protocol Enabled</span>
+            </div>
 
-          {/* Vignette effect */}
-          <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, transparent 0%, rgba(3,7,18,0.8) 100%)' }} />
+            <h1 className="text-6xl md:text-8xl font-black tracking-tightest leading-[0.9] uppercase transition-all duration-700">
+              <span className={`block opacity-80 ${theme === 'light' ? 'text-slate-400' : 'text-white/40'}`}>{t('hero_title_1')}</span>
+              <span className="bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 bg-clip-text text-transparent drop-shadow-[0_0_30px_rgba(6,182,212,0.3)]">
+                {t('hero_title_2')}
+              </span>
+            </h1>
 
-          {/* Gradient overlay for text readability */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#030712]/60 via-transparent to-[#030712]/95" />
-        </div>
+            <p className={`text-lg md:text-xl leading-relaxed max-w-xl font-medium transition-all duration-700 ${theme === 'light' ? 'text-slate-500' : 'text-white/60'}`}>
+              {t('hero_subtitle')}
+            </p>
 
-        <div className="max-w-5xl mx-auto text-center relative z-10">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-6 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-md mb-8 hover:bg-white/10 transition-colors cursor-default animate-bounce-in">
-            <Sparkles className="w-4 h-4 text-indigo-400 animate-pulse" />
-            <span className="text-sm font-medium text-gray-300">Next-Generation RetailOS</span>
-          </div>
+            <div className="flex flex-wrap gap-5 pt-4">
+              <button
+                onClick={() => router.push('/register')}
+                className="group px-8 py-5 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-2xl font-black uppercase tracking-widest hover:shadow-[0_20px_40px_-10px_rgba(6,182,212,0.4)] hover:scale-105 transition-all duration-300 flex items-center gap-3"
+              >
+                {t('get_started')}
+                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              </button>
 
-          {/* Main Headline */}
-          <h1 className="text-5xl md:text-8xl font-bold mb-8 tracking-tight leading-[1.1] animate-slide-up">
-            <span className="block mb-2 bg-gradient-to-b from-white to-white/70 bg-clip-text text-transparent">Powering Modern</span>
-            <span className="bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent bg-[length:200%_auto] animate-gradient-shift">
-              <Typewriter words={['Grocery Shops', 'Electronics', 'Fashion Stores', 'Pharmacies', 'Retail Chains']} />
-            </span>
-          </h1>
+              <button
+                className={`px-8 py-5 rounded-2xl border font-black uppercase tracking-widest transition-all hover:bg-white/10 ${theme === 'light' ? 'bg-white border-slate-200 text-slate-900 shadow-lg' : 'bg-white/5 border-white/10 text-white'}`}
+              >
+                {t('learn_more')}
+              </button>
+            </div>
 
-          <p className="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto mb-12 leading-relaxed animate-slide-up" style={{ animationDelay: '0.1s', animationFillMode: 'both' }}>
-            Unify your entire retail operation. Real-time inventory, smart POS,
-            and instant analytics—beautifully designed for growth.
-          </p>
-
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-20 animate-slide-up" style={{ animationDelay: '0.2s', animationFillMode: 'both' }}>
-            <button
-              onClick={() => router.push('/register')}
-              className="group px-8 py-4 bg-white text-slate-950 rounded-full font-bold hover:shadow-[0_0_40px_-10px_rgba(255,255,255,0.3)] hover:scale-105 transition-all duration-300 flex items-center justify-center gap-2 w-full sm:w-auto animate-pulse-glow"
-            >
-              Start Free Trial
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-            </button>
-
-          </div>
-
-          {/* Stats Bar */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto border-t border-white/5 pt-12">
-            {[
-              { value: '2M+', label: 'Transactions Processed' },
-              { value: '99.9%', label: 'System Uptime' },
-              { value: '500+', label: 'Active Retailers' },
-              { value: '$50M+', label: 'Revenue Managed' }
-            ].map((stat, i) => (
-              <div key={i} className="text-center animate-slide-up hover:scale-110 transition-transform duration-300" style={{ animationDelay: `${0.3 + i * 0.1}s`, animationFillMode: 'both' }}>
-                <div className="text-3xl font-bold bg-gradient-to-b from-white to-white/50 bg-clip-text text-transparent mb-1">{stat.value}</div>
-                <div className="text-sm text-gray-500 font-medium">{stat.label}</div>
+            <div className="flex items-center gap-8 pt-10 opacity-40 grayscale hover:grayscale-0 transition-all duration-500 cursor-default">
+              <div className="flex flex-col">
+                <span className="text-2xl font-bold">200K+</span>
+                <span className="text-[8px] font-black uppercase tracking-widest">Active Nodes</span>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Interactive Dashboard Preview */}
-      <section className="relative z-10 container mx-auto px-6 py-20">
-        <div className="max-w-6xl mx-auto">
-          <div className="relative group perspective-1000 animate-slide-up" style={{ animationDelay: '0.5s', animationFillMode: 'both' }}>
-            {/* Glow effect */}
-            <div className="absolute -inset-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 rounded-[2rem] blur-3xl opacity-20 group-hover:opacity-30 transition-opacity duration-500" />
-
-            {/* Dashboard Container */}
-            <div className="relative bg-[#0B0F19]/90 backdrop-blur-xl rounded-[1.5rem] border border-white/10 overflow-hidden shadow-2xl transition-transform duration-700 hover:scale-[1.01] hover:translate-y-[-5px]">
-
-              {/* Browser Chrome */}
-              <div className="flex items-center gap-4 px-6 py-4 border-b border-white/5 bg-white/[0.02]">
-                <div className="flex gap-2">
-                  <div className="w-3 h-3 rounded-full bg-red-500/20 border border-red-500/50" />
-                  <div className="w-3 h-3 rounded-full bg-yellow-500/20 border border-yellow-500/50" />
-                  <div className="w-3 h-3 rounded-full bg-green-500/20 border border-green-500/50" />
-                </div>
-                <div className="flex-1 flex justify-center">
-                  <div className="px-4 py-1.5 rounded-full bg-white/5 border border-white/5 text-xs font-mono text-gray-500 flex items-center gap-2">
-                    <Shield className="w-3 h-3" />
-                    sera.app/dashboard
-                  </div>
-                </div>
-              </div>
-
-              {/* Dashboard Content */}
-              <div className="p-8">
-                {/* Header */}
-                <div className="flex justify-between items-center mb-8">
-                  <div>
-                    <h3 className="text-xl font-semibold mb-1">Today's Overview</h3>
-                    <p className="text-sm text-gray-500">Real-time store performance</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <div className="w-8 h-8 rounded-full bg-white/5 animate-pulse" />
-                    <div className="w-8 h-8 rounded-full bg-white/5" />
-                  </div>
-                </div>
-
-                {/* Stats Grid */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                  <DashboardStat value="$12,450" label="Total Revenue" trend="+12.5%" color="blue" icon={Sparkles} />
-                  <DashboardStat value="1,248" label="Orders" trend="+5.2%" color="indigo" icon={Package} />
-                  <DashboardStat value="142" label="New Customers" trend="+18%" color="purple" icon={Users} />
-                  <DashboardStat value="98.5%" label="Satisfaction" trend="+2%" color="green" icon={Star} />
-                </div>
-
-                {/* Chart Area */}
-                {/* Content Header */}
-                <div className="flex justify-between items-end mb-6">
-                  <div>
-                    <h4 className="text-lg font-medium text-gray-200">Revenue Analytics</h4>
-                    <p className="text-xs text-gray-500 mt-1">Monthly performance overview</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-medium border border-indigo-500/20">Monthly</span>
-                    <span className="px-3 py-1 rounded-full bg-white/5 text-gray-400 text-xs font-medium hover:bg-white/10 cursor-pointer">Weekly</span>
-                  </div>
-                </div>
-
-                {/* Chart Area */}
-                <div className="relative h-64 bg-gradient-to-b from-indigo-900/10 to-transparent rounded-2xl border border-white/5 p-6 overflow-hidden group">
-                  {/* Grid Lines */}
-                  <div className="absolute inset-0 p-6 flex flex-col justify-between pointer-events-none">
-                    {[100, 75, 50, 25, 0].map((val) => (
-                      <div key={val} className="w-full h-px bg-white/5 flex items-center">
-                        <span className="text-[10px] text-gray-600 -ml-8 w-6 text-right">${val}k</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Bars */}
-                  <div className="relative h-full flex items-end justify-between gap-3 pl-2 sm:gap-4 z-10">
-                    {[40, 70, 45, 90, 60, 85, 50, 75, 60, 95, 80, 100].map((h, i) => (
-                      <div key={i} className="w-full flex flex-col justify-end group/bar relative h-full">
-                        {/* Tooltip */}
-                        <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] py-1 px-2 rounded opacity-0 group-hover/bar:opacity-100 transition-opacity whitespace-nowrap border border-white/10 z-20 pointer-events-none mb-2">
-                          ${h},000
-                        </div>
-
-                        <div className="w-full relative rounded-t-sm transition-all duration-500 hover:opacity-100 opacity-80"
-                          style={{ height: `${h}%` }}>
-
-                          {/* Bar Gradient */}
-                          <div className="absolute inset-0 bg-gradient-to-t from-indigo-600 via-purple-500 to-blue-400 rounded-t-sm opacity-80 group-hover/bar:opacity-100 transition-opacity" />
-
-                          {/* Glow Effect */}
-                          <div className="absolute top-0 left-0 right-0 h-[2px] bg-white/50 shadow-[0_0_10px_2px_rgba(255,255,255,0.3)]" />
-
-                          {/* Reflection */}
-                          <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent" />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+              <div className="w-px h-10 bg-current opacity-20" />
+              <div className="flex flex-col">
+                <span className="text-2xl font-bold">99.9%</span>
+                <span className="text-[8px] font-black uppercase tracking-widest">Uptime Protocol</span>
               </div>
             </div>
           </div>
+
+          {/* 3D Holographic Image Container */}
+          <div className="relative perspective-2000 hidden lg:block">
+            <div
+              className="relative w-full aspect-square rounded-[3rem] overflow-hidden border border-white/20 shadow-[-50px_50px_100px_-20px_rgba(6,182,212,0.4)] transition-all duration-1000 rotate-[-10deg] skew-x-6 hover:rotate-0 hover:skew-x-0 group"
+              style={{
+                transform: `perspective(2000px) rotateY(${(mousePos.x - window.innerWidth / 2) / 50}deg) rotateX(${(window.innerHeight / 2 - mousePos.y) / 50}deg)`
+              }}
+            >
+              <img src="/hero-2070.png" alt="Sera 2070" className="w-full h-full object-cover scale-110 group-hover:scale-100 transition-transform duration-1000" />
+
+              {/* Overlay HUD Elements */}
+              <div className="absolute inset-0 bg-gradient-to-t from-cyan-900/40 via-transparent to-transparent pointer-events-none" />
+
+              <div className="absolute top-10 left-10 p-4 backdrop-blur-md bg-white/5 border border-white/10 rounded-2xl animate-bounce-slow">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 rounded-full bg-cyan-500 animate-ping" />
+                  <span className="text-[10px] font-black text-white/80 uppercase tracking-widest">System Scan Active</span>
+                </div>
+              </div>
+
+              <div className="absolute bottom-10 right-10 p-6 backdrop-blur-xl bg-cyan-500/10 border border-cyan-500/30 rounded-[2rem] space-y-2">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-4xl font-black text-cyan-400">98%</span>
+                  <TrendingUp className="w-5 h-5 text-cyan-400" />
+                </div>
+                <p className="text-[10px] font-black text-white/60 uppercase tracking-widest">Inventory Efficiency</p>
+              </div>
+
+              {/* Scanning Line Effect */}
+              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-cyan-400/20 to-transparent h-20 w-full animate-scan z-20" />
+            </div>
+
+            {/* Floating Decorative Cubes/Shapes */}
+            <div className="absolute -top-10 -right-10 w-24 h-24 bg-gradient-to-br from-purple-500/20 to-blue-500/20 backdrop-blur-xl rounded-3xl border border-white/10 animate-float z-30" style={{ animationDelay: '1s' }} />
+            <div className="absolute -bottom-20 left-10 w-40 h-40 bg-gradient-to-tr from-cyan-500/10 to-indigo-500/10 backdrop-blur-2xl rounded-[3rem] border border-white/5 animate-float-slow" />
+          </div>
         </div>
       </section>
 
-      {/* Features Grid */}
-      <section className="relative z-10 container mx-auto px-6 py-32">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-20 animate-slide-up" style={{ animationDelay: '0.6s', animationFillMode: 'both' }}>
-            <h2 className="text-4xl md:text-5xl font-bold mb-6">
-              Features that <span className="text-indigo-400">scale</span> with you
+      {/* Features - Core Modules */}
+      <section className="relative py-32 overflow-hidden">
+        <div className="container mx-auto px-6 relative z-10">
+          <div className="text-center max-w-3xl mx-auto mb-20 space-y-4">
+            <h2 className="text-4xl md:text-5xl font-black uppercase tracking-tighter">
+              {t('sec_features_title')} <span className="text-cyan-500">.CORE</span>
             </h2>
-            <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-              Everything you need to run your retail business efficiently, securely, and profitably.
+            <p className={`text-lg opacity-60 font-medium ${theme === 'light' ? 'text-slate-600' : 'text-white'}`}>
+              {t('sec_features_subtitle')}
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
-            <FeatureCard
+          <div className="grid md:grid-cols-3 gap-8">
+            <ModuleCard
               icon={Zap}
-              title="Lightning POS"
-              desc="Process sales in milliseconds with our optimized, offline-capable point of sale."
+              title={t('feature_1_title')}
+              desc={t('feature_1_desc')}
+              color="cyan"
               delay={0}
             />
-            <FeatureCard
+            <ModuleCard
               icon={Package}
-              title="Smart Inventory"
-              desc="Automated stock tracking, low-stock alerts, and predictive ordering."
+              title={t('feature_2_title')}
+              desc={t('feature_2_desc')}
+              color="blue"
               delay={100}
             />
-            <FeatureCard
+            <ModuleCard
               icon={BarChart3}
-              title="Deep Analytics"
-              desc="Visual insights into revenue, best-selling items, and customer retention."
+              title={t('feature_3_title')}
+              desc={t('feature_3_desc')}
+              color="indigo"
               delay={200}
-            />
-            <FeatureCard
-              icon={Shield}
-              title="Enterprise Security"
-              desc="Bank-grade encryption, role-based access control, and daily backups."
-              delay={300}
-            />
-            <FeatureCard
-              icon={Users}
-              title="Team Management"
-              desc="Manage shifts, permissions, and track performance per staff member."
-              delay={400}
-            />
-            <FeatureCard
-              icon={TrendingUp}
-              title="Growth Tools"
-              desc="Built-in loyalty programs, email marketing, and customer profiles."
-              delay={500}
             />
           </div>
         </div>
       </section>
 
-      {/* Final CTA */}
-      <section className="relative z-10 container mx-auto px-6 py-32">
-        <div className="max-w-4xl mx-auto text-center relative">
-          <div className="absolute inset-0 bg-indigo-600/20 blur-[100px] rounded-full" />
-          <div className="relative bg-white/[0.02] border border-white/10 backdrop-blur-xl rounded-3xl p-12 md:p-20 overflow-hidden">
+      {/* Trust Section */}
+      <section className={`py-20 border-y ${theme === 'light' ? 'bg-white border-slate-100' : 'bg-white/[0.01] border-white/5'}`}>
+        <div className="container mx-auto px-6">
+          <div className="flex flex-wrap justify-center items-center gap-12 md:gap-20 opacity-30 grayscale hover:grayscale-0 transition-all duration-700">
+            <h3 className="text-2xl font-black uppercase italic tracking-tighter">SHOPRIVE</h3>
+            <h3 className="text-2xl font-black uppercase italic tracking-tighter">ASTRO COMMERCE</h3>
+            <h3 className="text-2xl font-black uppercase italic tracking-tighter">NEBULA RETAIL</h3>
+            <h3 className="text-2xl font-black uppercase italic tracking-tighter">X-STORE</h3>
+          </div>
+        </div>
+      </section>
 
-            <h2 className="text-3xl md:text-5xl font-bold mb-6">Ready to transform your shop?</h2>
-            <p className="text-lg md:text-xl text-gray-400 mb-10 max-w-lg mx-auto">
-              Join thousands of retailers who upgraded to Sera. Start your 14-day free trial today.
-            </p>
+      {/* CTA Final */}
+      <section className="py-40 relative">
+        <div className="container mx-auto px-6 text-center space-y-12">
+          <div className="relative inline-block">
+            <div className="absolute inset-0 bg-cyan-500 blur-[80px] opacity-20 animate-pulse" />
+            <h2 className="text-5xl md:text-7xl font-black uppercase tracking-tightest relative z-10">
+              Ready to <span className="text-cyan-500">Upgrade?</span>
+            </h2>
+          </div>
 
+          <p className="text-xl opacity-60 font-medium max-w-xl mx-auto">
+            Deploy the Sera RetailOS to your business infrastructure today and experience the future of commerce.
+          </p>
+
+          <div className="flex justify-center flex-col sm:flex-row gap-6 pt-8">
             <button
               onClick={() => router.push('/register')}
-              className="px-10 py-5 bg-white text-slate-900 rounded-full font-bold text-lg hover:scale-105 transition-transform shadow-[0_0_50px_-15px_rgba(255,255,255,0.5)]"
+              className="px-12 py-6 bg-cyan-500 text-slate-900 rounded-2xl font-black uppercase tracking-[0.2em] shadow-[0_0_50px_rgba(6,182,212,0.3)] hover:scale-110 active:scale-95 transition-all"
             >
-              Get Started for Free
+              Initiate Sequence
             </button>
+            <button
+              className={`px-12 py-6 rounded-2xl border font-black uppercase tracking-[0.2em] transition-all hover:bg-white/10 ${theme === 'light' ? 'bg-white border-slate-200 text-slate-900' : 'bg-white/5 border-white/10'}`}
+            >
+              Protocol Manual
+            </button>
+          </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-6 mt-10 text-sm text-gray-500 font-medium">
-              <div className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-500" />
-                <span>No credit card required</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-500" />
-                <span>Cancel anytime</span>
-              </div>
+          <div className="flex items-center justify-center gap-10 opacity-40 pt-12">
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4" />
+              <span className="text-[10px] font-black uppercase tracking-widest">Fully Secure</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4" />
+              <span className="text-[10px] font-black uppercase tracking-widest">AI Optimized</span>
             </div>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-white/10 py-12">
-        <div className="container mx-auto px-6">
-          <div className="flex items-center justify-between text-sm text-gray-500">
-            <div className="flex items-center gap-2">
-              <img src="/logo.jpg" alt="Sera" className="w-5 h-5 rounded" />
-              <span>© 2024 {t('app_name')}. All rights reserved.</span>
-            </div>
-            <div className="flex gap-6">
-              <a href="#" className="hover:text-white transition-colors">Privacy</a>
-              <a href="#" className="hover:text-white transition-colors">Terms</a>
-              <a href="#" className="hover:text-white transition-colors">Contact</a>
-            </div>
+      <footer className={`py-20 border-t transition-colors duration-500 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-black border-white/10'}`}>
+        <div className="container mx-auto px-6 text-center space-y-8">
+          <div className="flex items-center justify-center gap-3">
+            <img src="/logo.jpg" alt="Sera" className="w-8 h-8 rounded-lg grayscale opacity-50" />
+            <span className="text-xl font-black tracking-tighter opacity-50 uppercase">{t('app_name')}</span>
           </div>
+
+          <div className="flex flex-wrap justify-center gap-8 text-[11px] font-black uppercase tracking-[0.3em] opacity-40">
+            <a href="#" className="hover:text-cyan-500 transition-colors">Infrastructure</a>
+            <a href="#" className="hover:text-cyan-500 transition-colors">Protocols</a>
+            <a href="#" className="hover:text-cyan-500 transition-colors">Security</a>
+            <a href="#" className="hover:text-cyan-500 transition-colors">Network Status</a>
+          </div>
+
+          <p className="text-[10px] font-black uppercase tracking-widest opacity-20">
+            © 2024-2070 SERA CORPORATION • ALL SYSTEMS OPERATIONAL
+          </p>
         </div>
       </footer>
+
+      {/* Global CSS for unique 2070 animations */}
+      <style jsx global>{`
+        @keyframes scan {
+          0% { top: -20%; }
+          100% { top: 120%; }
+        }
+        .animate-scan {
+          animation: scan 3s linear infinite;
+        }
+        .perspective-2000 {
+          perspective: 2000px;
+        }
+        @keyframes bounce-slow {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-15px); }
+        }
+        .animate-bounce-slow {
+          animation: bounce-slow 4s ease-in-out infinite;
+        }
+        .tracking-tightest {
+          letter-spacing: -0.05em;
+        }
+      `}</style>
+
     </div>
   );
 }
 
-function Typewriter({ words }) {
-  const [currentWordIndex, setCurrentWordIndex] = useState(0);
-  const [currentText, setCurrentText] = useState('');
-  const [isDeleting, setIsDeleting] = useState(false);
+function ModuleCard({ icon: Icon, title, desc, color, delay }) {
+  const { theme } = useSettings();
+  const isLight = theme === 'light';
 
-  useEffect(() => {
-    const word = words[currentWordIndex];
-
-    const timeout = setTimeout(() => {
-      if (!isDeleting) {
-        setCurrentText(word.substring(0, currentText.length + 1));
-        if (currentText.length === word.length) {
-          setTimeout(() => setIsDeleting(true), 2000);
-          return;
-        }
-      } else {
-        setCurrentText(word.substring(0, currentText.length - 1));
-        if (currentText.length === 0) {
-          setIsDeleting(false);
-          setCurrentWordIndex((prev) => (prev + 1) % words.length);
-          return;
-        }
-      }
-    }, isDeleting ? 50 : 150);
-
-    return () => clearTimeout(timeout);
-  }, [currentText, isDeleting, currentWordIndex, words]);
-
-  return <span>{currentText}<span className="animate-pulse text-indigo-400">|</span></span>;
-}
-
-
-function FeatureCard({ icon: Icon, title, desc, delay }) {
-  return (
-    <div
-      className="group p-8 rounded-3xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] hover:border-white/10 transition-all duration-300 hover:-translate-y-1"
-      style={{ animationDelay: `${delay}ms` }}
-    >
-      <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-        <Icon className="w-6 h-6 text-indigo-400" />
-      </div>
-      <h3 className="text-xl font-bold mb-3 text-gray-100">{title}</h3>
-      <p className="text-sm text-gray-400 leading-relaxed">{desc}</p>
-    </div>
-  );
-}
-
-function DashboardStat({ value, label, trend, color, icon: Icon }) {
-  const colorConfigs = {
-    blue: {
-      gradient: 'from-blue-500/20 via-blue-400/10 to-transparent',
-      glow: 'shadow-blue-500/20',
-      icon: 'text-blue-400 bg-gradient-to-br from-blue-500/30 to-blue-600/10',
-      border: 'border-blue-500/20 hover:border-blue-400/40',
-    },
-    indigo: {
-      gradient: 'from-indigo-500/20 via-indigo-400/10 to-transparent',
-      glow: 'shadow-indigo-500/20',
-      icon: 'text-indigo-400 bg-gradient-to-br from-indigo-500/30 to-indigo-600/10',
-      border: 'border-indigo-500/20 hover:border-indigo-400/40',
-    },
-    purple: {
-      gradient: 'from-purple-500/20 via-purple-400/10 to-transparent',
-      glow: 'shadow-purple-500/20',
-      icon: 'text-purple-400 bg-gradient-to-br from-purple-500/30 to-purple-600/10',
-      border: 'border-purple-500/20 hover:border-purple-400/40',
-    },
-    green: {
-      gradient: 'from-emerald-500/20 via-emerald-400/10 to-transparent',
-      glow: 'shadow-emerald-500/20',
-      icon: 'text-emerald-400 bg-gradient-to-br from-emerald-500/30 to-emerald-600/10',
-      border: 'border-emerald-500/20 hover:border-emerald-400/40',
-    },
+  const colors = {
+    cyan: 'from-cyan-500/20 to-transparent text-cyan-500 border-cyan-500/20',
+    blue: 'from-blue-500/20 to-transparent text-blue-500 border-blue-500/20',
+    indigo: 'from-indigo-500/20 to-transparent text-indigo-500 border-indigo-500/20',
   };
 
-  const config = colorConfigs[color];
-
   return (
-    <div className={`relative p-5 rounded-2xl bg-gradient-to-br ${config.gradient} border ${config.border} backdrop-blur-sm hover:shadow-lg ${config.glow} transition-all duration-300 group overflow-hidden`}>
-      {/* Subtle glow effect on hover */}
-      <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+    <div
+      className={`group relative p-10 rounded-[2.5rem] border backdrop-blur-xl transition-all duration-500 hover:-translate-y-4 hover:shadow-[0_40px_80px_-20px_rgba(6,182,212,0.2)] ${isLight ? 'bg-white border-slate-200 shadow-xl' : 'bg-white/[0.02] border-white/10 shadow-2xl'}`}
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      <div className={`absolute inset-0 bg-gradient-to-br transition-opacity duration-500 opacity-0 group-hover:opacity-100 rounded-[2.5rem] ${colors[color]}`} />
 
-      <div className="relative z-10">
-        <div className="flex justify-between items-start mb-4">
-          <div className={`p-3 rounded-xl ${config.icon} shadow-lg ${config.glow}`}>
-            <Icon className="w-5 h-5" />
-          </div>
-          <span className={`text-xs font-semibold px-2 py-1 rounded-full ${trend.startsWith('+') ? 'text-emerald-400 bg-emerald-400/10' : 'text-rose-400 bg-rose-400/10'} flex items-center gap-1`}>
-            {trend}
-            <TrendingUp className="w-3 h-3" />
-          </span>
+      <div className="relative z-10 space-y-6">
+        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-500 group-hover:scale-110 group-hover:rotate-12 ${isLight ? 'bg-slate-100' : 'bg-white/5 border border-white/10'}`}>
+          <Icon className="w-8 h-8" />
         </div>
-        <div className="text-3xl font-bold text-white mb-1 group-hover:scale-105 transition-transform origin-left">{value}</div>
-        <div className="text-sm text-gray-400 font-medium">{label}</div>
+
+        <h3 className="text-2xl font-black uppercase tracking-tight">{title}</h3>
+        <p className={`text-sm leading-relaxed opacity-60 font-medium ${isLight ? 'text-slate-600' : 'text-white'}`}>
+          {desc}
+        </p>
+
+        <div className="pt-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-500 translate-y-4 group-hover:translate-y-0 capitalize text-xs font-black tracking-widest text-cyan-500">
+          Access Logic <ArrowRight className="w-4 h-4" />
+        </div>
       </div>
     </div>
   );
