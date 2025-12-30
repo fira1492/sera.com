@@ -60,7 +60,7 @@ router.get('/data', authenticate, async (req, res) => {
                 SELECT 
                     (COALESCE(SUM(s.total_amount), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL), 0)) as totalRevenue,
                     COUNT(s.id) as totalOrders,
-                    (COALESCE(SUM(si.quantity * (si.price_at_sale - si.purchase_price)), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL), 0)) as totalProfit
+                    (COALESCE(SUM(si.quantity * (si.price_at_sale - COALESCE(si.purchase_price, 0))), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL), 0)) as totalProfit
                 FROM sales s
                 LEFT JOIN sale_items si ON s.id = si.sale_id
                 WHERE s.shop_id = ?
@@ -69,7 +69,7 @@ router.get('/data', authenticate, async (req, res) => {
             wrapInfo(pool.query(`
                 SELECT 
                     (COALESCE(SUM(s.total_amount), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL AND MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE())), 0)) as monthlyRevenue,
-                    (COALESCE(SUM(si.quantity * (si.price_at_sale - si.purchase_price)), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL AND MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE())), 0)) as monthlyProfit
+                    (COALESCE(SUM(si.quantity * (si.price_at_sale - COALESCE(si.purchase_price, 0))), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL AND MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE())), 0)) as monthlyProfit
                 FROM sales s
                 LEFT JOIN sale_items si ON s.id = si.sale_id
                 WHERE s.shop_id = ? 

@@ -529,7 +529,7 @@ export default function ShopDashboard() {
                     )}
 
                     {/* Statistics Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-5 gap-6 mb-8">
                         <StatCard
                             title={t('total_products')}
                             value={products.length}
@@ -553,6 +553,12 @@ export default function ShopDashboard() {
                             value={`${lowStock.length} ${t('items')}`}
                             icon={AlertTriangle}
                             color="danger"
+                        />
+                        <StatCard
+                            title="Expiring Soon"
+                            value={`${expiredStock.length} Items`}
+                            icon={Clock}
+                            color="warning"
                         />
                     </div>
 
@@ -722,6 +728,35 @@ export default function ShopDashboard() {
                                         </div>
                                     </div>
                                 ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Expiry Alerts */}
+                    {expiredStock.length > 0 && (
+                        <div className={`${theme === 'light' ? 'bg-amber-50 border-amber-200' : 'bg-amber-500/10 border-amber-500/30'} backdrop-blur-xl border rounded-2xl p-6 shadow-2xl mb-8 animate-pulse-subtle`}>
+                            <h3 className={`text-xl font-bold ${theme === 'light' ? 'text-amber-700' : 'text-amber-400'} mb-6 flex items-center uppercase tracking-widest`}>
+                                <Clock className="w-6 h-6 mr-3" />
+                                ⚠️ Expiration Alerts
+                            </h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                                {expiredStock.map((product) => {
+                                    const isExpired = new Date(product.expiry_date) < new Date();
+                                    return (
+                                        <div key={product.id} className={`bg-white/5 border ${isExpired ? 'border-red-500/40' : 'border-amber-500/20'} rounded-xl p-4 flex items-center justify-between hover:bg-white/10 transition-all`}>
+                                            <div>
+                                                <p className="font-bold text-white">{product.name}</p>
+                                                <p className={`text-xs font-black uppercase ${isExpired ? 'text-red-400' : 'text-amber-300'}`}>
+                                                    {isExpired ? 'EXPIRED' : `EXP: ${new Date(product.expiry_date).toLocaleDateString()}`}
+                                                </p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className={`text-2xl font-black ${isExpired ? 'text-red-500' : 'text-amber-500'} leading-none`}>{product.quantity}</p>
+                                                <p className={`text-[10px] ${isExpired ? 'text-red-400' : 'text-amber-300'} uppercase font-bold`}>in stock</p>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                     )}
