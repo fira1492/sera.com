@@ -11,6 +11,12 @@ const {
 // Function to fetch stats for a specific shop and period
 const getShopStats = async (shopId, days) => {
     try {
+        // Helper to safely get value regardless of case (MySQL vs Postgres)
+        const getVal = (obj, key) => {
+            if (!obj) return 0;
+            return obj[key] !== undefined ? obj[key] : (obj[key.toLowerCase()] || 0);
+        };
+
         // Calculate date in JS to avoid SQL dialect issues (Postgres vs MySQL)
         const startDate = new Date();
         startDate.setDate(startDate.getDate() - days);
@@ -76,11 +82,11 @@ const getShopStats = async (shopId, days) => {
                     (COALESCE(SUM(si.quantity * (si.price_at_sale - si.purchase_price)), 0) - 
                      COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL), 0)) as totalProfit
                  FROM sales s 
-                 JOIN sale_items si ON s.id = si.sale_id 
+                 LEFT JOIN sale_items si ON s.id = si.sale_id 
                  WHERE s.shop_id = ?`,
                 [shopId, shopId]
             );
-            totalProfit = parseFloat(profitData[0]?.totalProfit || 0);
+            totalProfit = parseFloat(getVal(profitData[0], 'totalProfit'));
 
             // Inventory Stats (Total Products & Dead Stock)
             // Dead Stock: Products with NO sales in the last 30 days
@@ -98,14 +104,14 @@ const getShopStats = async (shopId, days) => {
                 [shopId, shopId, shopId]
             );
 
-            totalProducts = inventoryData[0]?.totalProducts || 0;
-            deadStock = inventoryData[0]?.deadStock || 0;
+            totalProducts = getVal(inventoryData[0], 'totalProducts');
+            deadStock = getVal(inventoryData[0], 'deadStock');
         }
 
         return {
-            revenue: parseFloat(revenueData[0]?.revenue || 0),
-            orders: revenueData[0]?.orders || 0,
-            itemsSold: parseFloat(itemData[0]?.itemsSold || 0),
+            revenue: parseFloat(getVal(revenueData[0], 'revenue')),
+            orders: getVal(revenueData[0], 'orders'),
+            itemsSold: parseFloat(getVal(itemData[0], 'itemsSold')),
             topProducts: topProductsData || [],
             totalProfit, // All Time
             totalProducts,

@@ -90,6 +90,7 @@ const fixSchema = async () => {
                 ['sales', 'discount_amount', 'DECIMAL(20, 2)'],
                 ['sales', 'original_total', 'DECIMAL(20, 2)'],
                 ['sale_items', 'price_at_sale', 'DECIMAL(20, 2)'],
+                ['sale_items', 'purchase_price', 'DECIMAL(20, 2)'],
                 ['returns', 'refund_amount', 'DECIMAL(20, 2)'],
                 ['transactions', 'amount', 'DECIMAL(20, 2)'],
                 ['commissions', 'amount', 'DECIMAL(20, 2)']
@@ -97,6 +98,16 @@ const fixSchema = async () => {
             for (const [tbl, col, type] of numericCols) {
                 // Use USING for explicit casting to handle overflow or type mismatches safely
                 await runQuery(`ALTER TABLE ${tbl} ALTER COLUMN ${col} TYPE ${type} USING ${col}::${type}`, [], `Widen: ${tbl}.${col}`);
+            }
+
+            // 5a. INVENTORY TABLE AUDIT
+            console.log('  ⚡ Auditing Inventory table...');
+            const invCols = [
+                ['expiry_date', 'TIMESTAMP'],
+                ['low_stock_threshold', 'INT DEFAULT 10']
+            ];
+            for (const [col, type] of invCols) {
+                await runQuery(`ALTER TABLE inventory ADD COLUMN IF NOT EXISTS ${col} ${type}`, [], `Col: inventory.${col}`);
             }
 
             // High-capacity quantities
@@ -253,6 +264,11 @@ const fixSchema = async () => {
             await runQuery('ALTER TABLE users ADD COLUMN otp_code VARCHAR(10) NULL', [], 'MySQL User OTP');
             await runQuery('ALTER TABLE users ADD COLUMN phone VARCHAR(20) NULL', [], 'MySQL User Phone');
             await runQuery('ALTER TABLE users ADD COLUMN status VARCHAR(20) DEFAULT "active"', [], 'MySQL User Status');
+
+            // Inventory updates
+            await runQuery('ALTER TABLE inventory ADD COLUMN expiry_date DATETIME NULL', [], 'MySQL Inventory Expiry');
+            await runQuery('ALTER TABLE inventory ADD COLUMN low_stock_threshold INT DEFAULT 10', [], 'MySQL Inventory Threshold');
+            await runQuery('ALTER TABLE sale_items ADD COLUMN purchase_price DECIMAL(20, 2) DEFAULT 0', [], 'MySQL Sale Items Purchase Price');
         }
 
         console.log('✅ Schema Fixer completed successfully.');
