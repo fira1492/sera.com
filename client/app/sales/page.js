@@ -14,7 +14,7 @@ import { ArrowLeft, Search, Calendar, Filter, Download, Eye, ChevronLeft, Chevro
 
 export default function SalesHistoryPage() {
     const { user, loading: authLoading } = useAuth();
-    const { t, theme } = useSettings();
+    const { t, theme, mounted } = useSettings();
     const router = useRouter();
     const searchParams = useSearchParams();
 
@@ -108,6 +108,18 @@ export default function SalesHistoryPage() {
             toast.error('Failed to load sale details');
         }
     };
+
+    const openBroadcasts = () => {
+        // Placeholder or actual logic if needed
+    };
+
+    if (!mounted || authLoading || !user) {
+        return (
+            <div className={`min-h-screen flex items-center justify-center ${theme === 'light' ? 'bg-slate-50' : 'bg-[#030712]'}`}>
+                <div className={`animate-spin rounded-full h-12 w-12 border-b-2 ${theme === 'light' ? 'border-primary-600' : 'border-indigo-500'}`}></div>
+            </div>
+        );
+    }
 
     return (
         <div className={`min-h-screen transition-colors duration-300 ${theme === 'light' ? 'bg-slate-50 text-slate-900' : 'bg-[#030712] text-white'} selection:bg-indigo-500/30`}>

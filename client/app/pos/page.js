@@ -421,7 +421,7 @@ export default function POSPage() {
         }
     };
 
-    if (!mounted || loading) {
+    if (!mounted || loading || authLoading || !user) {
         return (
             <div className={`min-h-screen flex items-center justify-center ${theme === 'light' ? 'bg-slate-50' : 'bg-[#030712]'}`}>
                 <div className={`animate-spin rounded-full h-12 w-12 border-b-2 ${theme === 'light' ? 'border-primary-600' : 'border-indigo-500'}`}></div>

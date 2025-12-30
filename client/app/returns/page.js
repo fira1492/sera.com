@@ -27,7 +27,7 @@ import {
 
 export default function ReturnsPage() {
     const { user, loading: authLoading } = useAuth();
-    const { t, theme } = useSettings();
+    const { t, theme, mounted } = useSettings();
     const router = useRouter();
     const searchParams = useSearchParams();
     const initialSaleId = searchParams.get('saleId');
@@ -172,6 +172,14 @@ export default function ReturnsPage() {
         setSelectedSale(null);
         setSaleSearchTerm('');
     };
+
+    if (!mounted || authLoading || !user) {
+        return (
+            <div className={`min-h-screen flex items-center justify-center ${theme === 'light' ? 'bg-slate-50' : 'bg-[#030712]'}`}>
+                <div className={`animate-spin rounded-full h-12 w-12 border-b-2 ${theme === 'light' ? 'border-primary-600' : 'border-indigo-500'}`}></div>
+            </div>
+        );
+    }
 
     return (
         <div className={`min-h-screen transition-colors duration-300 ${theme === 'light' ? 'bg-slate-50 text-slate-900' : 'bg-[#030712] text-white'}`}>
