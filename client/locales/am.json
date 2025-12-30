@@ -93,10 +93,11 @@
     "filters": "ማጣሪያዎች",
     "sales_history": "የሽያጭ ታሪክ",
     "hero_title_1": "የችርቻሮ ሥነ-ምህዳር",
-    "hero_title_2": "ዓመተ 2070",
+    "hero_title_2": "ቀጣዩ ትውልድ ሞተር",
     "hero_subtitle": "ለዘመናዊ ሱቆች እጅግ የላቀ የንግድ ሞተር። በመረጃ የሚመራ፣ ለወደፊት የተገነባ።",
-    "get_started": "ሲስተሙን አስጀምር",
+    "get_started": "ፕሮቶኮሉን አስጀምር",
     "learn_more": "የፕሮቶኮል አጠቃላይ እይታ",
+    "sign_up_now": "ተመዝገብ",
     "feature_1_title": "ኒውራል POS",
     "feature_1_desc": "ከሚሊ ሰከንድ በታች በሆነ ፍጥነት ግብይቶችን ማከናወን።",
     "feature_2_title": "ኳንተም ክምችት",
@@ -104,5 +105,10 @@
     "feature_3_title": "ሆሎግራፊክ ትንተና",
     "feature_3_desc": "ለንግድዎ እድገት ጥልቅ የመረጃ እይታ።",
     "sec_features_title": "ዋና ሞጁሎች",
-    "sec_features_subtitle": "ገበያውን ለመቆጣጠር የሚያስፈልግዎ ነገር ሁሉ."
+    "sec_features_subtitle": "ገበያውን ለመቆጣጠር የሚያስፈልግዎ ነገር ሁሉ.",
+    "cta_title_1": "ለማደግ",
+    "cta_title_2": "ተዘጋጅተዋል?",
+    "cta_desc": "የ Sera RetailOS ን ዛሬ በንግድዎ ላይ ይጫኑ እና የንግድ የወደፊት ሁኔታን ይለማመዱ።",
+    "cta_btn_primary": "ቅደም ተከተሉን ጀምር",
+    "cta_btn_secondary": "የፕሮቶኮል መመሪያ"
 }

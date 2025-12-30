@@ -92,10 +92,11 @@
     "selling_price": "Gatii Gurgurtaa",
     "filters": "Filters",
     "hero_title_1": "Siistama Daldalaa",
-    "hero_title_2": "Waggaa 2070",
+    "hero_title_2": "Mootora Ammayyaa",
     "hero_subtitle": "Mootora daldalaa baay'ee ammayyaa ta'e. Daataa irratti kan hunda'e, gara fuulduraatiif kan ijaarame.",
-    "get_started": "Siistama Jalqabi",
+    "get_started": "Pirootokoolii Jalqabi",
     "learn_more": "Ilaalcha Waliigalaa",
+    "sign_up_now": "Galmaa'i",
     "feature_1_title": "Neural POS",
     "feature_1_desc": "Adeemsa daldalaa saffisa guddaa qabu.",
     "feature_2_title": "Kuusaa Kuwaantam",
@@ -103,5 +104,10 @@
     "feature_3_title": "Xiinxala Holoogiraafikii",
     "feature_3_desc": "Guddina daldala keetiif xiinxala gandaa.",
     "sec_features_title": "Mojuulota Galoo",
-    "sec_features_subtitle": "Waan gabaa to'achuuf si barbaachisu hunda."
+    "sec_features_subtitle": "Waan gabaa to'achuuf si barbaachisu hunda.",
+    "cta_title_1": "Qophii",
+    "cta_title_2": "Dha?",
+    "cta_desc": "Sera RetailOS har'a daldala keetti fe'uun gara fuulduraa daldalaa dhandhami.",
+    "cta_btn_primary": "Tartiiba Jalqabi",
+    "cta_btn_secondary": "Qajeelfama Pirootokoolii"
 }

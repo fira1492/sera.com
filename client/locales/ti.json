@@ -92,10 +92,11 @@
     "selling_price": "ናይ መሸጪ ዋጋ",
     "filters": "ማጽረዪታት",
     "hero_title_1": "ኢኮ-ሲስተም ንግዲ",
-    "hero_title_2": "ዓመተ 2070",
+    "hero_title_2": "ሓድሽ ወለዶ ሞተር",
     "hero_subtitle": "ንዘመናዊ ድኳናት ዝኸውን ዝበለጸ ሞተር ንግዲ። ብዳታ ዝምራሕ፣ ንመጻኢ ዝተሃንጸ።",
-    "get_started": "ሲስተም አስጀምር",
+    "get_started": "ፕሮቶኮል ጀምር",
     "learn_more": "አጠቃላይ ረአይ",
+    "sign_up_now": "ተመዝገብ",
     "feature_1_title": "ኒውራል POS",
     "feature_1_desc": "ብጣዕሚ ቅልጡፍ ዝኾነ መስርሕ ንግዲ።",
     "feature_2_title": "ኳንተም ክምችት",
@@ -103,5 +104,10 @@
     "feature_3_title": "ሆሎግራፊክ ትንተና",
     "feature_3_desc": "ንዕቤት ንግድኹም ዝኸውን ዓሚቕ ትንተና።",
     "sec_features_title": "ቀንዲ ሞጁላት",
-    "sec_features_subtitle": "ዕዳጋ ንምቁጽጻር ዘድልዩኹም ኩሎም ነገራት."
+    "sec_features_subtitle": "ዕዳጋ ንምቁጽጻር ዘድልዩኹም ኩሎም ነገራት.",
+    "cta_title_1": "ንድግሪ",
+    "cta_title_2": "ተዳልዮም?",
+    "cta_desc": "ናይ Sera RetailOS ሎሚ ኣብ ንግድኹም ብምጽዓን ናይ ንግዲ መጻኢ ተመክሮ ይሃልዩኹም።",
+    "cta_btn_primary": "መስርሕ ጀምር",
+    "cta_btn_secondary": "ናይ ፕሮቶኮል መምርሒ"
 }

@@ -123,7 +123,7 @@ export default function LandingPage() {
                   onClick={() => router.push('/register')}
                   className="px-6 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-900 rounded-full text-xs font-black uppercase tracking-[0.2em] shadow-[0_0_20px_rgba(6,182,212,0.5)] transform hover:scale-105 active:scale-95 transition-all outline-none"
                 >
-                  Initialize
+                  {t('sign_up_now')}
                 </button>
               </div>
             </div>
@@ -157,11 +157,12 @@ export default function LandingPage() {
                 onClick={() => router.push('/register')}
                 className="group px-8 py-5 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-2xl font-black uppercase tracking-widest hover:shadow-[0_20px_40px_-10px_rgba(6,182,212,0.4)] hover:scale-105 transition-all duration-300 flex items-center gap-3"
               >
-                {t('get_started')}
+                {t('sign_up_now')}
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </button>
 
               <button
+                onClick={() => router.push('/protocol')}
                 className={`px-8 py-5 rounded-2xl border font-black uppercase tracking-widest transition-all hover:bg-white/10 ${theme === 'light' ? 'bg-white border-slate-200 text-slate-900 shadow-lg' : 'bg-white/5 border-white/10 text-white'}`}
               >
                 {t('learn_more')}
@@ -198,6 +199,13 @@ export default function LandingPage() {
                 <div className="flex items-center gap-3">
                   <div className="w-2 h-2 rounded-full bg-cyan-500 animate-ping" />
                   <span className="text-[10px] font-black text-white/80 uppercase tracking-widest">System Scan Active</span>
+                </div>
+              </div>
+
+              {/* Added Small HUD image element in empty space */}
+              <div className="absolute top-[30%] right-[-10%] p-3 backdrop-blur-2xl bg-white/5 border border-white/10 rounded-xl rotate-12 group-hover:rotate-0 transition-all duration-700">
+                <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-cyan-500/20 to-purple-500/20 flex items-center justify-center">
+                  <Zap className="w-8 h-8 text-cyan-400 animate-pulse" />
                 </div>
               </div>
 
@@ -276,12 +284,12 @@ export default function LandingPage() {
           <div className="relative inline-block">
             <div className="absolute inset-0 bg-cyan-500 blur-[80px] opacity-20 animate-pulse" />
             <h2 className="text-5xl md:text-7xl font-black uppercase tracking-tightest relative z-10">
-              Ready to <span className="text-cyan-500">Upgrade?</span>
+              {t('cta_title_1')} <span className="text-cyan-500">{t('cta_title_2')}</span>
             </h2>
           </div>
 
           <p className="text-xl opacity-60 font-medium max-w-xl mx-auto">
-            Deploy the Sera RetailOS to your business infrastructure today and experience the future of commerce.
+            {t('cta_desc')}
           </p>
 
           <div className="flex justify-center flex-col sm:flex-row gap-6 pt-8">
@@ -289,12 +297,13 @@ export default function LandingPage() {
               onClick={() => router.push('/register')}
               className="px-12 py-6 bg-cyan-500 text-slate-900 rounded-2xl font-black uppercase tracking-[0.2em] shadow-[0_0_50px_rgba(6,182,212,0.3)] hover:scale-110 active:scale-95 transition-all"
             >
-              Initiate Sequence
+              {t('cta_btn_primary')}
             </button>
             <button
+              onClick={() => router.push('/protocol')}
               className={`px-12 py-6 rounded-2xl border font-black uppercase tracking-[0.2em] transition-all hover:bg-white/10 ${theme === 'light' ? 'bg-white border-slate-200 text-slate-900' : 'bg-white/5 border-white/10'}`}
             >
-              Protocol Manual
+              {t('cta_btn_secondary')}
             </button>
           </div>
 

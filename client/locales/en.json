@@ -96,10 +96,11 @@
     "referral_code": "Referral Code",
     "sales_history": "Sales History",
     "hero_title_1": "Retail Ecosystem",
-    "hero_title_2": "Year 2070",
+    "hero_title_2": "Next-Gen Engine",
     "hero_subtitle": "The most advanced commerce engine for modern shops. Powered by data, built for the future.",
-    "get_started": "Initialize System",
+    "get_started": "Start Protocol",
     "learn_more": "Protocol Overview",
+    "sign_up_now": "Sign Up",
     "feature_1_title": "Neural POS",
     "feature_1_desc": "High-frequency transaction processing with sub-millisecond latency.",
     "feature_2_title": "Quantum Inventory",
@@ -107,5 +108,10 @@
     "feature_3_title": "Holographic Analytics",
     "feature_3_desc": "Deep-space data visualization for your business growth.",
     "sec_features_title": "Core Modules",
-    "sec_features_subtitle": "Everything you need to dominate the market."
+    "sec_features_subtitle": "Everything you need to dominate the market.",
+    "cta_title_1": "Ready to",
+    "cta_title_2": "Upgrade?",
+    "cta_desc": "Deploy the Sera RetailOS to your business infrastructure today and experience the future of commerce.",
+    "cta_btn_primary": "Initiate Sequence",
+    "cta_btn_secondary": "Protocol Manual"
 }
