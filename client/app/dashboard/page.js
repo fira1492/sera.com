@@ -55,6 +55,7 @@ export default function ShopDashboard() {
     const [showBroadcasts, setShowBroadcasts] = useState(false);
     const [hasUnreadBroadcasts, setHasUnreadBroadcasts] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
     const [editProduct, setEditProduct] = useState(null);
     const [productForm, setProductForm] = useState({
         name: '',
@@ -301,74 +302,87 @@ export default function ShopDashboard() {
             </div>
 
             {/* Sidebar Desktop */}
-            <aside className={`fixed top-0 left-0 h-full w-64 z-50 transition-all duration-300 transform hidden lg:flex flex-col border-r shadow-2xl ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-[#030712]/80 backdrop-blur-2xl border-white/10'}`}>
-                <div className="p-6">
-                    <div className="flex items-center gap-3 mb-8">
-                        {shopSubscription?.logo_url ? (
-                            <img
-                                src={shopSubscription.logo_url}
-                                alt="Shop Logo"
-                                className="h-10 w-auto max-w-[150px] object-contain rounded-lg"
-                            />
-                        ) : (
-                            <h1 className={`text-2xl font-black tracking-tight ${theme === 'light' ? 'text-slate-900' : 'bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent'}`}>
-                                SERA
-                            </h1>
+            <aside className={`fixed top-0 left-0 h-full z-50 transition-all duration-500 transform hidden lg:flex flex-col border-r shadow-2xl ${isSidebarCollapsed ? 'w-20' : 'w-64'} ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-[#030712] border-white/10'}`}>
+                <div className={`p-6 flex flex-col h-full ${isSidebarCollapsed ? 'items-center' : ''}`}>
+                    <div className="flex items-center justify-between mb-8 w-full">
+                        {!isSidebarCollapsed && (
+                            <div className="flex items-center gap-3">
+                                {shopSubscription?.logo_url ? (
+                                    <img
+                                        src={shopSubscription.logo_url}
+                                        alt="Shop Logo"
+                                        className="h-8 w-auto max-w-[120px] object-contain rounded-lg"
+                                    />
+                                ) : (
+                                    <h1 className={`text-xl font-black tracking-tight ${theme === 'light' ? 'text-slate-900' : 'bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent'}`}>
+                                        SERA
+                                    </h1>
+                                )}
+                            </div>
                         )}
-                        {shopSubscription?.subscription_status === 'paid' && (
-                            <span className="bg-indigo-500 text-white text-[8px] font-bold px-2 py-0.5 rounded-full">PRO</span>
-                        )}
+                        <button
+                            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                            className={`p-2 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-slate-100 text-slate-500' : 'hover:bg-white/10 text-indigo-300'}`}
+                        >
+                            {isSidebarCollapsed ? <Menu className="w-5 h-5" /> : <X className="w-5 h-5" />}
+                        </button>
                     </div>
 
-                    <nav className="space-y-1">
-                        <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3 px-2">Core Actions</div>
-                        <SidebarLink icon={ShoppingCart} label={t('pos')} onClick={() => router.push('/pos')} active variant="purple" />
-                        <SidebarLink icon={RotateCcw} label="Returns" onClick={() => router.push('/returns')} variant="emerald" />
-                        <SidebarLink icon={FileText} label={t('sales_history')} onClick={() => router.push('/sales')} />
-                        <SidebarLink icon={Megaphone} label="Announcements" onClick={openBroadcasts} hasBadge={hasUnreadBroadcasts} />
+                    <nav className="space-y-1 flex-1 overflow-y-auto no-scrollbar w-full">
+                        {!isSidebarCollapsed && <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3 px-2">Core Actions</div>}
+                        <SidebarLink icon={ShoppingCart} label={t('pos')} onClick={() => router.push('/pos')} active variant="purple" collapsed={isSidebarCollapsed} />
+                        <SidebarLink icon={RotateCcw} label="Returns" onClick={() => router.push('/returns')} variant="emerald" collapsed={isSidebarCollapsed} />
+                        <SidebarLink icon={FileText} label={t('sales_history')} onClick={() => router.push('/sales')} collapsed={isSidebarCollapsed} />
+                        <SidebarLink icon={Megaphone} label="Announcements" onClick={openBroadcasts} hasBadge={hasUnreadBroadcasts} collapsed={isSidebarCollapsed} />
 
                         {(user?.role === 'Shop Owner' || user?.role === 'Admin') && (
                             <>
-                                <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mt-8 mb-3 px-2">Management</div>
-                                <SidebarLink icon={CreditCard} label={t('subscription')} onClick={() => router.push('/subscription')} />
-                                <SidebarLink icon={Users} label={t('add_staff')} onClick={handleOpenAddStaff} variant="indigo" />
-                                <SidebarLink icon={Send} label={t('telegram')} onClick={() => router.push('/settings/telegram')} />
-                                <SidebarLink icon={Edit} label="Receipt Designer" onClick={() => router.push('/settings/receipt')} />
+                                {!isSidebarCollapsed && <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mt-8 mb-3 px-2">Management</div>}
+                                <SidebarLink icon={CreditCard} label={t('subscription')} onClick={() => router.push('/subscription')} collapsed={isSidebarCollapsed} />
+                                <SidebarLink icon={Users} label={t('add_staff')} onClick={handleOpenAddStaff} variant="indigo" collapsed={isSidebarCollapsed} />
+                                <SidebarLink icon={Send} label={t('telegram')} onClick={() => router.push('/settings/telegram')} collapsed={isSidebarCollapsed} />
+                                <SidebarLink icon={Edit} label="Receipt Designer" onClick={() => router.push('/settings/receipt')} collapsed={isSidebarCollapsed} />
                             </>
                         )}
                     </nav>
                 </div>
 
-                <div className="mt-auto p-4 border-t border-white/10 space-y-4">
-                    <div className="flex items-center justify-between bg-white/5 p-2 rounded-xl border border-white/10">
-                        <div className="flex items-center gap-2">
-                            <button onClick={toggleTheme} className={`p-2 rounded-lg transition-all ${theme === 'dark' ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-400'}`}>
-                                {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-                            </button>
-                            <select
-                                value={language}
-                                onChange={(e) => changeLanguage(e.target.value)}
-                                className="bg-transparent text-[10px] font-black focus:outline-none cursor-pointer uppercase text-indigo-300 ml-1"
-                            >
-                                <option value="en" className="bg-slate-900 text-white">EN</option>
-                                <option value="am" className="bg-slate-900 text-white">አማ</option>
-                                <option value="om" className="bg-slate-900 text-white">ORO</option>
-                                <option value="ti" className="bg-slate-900 text-white">ትግር</option>
-                            </select>
+                <div className={`mt-auto p-4 border-t border-white/10 space-y-4 ${isSidebarCollapsed ? 'items-center' : ''}`}>
+                    {!isSidebarCollapsed && (
+                        <div className="flex items-center justify-between bg-white/5 p-2 rounded-xl border border-white/10">
+                            <div className="flex items-center gap-2">
+                                <button onClick={toggleTheme} className={`p-2 rounded-lg transition-all ${theme === 'dark' ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                                    {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                </button>
+                                <select
+                                    value={language}
+                                    onChange={(e) => changeLanguage(e.target.value)}
+                                    className="bg-transparent text-[10px] font-black focus:outline-none cursor-pointer uppercase text-indigo-300 ml-1"
+                                >
+                                    <option value="en" className="bg-slate-900 text-white">EN</option>
+                                    <option value="am" className="bg-slate-900 text-white">አማ</option>
+                                    <option value="om" className="bg-slate-900 text-white">ORO</option>
+                                    <option value="ti" className="bg-slate-900 text-white">ትግር</option>
+                                </select>
+                            </div>
                         </div>
-                    </div>
+                    )}
 
-                    <div className="flex items-center gap-3 p-2 rounded-xl bg-white/5 border border-white/5 group transition-all hover:bg-white/10">
-                        <div className="h-8 w-8 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-xs text-white">
+                    <div className={`flex items-center gap-3 p-2 rounded-xl bg-white/5 border border-white/5 group transition-all hover:bg-white/10 ${isSidebarCollapsed ? 'justify-center px-0' : ''}`}>
+                        <div className="h-8 w-8 min-w-[32px] rounded-full bg-indigo-500 flex items-center justify-center font-bold text-xs text-white">
                             {user?.name?.[0]?.toUpperCase()}
                         </div>
-                        <div className="flex-1 overflow-hidden">
-                            <p className="text-[11px] font-black truncate">{user?.name}</p>
-                            <p className="text-[9px] text-slate-500 uppercase tracking-tighter">{user?.role}</p>
-                        </div>
-                        <button onClick={logout} className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all">
-                            <LogOut className="w-4 h-4" />
-                        </button>
+                        {!isSidebarCollapsed && (
+                            <>
+                                <div className="flex-1 overflow-hidden">
+                                    <p className="text-[11px] font-black truncate">{user?.name}</p>
+                                    <p className="text-[9px] text-slate-500 uppercase tracking-tighter">{user?.role}</p>
+                                </div>
+                                <button onClick={logout} className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all">
+                                    <LogOut className="w-4 h-4" />
+                                </button>
+                            </>
+                        )}
                     </div>
                 </div>
             </aside>
@@ -391,8 +405,8 @@ export default function ShopDashboard() {
 
                 {/* Mobile Drawer */}
                 {showMobileMenu && (
-                    <div className="fixed inset-0 top-[65px] bg-[#030712] z-50 p-4 animate-in slide-in-from-right duration-300 overflow-y-auto">
-                        <div className="space-y-6">
+                    <div className={`fixed inset-0 top-[65px] z-[60] p-4 flex flex-col animate-in slide-in-from-right duration-300 overflow-y-auto ${theme === 'light' ? 'bg-white' : 'bg-[#030712]'}`}>
+                        <div className="space-y-6 flex-1">
                             <div className="grid grid-cols-2 gap-3">
                                 <MobileActionButton icon={ShoppingCart} label={t('pos')} onClick={() => { router.push('/pos'); setShowMobileMenu(false); }} color="purple" />
                                 <MobileActionButton icon={RotateCcw} label="Returns" onClick={() => { router.push('/returns'); setShowMobileMenu(false); }} color="emerald" />
@@ -411,31 +425,31 @@ export default function ShopDashboard() {
                                     </div>
                                 </div>
                             )}
+                        </div>
 
-                            <div className="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-                                <div className="flex items-center gap-4">
-                                    <button onClick={toggleTheme} className="p-2 rounded-lg bg-indigo-500 text-white">
-                                        {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-                                    </button>
-                                    <select
-                                        value={language}
-                                        onChange={(e) => changeLanguage(e.target.value)}
-                                        className="bg-transparent text-sm font-bold uppercase"
-                                    >
-                                        <option value="en">EN</option>
-                                        <option value="am">አማ</option>
-                                        <option value="om">ORO</option>
-                                        <option value="ti">ትግር</option>
-                                    </select>
-                                </div>
-                                <button onClick={logout} className="px-4 py-2 bg-rose-500/20 text-rose-500 rounded-xl font-bold text-sm">Logout</button>
+                        <div className="mt-6 p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <button onClick={toggleTheme} className="p-2 rounded-lg bg-indigo-500 text-white">
+                                    {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                </button>
+                                <select
+                                    value={language}
+                                    onChange={(e) => changeLanguage(e.target.value)}
+                                    className={`bg-transparent text-sm font-bold uppercase ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}
+                                >
+                                    <option value="en" className="bg-slate-900 text-white">EN</option>
+                                    <option value="am" className="bg-slate-900 text-white">አማ</option>
+                                    <option value="om" className="bg-slate-900 text-white">ORO</option>
+                                    <option value="ti" className="bg-slate-900 text-white">ትግር</option>
+                                </select>
                             </div>
+                            <button onClick={logout} className="px-6 py-2 bg-rose-500 text-white rounded-xl font-black text-xs uppercase tracking-widest">Logout</button>
                         </div>
                     </div>
                 )}
             </header>
 
-            <main className="relative lg:pl-64 px-4 md:px-8 py-8 mt-16 lg:mt-0 transition-all duration-500 w-full">
+            <main className={`relative ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'} px-4 md:px-8 py-8 mt-16 lg:mt-0 transition-all duration-500 w-full`}>
                 <div className="max-w-[1600px] mx-auto">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
                         <div className="flex flex-col">
@@ -1203,7 +1217,7 @@ export default function ShopDashboard() {
 }
 
 // Helper Components for Sidebar Redesign
-function SidebarLink({ icon: Icon, label, onClick, active, variant, hasBadge }) {
+function SidebarLink({ icon: Icon, label, onClick, active, variant, hasBadge, collapsed }) {
     const colors = {
         purple: 'hover:bg-purple-500/10 text-purple-400',
         emerald: 'hover:bg-emerald-500/10 text-emerald-400',
@@ -1216,14 +1230,18 @@ function SidebarLink({ icon: Icon, label, onClick, active, variant, hasBadge }) 
     return (
         <button
             onClick={onClick}
-            className={`w-full flex items-center justify-between p-3 rounded-xl transition-all group ${colors[variant] || colors.default} ${activeStyles}`}
+            title={collapsed ? label : ''}
+            className={`w-full flex items-center ${collapsed ? 'justify-center p-3' : 'justify-between p-3'} rounded-xl transition-all group ${colors[variant] || colors.default} ${activeStyles}`}
         >
             <div className="flex items-center gap-3">
-                <Icon className="w-4 h-4" />
-                <span className="text-xs font-bold tracking-tight">{label}</span>
+                <Icon className={`${collapsed ? 'w-5 h-5' : 'w-4 h-4'}`} />
+                {!collapsed && <span className="text-xs font-bold tracking-tight">{label}</span>}
             </div>
-            {hasBadge && (
+            {hasBadge && !collapsed && (
                 <span className="flex h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+            )}
+            {hasBadge && collapsed && (
+                <span className="absolute top-2 right-2 flex h-2 w-2 rounded-full bg-rose-500 animate-pulse"></span>
             )}
         </button>
     );
