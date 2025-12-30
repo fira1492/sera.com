@@ -209,12 +209,18 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              <div className="absolute bottom-10 right-10 p-6 backdrop-blur-xl bg-cyan-500/10 border border-cyan-500/30 rounded-[2rem] space-y-2">
+              <div className="absolute bottom-20 right-10 p-6 backdrop-blur-xl bg-cyan-500/10 border border-cyan-500/30 rounded-[2rem] space-y-2">
                 <div className="flex items-baseline gap-2">
                   <span className="text-4xl font-black text-cyan-400">98%</span>
                   <TrendingUp className="w-5 h-5 text-cyan-400" />
                 </div>
                 <p className="text-[10px] font-black text-white/60 uppercase tracking-widest">Inventory Efficiency</p>
+              </div>
+
+              {/* Added Bottom Left HUD Image element */}
+              <div className="absolute bottom-10 left-10 w-32 h-32 rounded-3xl overflow-hidden border border-white/20 shadow-[-20px_20px_50px_-10px_rgba(0,0,0,0.5)] animate-float-slow transition-transform hover:scale-110 duration-500">
+                <img src="/hero-bg-1.jpg" className="w-full h-full object-cover grayscale-[20%] hover:grayscale-0 transition-all" />
+                <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/20 to-transparent" />
               </div>
 
               {/* Scanning Line Effect */}
