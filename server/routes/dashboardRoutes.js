@@ -20,6 +20,11 @@ router.get('/data', authenticate, async (req, res) => {
             }
         };
 
+        // Calculate expiry threshold (7 days from now)
+        const expiryThreshold = new Date();
+        expiryThreshold.setDate(expiryThreshold.getDate() + 7);
+        const expiryDateStr = expiryThreshold.toISOString().split('T')[0];
+
         const [
             productsResult,         // 0
             lowStockResult,         // 1
@@ -29,11 +34,12 @@ router.get('/data', authenticate, async (req, res) => {
             topProductsResult,      // 5
             staffResult,            // 6
             shopResult,             // 7
-            broadcastsResult        // 8
+            broadcastsResult,       // 8
+            expiredStockResult      // 9
         ] = await Promise.all([
             // 0: Products
             wrapInfo(pool.query(
-                `SELECT p.*, i.quantity, i.low_stock_threshold 
+                `SELECT p.*, i.quantity, i.low_stock_threshold, i.expiry_date
                  FROM products p 
                  LEFT JOIN inventory i ON p.id = i.product_id 
                  WHERE p.shop_id = ? 
@@ -111,7 +117,19 @@ router.get('/data', authenticate, async (req, res) => {
                  AND sent_at >= ?
                  ORDER BY sent_at DESC LIMIT 5`,
                 [req.user.role_name, req.user.created_at]
-            ), 'Broadcasts')
+            ), 'Broadcasts'),
+            // 9: Expired Products (Expiring within 7 days or already expired)
+            wrapInfo(pool.query(
+                `SELECT p.*, i.quantity, i.expiry_date
+                 FROM products p
+                 JOIN inventory i ON p.id = i.product_id
+                 WHERE p.shop_id = ? 
+                 AND i.expiry_date IS NOT NULL 
+                 AND i.expiry_date <= '${expiryDateStr}'
+                 ORDER BY i.expiry_date ASC
+                 LIMIT 20`,
+                [shopId]
+            ), 'ExpiredStock')
         ]);
 
         // Helper to safely get value regardless of case (MySQL vs Postgres)
@@ -182,7 +200,8 @@ router.get('/data', authenticate, async (req, res) => {
                 analytics,
                 staff: staffResult[0],
                 shop: shopResult[0][0] || null,
-                broadcasts: broadcastsResult[0] || []
+                broadcasts: broadcastsResult[0] || [],
+                expiredStock: expiredStockResult[0] || []
             }
         });
     } catch (error) {

@@ -33,6 +33,7 @@ import {
     X,
     FileText,
     TrendingDown,
+    Clock,
     RotateCcw
 } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
@@ -45,6 +46,7 @@ export default function ShopDashboard() {
     const [stats, setStats] = useState({ dailyRevenue: [], monthlyRevenue: 0, topProducts: [], totalSales: 0 });
     const [products, setProducts] = useState([]);
     const [lowStock, setLowStock] = useState([]);
+    const [expiredStock, setExpiredStock] = useState([]);
     const [staff, setStaff] = useState([]);
     const [broadcasts, setBroadcasts] = useState([]);
     const [shopSubscription, setShopSubscription] = useState(null);
@@ -98,10 +100,11 @@ export default function ShopDashboard() {
         try {
             // Use single optimized endpoint
             const response = await api.get('/dashboard/data');
-            const { products, lowStock, analytics, staff, shop, broadcasts } = response.data.data;
+            const { products, lowStock, analytics, staff, shop, broadcasts, expiredStock } = response.data.data;
 
             setProducts(products || []);
             setLowStock(lowStock || []);
+            setExpiredStock(expiredStock || []);
             setStats(analytics || { dailyRevenue: [], monthlyRevenue: 0, topProducts: [], totalSales: 0 });
             setBroadcasts(broadcasts || []);
 
