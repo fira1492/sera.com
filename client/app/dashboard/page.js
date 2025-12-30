@@ -398,21 +398,20 @@ export default function ShopDashboard() {
             </aside>
 
             {/* Mobile Header (Compact) */}
-            <header className="fixed top-0 left-0 w-full z-40 lg:hidden bg-[#030712]/80 backdrop-blur-xl border-b border-white/10">
+            <header className={`fixed top-0 left-0 w-full z-40 lg:hidden backdrop-blur-xl border-b transition-colors duration-300 ${theme === 'light' ? 'bg-white/90 border-slate-200' : 'bg-[#030712]/80 border-white/10'}`}>
                 <div className="px-4 py-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         {shopSubscription?.logo_url ? (
                             <img src={shopSubscription.logo_url} alt="Logo" className="h-8 w-auto rounded-md" />
                         ) : (
-                            <span className="text-xl font-black text-white">SERA</span>
+                            <span className={`text-xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>SERA</span>
                         )}
-                        <span className="text-[10px] font-mono text-indigo-300">ID: #{user?.shop_id}</span>
+                        <span className="text-[10px] font-mono text-indigo-400 font-bold">ID: #{user?.shop_id}</span>
                     </div>
-                    <button onClick={() => setShowMobileMenu(!showMobileMenu)} className="p-2 text-white">
+                    <button onClick={() => setShowMobileMenu(!showMobileMenu)} className={theme === 'light' ? 'text-slate-900' : 'text-white'}>
                         {showMobileMenu ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
                     </button>
                 </div>
-
             </header>
 
             {/* Mobile Drawer - Moved outside header for better accessibility */}
@@ -711,10 +710,10 @@ export default function ShopDashboard() {
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                                 {lowStock.slice(0, 6).map((product) => (
-                                    <div key={product.id} className="bg-white/5 border border-red-500/20 rounded-xl p-4 flex items-center justify-between hover:bg-white/10 transition-all">
+                                    <div key={product.id} className={`${theme === 'light' ? 'bg-slate-900/5' : 'bg-white/5'} border border-red-500/20 rounded-xl p-4 flex items-center justify-between hover:bg-white/10 transition-all`}>
                                         <div>
-                                            <p className="font-bold text-white">{product.name}</p>
-                                            <p className="text-xs text-red-300 opacity-80">{product.category}</p>
+                                            <p className={`font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{product.name}</p>
+                                            <p className={`text-xs ${theme === 'light' ? 'text-rose-600/60' : 'text-red-300 opacity-80'}`}>{product.category}</p>
                                         </div>
                                         <div className="text-right">
                                             <p className={`text-2xl font-black ${theme === 'light' ? 'text-rose-600' : 'text-red-500'} leading-none`}>{product.quantity}</p>
@@ -737,15 +736,15 @@ export default function ShopDashboard() {
                                 {expiredStock.map((product) => {
                                     const isExpired = new Date(product.expiry_date) < new Date();
                                     return (
-                                        <div key={product.id} className={`bg-white/5 border ${isExpired ? 'border-red-500/40' : 'border-amber-500/20'} rounded-xl p-4 flex items-center justify-between hover:bg-white/10 transition-all`}>
+                                        <div key={product.id} className={`${theme === 'light' ? 'bg-slate-900/5' : 'bg-white/5'} border ${isExpired ? 'border-red-500/40' : 'border-amber-500/20'} rounded-xl p-4 flex items-center justify-between hover:bg-white/10 transition-all`}>
                                             <div>
-                                                <p className="font-bold text-white">{product.name}</p>
+                                                <p className={`font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{product.name}</p>
                                                 <p className={`text-xs font-black uppercase ${isExpired ? 'text-red-400' : 'text-amber-300'}`}>
                                                     {isExpired ? 'EXPIRED' : `EXP: ${new Date(product.expiry_date).toLocaleDateString()}`}
                                                 </p>
                                             </div>
                                             <div className="text-right">
-                                                <p className={`text-2xl font-black ${isExpired ? 'text-red-500' : 'text-amber-500'} leading-none`}>{product.quantity}</p>
+                                                <p className={`text-2xl font-black ${isExpired ? (theme === 'light' ? 'text-rose-600' : 'text-red-500') : (theme === 'light' ? 'text-amber-600' : 'text-amber-500')} leading-none`}>{product.quantity}</p>
                                                 <p className={`text-[10px] ${isExpired ? 'text-red-400' : 'text-amber-300'} uppercase font-bold`}>in stock</p>
                                             </div>
                                         </div>
@@ -766,9 +765,9 @@ export default function ShopDashboard() {
                             </div>
                             <div className="space-y-3">
                                 {stats.topProducts?.slice(0, 3).map((p, i) => (
-                                    <div key={i} className="flex justify-between items-center bg-white/5 p-3 rounded-xl">
-                                        <span className="text-xs font-bold truncate max-w-[120px]">{p.name}</span>
-                                        <span className="text-xs font-black text-indigo-400">{p.total_sold} items</span>
+                                    <div key={i} className={`flex justify-between items-center ${theme === 'light' ? 'bg-white shadow-sm' : 'bg-white/5'} p-3 rounded-xl`}>
+                                        <span className={`text-xs font-bold truncate max-w-[120px] ${theme === 'light' ? 'text-indigo-900' : 'text-white'}`}>{p.name}</span>
+                                        <span className={`text-xs font-black ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`}>{p.total_sold} items</span>
                                     </div>
                                 ))}
                             </div>
@@ -783,9 +782,9 @@ export default function ShopDashboard() {
                             </div>
                             <div className="space-y-3">
                                 {products.filter(p => !stats.topProducts?.find(tp => tp.name === p.name)).slice(0, 3).map((p, i) => (
-                                    <div key={i} className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-rose-500/10">
-                                        <span className="text-xs font-bold truncate max-w-[120px]">{p.name}</span>
-                                        <span className="text-xs font-black text-rose-400">0 sales</span>
+                                    <div key={i} className={`flex justify-between items-center ${theme === 'light' ? 'bg-white shadow-sm' : 'bg-white/5'} p-3 rounded-xl border border-rose-500/10`}>
+                                        <span className={`text-xs font-bold truncate max-w-[120px] ${theme === 'light' ? 'text-rose-900' : 'text-white'}`}>{p.name}</span>
+                                        <span className={`text-xs font-black ${theme === 'light' ? 'text-rose-600' : 'text-rose-400'}`}>0 sales</span>
                                     </div>
                                 ))}
                             </div>
@@ -1243,20 +1242,25 @@ export default function ShopDashboard() {
 
 // Helper Components for Sidebar Redesign
 function SidebarLink({ icon: Icon, label, onClick, active, variant, hasBadge, collapsed }) {
+    const { theme } = useSettings();
     const colors = {
-        purple: 'hover:bg-purple-500/10 text-purple-400',
-        emerald: 'hover:bg-emerald-500/10 text-emerald-400',
-        indigo: 'hover:bg-indigo-500/10 text-indigo-400',
-        default: 'hover:bg-white/5 text-slate-400 hover:text-white'
+        purple: theme === 'light' ? 'hover:bg-purple-600/10 text-purple-600' : 'hover:bg-purple-500/10 text-purple-400',
+        emerald: theme === 'light' ? 'hover:bg-emerald-600/10 text-emerald-600' : 'hover:bg-emerald-500/10 text-emerald-400',
+        indigo: theme === 'light' ? 'hover:bg-indigo-600/10 text-indigo-600' : 'hover:bg-indigo-500/10 text-indigo-400',
+        default: theme === 'light'
+            ? 'hover:bg-slate-100 text-slate-600 hover:text-slate-900'
+            : 'hover:bg-white/5 text-slate-400 hover:text-white'
     };
 
-    const activeStyles = active ? 'bg-white/10 text-white border-l-2 border-indigo-500' : 'border-l-2 border-transparent';
+    const activeStyles = active
+        ? `${theme === 'light' ? 'bg-indigo-600/10 text-indigo-600' : 'bg-white/10 text-white'} border-l-2 border-indigo-500 shadow-sm`
+        : 'border-l-2 border-transparent';
 
     return (
         <button
             onClick={onClick}
             title={collapsed ? label : ''}
-            className={`w-full flex items-center ${collapsed ? 'justify-center p-3' : 'justify-between p-3'} rounded-xl transition-all group ${colors[variant] || colors.default} ${activeStyles}`}
+            className={`w-full flex items-center relative ${collapsed ? 'justify-center p-3' : 'justify-between p-3'} rounded-xl transition-all group ${colors[variant] || colors.default} ${activeStyles}`}
         >
             <div className="flex items-center gap-3">
                 <Icon className={`${collapsed ? 'w-5 h-5' : 'w-4 h-4'}`} />
