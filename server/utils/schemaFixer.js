@@ -59,17 +59,45 @@ const fixSchema = async () => {
                 ['last_payment_date', 'TIMESTAMP'],
                 ['receipt_header', 'TEXT'],
                 ['receipt_footer', 'TEXT'],
-                ['logo_url', 'TEXT']
+                ['logo_url', 'TEXT'],
+                ['subscription_status', "VARCHAR(20) DEFAULT 'free'"],
+                ['subscription_expiry', 'TIMESTAMP']
             ];
             for (const [col, type] of shopCols) {
                 await runQuery(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS ${col} ${type}`, [], `Col: shops.${col}`);
             }
 
-            // 4. SALES TABLE AUDIT
+            // 4. PRODUCTS TABLE AUDIT
+            const prodCols = [
+                ['purchase_price', 'DECIMAL(20, 2) DEFAULT 0'],
+                ['supplier', 'VARCHAR(255)'],
+                ['barcode', 'VARCHAR(255)'],
+                ['description', 'TEXT']
+            ];
+            for (const [col, type] of prodCols) {
+                await runQuery(`ALTER TABLE products ADD COLUMN IF NOT EXISTS ${col} ${type}`, [], `Col: products.${col}`);
+            }
+
+            // 5. SALES TABLE AUDIT
             await runQuery(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS offline_id VARCHAR(255) UNIQUE`, [], 'Col: sales.offline_id');
             await runQuery(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS customer_id INT`, [], 'Col: sales.customer_id');
-            await runQuery(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS discount_amount DECIMAL(10, 2) DEFAULT 0`, [], 'Col: sales.discount_amount');
-            await runQuery(`ALTER TABLE sales ADD COLUMN IF NOT EXISTS original_total DECIMAL(10, 2) DEFAULT 0`, [], 'Col: sales.original_total');
+
+            // Audit Numeric Precisions (Postgres is strict)
+            const numericCols = [
+                ['products', 'price', 'DECIMAL(20, 2)'],
+                ['products', 'purchase_price', 'DECIMAL(20, 2)'],
+                ['sales', 'total_amount', 'DECIMAL(20, 2)'],
+                ['sales', 'discount_amount', 'DECIMAL(20, 2)'],
+                ['sales', 'original_total', 'DECIMAL(20, 2)'],
+                ['returns', 'refund_amount', 'DECIMAL(20, 2)'],
+                ['transactions', 'amount', 'DECIMAL(20, 2)']
+            ];
+            for (const [tbl, col, type] of numericCols) {
+                await runQuery(`ALTER TABLE ${tbl} ALTER COLUMN ${col} TYPE ${type}`, [], `Widen: ${tbl}.${col}`);
+            }
+
+            // Ensure barcode is VARCHAR (Sometimes mistakenly made numeric which overflows easily)
+            await runQuery(`ALTER TABLE products ALTER COLUMN barcode TYPE VARCHAR(255)`, [], 'Ensure: products.barcode is string');
 
             // 5. OTHER TABLES
             await runQuery(`

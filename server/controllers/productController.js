@@ -66,7 +66,7 @@ exports.addProduct = async (req, res) => {
         // Insert product
         const [result] = await pool.query(
             'INSERT INTO products (shop_id, name, category, price, purchase_price, supplier, barcode, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [shopId, name, category, parseFloat(price) || 0, parseFloat(purchase_price) || 0, supplier || null, barcode || null, description || null]
+            [shopId, name, category, parseFloat(price) || 0, parseFloat(purchase_price) || 0, supplier || null, String(barcode || '').trim() || null, description || null]
         );
 
         // Robust ID retrieval for both MySQL and Postgres wrapper
