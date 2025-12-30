@@ -9,37 +9,58 @@ const {
 // Function to fetch stats for a specific shop and period
 const getShopStats = async (shopId, days) => {
     try {
-        const whereClause = shopId ? 'WHERE shop_id = ?' : 'WHERE 1=1';
-        const params = shopId ? [shopId, days] : [days];
+        // Calculate date in JS to avoid SQL dialect issues (Postgres vs MySQL)
+        const startDate = new Date();
+        startDate.setDate(startDate.getDate() - days);
+        const formattedDate = startDate.toISOString().slice(0, 19).replace('T', ' ');
 
-        const query1Params = shopId ? [days, shopId, days] : [days, days];
+        // Params for Revenue & Items queries:
+        // Subquery: [shopId (if exists), startDate]
+        // Main Query: [shopId (if exists), startDate]
+        const complexParams = shopId
+            ? [shopId, formattedDate, shopId, formattedDate]
+            : [formattedDate, formattedDate];
 
+        // Params for Top Product query:
+        // [shopId (if exists), startDate]
+        const simpleParams = shopId
+            ? [shopId, formattedDate]
+            : [formattedDate];
+
+        // 1. Revenue & Orders
+        // "s" alias is removed/unused in subquery to fix "subquery uses ungrouped column" error
         const [revenueData] = await db.pool.query(
-            `SELECT (COALESCE(SUM(total_amount), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE ${shopId ? 'shop_id = s.shop_id' : '1=1'} AND sale_id IS NULL AND created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)), 0)) as revenue, 
-             COUNT(*) as orders 
-             FROM sales s
-             ${whereClause} AND created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)`,
-            query1Params
+            `SELECT 
+                (COALESCE(SUM(total_amount), 0) - 
+                COALESCE((SELECT SUM(refund_amount) FROM returns WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND sale_id IS NULL AND created_at >= ?), 0)) as revenue, 
+                COUNT(*) as orders 
+             FROM sales 
+             WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND created_at >= ?`,
+            complexParams
         );
 
+        // 2. Items Sold
         const [itemData] = await db.pool.query(
-            `SELECT (COALESCE(SUM(si.quantity), 0) - COALESCE((SELECT SUM(quantity) FROM returns WHERE ${shopId ? 'shop_id = s.shop_id' : '1=1'} AND sale_id IS NULL AND created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)), 0)) as itemsSold
+            `SELECT 
+                (COALESCE(SUM(si.quantity), 0) - 
+                COALESCE((SELECT SUM(quantity) FROM returns WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND sale_id IS NULL AND created_at >= ?), 0)) as itemsSold
              FROM sale_items si
              JOIN sales s ON si.sale_id = s.id
-             ${shopId ? 'WHERE s.shop_id = ?' : 'WHERE 1=1'} AND s.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)`,
-            query1Params
+             WHERE ${shopId ? 's.shop_id = ?' : '1=1'} AND s.created_at >= ?`,
+            complexParams
         );
 
+        // 3. Top Product
         const [topProductData] = await db.pool.query(
             `SELECT p.name, SUM(si.quantity) as total_sold
              FROM sale_items si
              JOIN products p ON si.product_id = p.id
              JOIN sales s ON si.sale_id = s.id
-             ${shopId ? 'WHERE s.shop_id = ?' : 'WHERE 1=1'} AND s.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
+             WHERE ${shopId ? 's.shop_id = ?' : '1=1'} AND s.created_at >= ?
              GROUP BY p.id, p.name
              ORDER BY total_sold DESC
              LIMIT 1`,
-            params
+            simpleParams
         );
 
         return {
