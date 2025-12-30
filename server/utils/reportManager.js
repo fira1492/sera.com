@@ -79,7 +79,7 @@ const getShopStats = async (shopId, days) => {
             // Total Profit (All Time)
             const [profitData] = await db.pool.query(
                 `SELECT 
-                    (COALESCE(SUM(si.quantity * (si.price_at_sale - si.purchase_price)), 0) - 
+                    (COALESCE(SUM(si.quantity * (si.price_at_sale - COALESCE(si.purchase_price, 0))), 0) - 
                      COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL), 0)) as totalProfit
                  FROM sales s 
                  LEFT JOIN sale_items si ON s.id = si.sale_id 
@@ -89,7 +89,6 @@ const getShopStats = async (shopId, days) => {
             totalProfit = parseFloat(getVal(profitData[0], 'totalProfit'));
 
             // Inventory Stats (Total Products & Dead Stock)
-            // Dead Stock: Products with NO sales in the last 30 days
             const [inventoryData] = await db.pool.query(
                 `SELECT 
                     (SELECT COUNT(*) FROM products WHERE shop_id = ?) as totalProducts,
@@ -100,7 +99,8 @@ const getShopStats = async (shopId, days) => {
                         JOIN sales s ON si.sale_id = s.id 
                         WHERE s.shop_id = ? AND s.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
                      ) sold ON p.id = sold.product_id 
-                     WHERE p.shop_id = ? AND sold.product_id IS NULL) as deadStock`,
+                     WHERE p.shop_id = ? AND sold.product_id IS NULL) as deadStock
+                 FROM (SELECT 1 as dummy) d`,
                 [shopId, shopId, shopId]
             );
 

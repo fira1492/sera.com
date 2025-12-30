@@ -65,8 +65,8 @@ exports.addProduct = async (req, res) => {
 
         // Insert product
         const [result] = await pool.query(
-            'INSERT INTO products (shop_id, name, category, price, purchase_price, supplier, barcode, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [shopId, name, category, parseFloat(price) || 0, parseFloat(purchase_price) || 0, supplier || null, String(barcode || '').trim() || null, description || null]
+            'INSERT INTO products (shop_id, name, category, price, purchase_price, supplier, barcode, description, expiry_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [shopId, name, category, parseFloat(price) || 0, parseFloat(purchase_price) || 0, supplier || null, String(barcode || '').trim() || null, description || null, expiry_date === '' ? null : (expiry_date || null)]
         );
 
         // Robust ID retrieval for both MySQL and Postgres wrapper
@@ -111,8 +111,8 @@ exports.updateProduct = async (req, res) => {
 
         // Update product
         await pool.query(
-            'UPDATE products SET name = ?, category = ?, price = ?, purchase_price = ?, supplier = ?, barcode = ?, description = ? WHERE id = ?',
-            [name, category, parseFloat(price) || 0, parseFloat(purchase_price) || 0, supplier || null, barcode || null, description || null, id]
+            'UPDATE products SET name = ?, category = ?, price = ?, purchase_price = ?, supplier = ?, barcode = ?, description = ?, expiry_date = ? WHERE id = ?',
+            [name, category, parseFloat(price) || 0, parseFloat(purchase_price) || 0, supplier || null, barcode || null, description || null, expiry_date === '' ? null : (expiry_date || null), id]
         );
 
         // Update inventory (handle empty date string for Postgres)

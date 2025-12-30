@@ -234,6 +234,13 @@ export default function ShopDashboard() {
 
     const openEditProduct = (product) => {
         setEditProduct(product);
+
+        // Format date for type="date" input (YYYY-MM-DD)
+        let formattedExpiry = '';
+        if (product.expiry_date) {
+            formattedExpiry = new Date(product.expiry_date).toISOString().split('T')[0];
+        }
+
         setProductForm({
             name: product.name,
             category: product.category,
@@ -244,7 +251,7 @@ export default function ShopDashboard() {
             description: product.description || '',
             quantity: product.quantity || 0,
             low_stock_threshold: product.low_stock_threshold || 10,
-            expiry_date: product.expiry_date || '',
+            expiry_date: formattedExpiry,
         });
         setShowAddProduct(true);
     };

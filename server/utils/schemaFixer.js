@@ -72,7 +72,8 @@ const fixSchema = async () => {
                 ['purchase_price', 'DECIMAL(20, 2) DEFAULT 0'],
                 ['supplier', 'VARCHAR(255)'],
                 ['barcode', 'VARCHAR(255)'],
-                ['description', 'TEXT']
+                ['description', 'TEXT'],
+                ['expiry_date', 'TIMESTAMP']
             ];
             for (const [col, type] of prodCols) {
                 await runQuery(`ALTER TABLE products ADD COLUMN IF NOT EXISTS ${col} ${type}`, [], `Col: products.${col}`);
@@ -265,10 +266,11 @@ const fixSchema = async () => {
             await runQuery('ALTER TABLE users ADD COLUMN phone VARCHAR(20) NULL', [], 'MySQL User Phone');
             await runQuery('ALTER TABLE users ADD COLUMN status VARCHAR(20) DEFAULT "active"', [], 'MySQL User Status');
 
-            // Inventory updates
+            // Inventory & Product updates
             await runQuery('ALTER TABLE inventory ADD COLUMN expiry_date DATETIME NULL', [], 'MySQL Inventory Expiry');
             await runQuery('ALTER TABLE inventory ADD COLUMN low_stock_threshold INT DEFAULT 10', [], 'MySQL Inventory Threshold');
             await runQuery('ALTER TABLE sale_items ADD COLUMN purchase_price DECIMAL(20, 2) DEFAULT 0', [], 'MySQL Sale Items Purchase Price');
+            await runQuery('ALTER TABLE products ADD COLUMN expiry_date DATETIME NULL', [], 'MySQL Product Expiry');
         }
 
         console.log('✅ Schema Fixer completed successfully.');
