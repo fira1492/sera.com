@@ -21,39 +21,39 @@ import { useSettings } from '@/context/SettingsContext';
 
 export default function ProtocolOverview() {
     const router = useRouter();
-    const { theme, mounted } = useSettings();
+    const { theme, mounted, t } = useSettings();
     const [activeStep, setActiveStep] = useState(0);
 
     if (!mounted) return null;
 
     const protocols = [
         {
-            title: "Neural Integration",
-            desc: "Synchronizes store data with quantum-encrypted nodes for sub-millisecond latency.",
+            title: t('protocol_1_title'),
+            desc: t('protocol_1_desc'),
             icon: Cpu,
             color: "cyan",
-            details: ["Real-time Sync", "Edge Computing", "Node Validation"]
+            details: [t('protocol_1_detail_1'), t('protocol_1_detail_2'), t('protocol_1_detail_3')]
         },
         {
-            title: "Quantum Ledger",
-            desc: "Immutable transaction records powered by distributed ledger technology.",
+            title: t('protocol_2_title'),
+            desc: t('protocol_2_desc'),
             icon: Database,
             color: "blue",
-            details: ["Zero-Knowledge Proofs", "Immutable Audit Logs", "Multi-Sig Auth"]
+            details: [t('protocol_2_detail_1'), t('protocol_2_detail_2'), t('protocol_2_detail_3')]
         },
         {
-            title: "Hyper-Secure Tunnel",
-            desc: "Military-grade encryption for all outbound and inbound retail signals.",
+            title: t('protocol_3_title'),
+            desc: t('protocol_3_desc'),
             icon: Lock,
             color: "purple",
-            details: ["E2E Encryption", "Automatic Failover", "Signal Masking"]
+            details: [t('protocol_3_detail_1'), t('protocol_3_detail_2'), t('protocol_3_detail_3')]
         },
         {
-            title: "Mesh Network",
-            desc: "Decentralized architecture ensuring 100% uptime even in signal-dark zones.",
+            title: t('protocol_4_title'),
+            desc: t('protocol_4_desc'),
             icon: Network,
             color: "emerald",
-            details: ["P2P Architecture", "Self-Healing Nodes", "Offline Resilience"]
+            details: [t('protocol_4_detail_1'), t('protocol_4_detail_2'), t('protocol_4_detail_3')]
         }
     ];
 
@@ -75,12 +75,12 @@ export default function ProtocolOverview() {
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-all hover:scale-105 ${theme === 'light' ? 'bg-white border-slate-200 shadow-sm' : 'bg-white/5 border-white/10'}`}
                     >
                         <ArrowLeft className="w-4 h-4" />
-                        <span className="text-[10px] font-black uppercase tracking-widest">Return Home</span>
+                        <span className="text-[10px] font-black uppercase tracking-widest">{t('protocol_back')}</span>
                     </button>
 
                     <div className="flex items-center gap-3">
                         <div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
-                        <span className="text-[10px] font-black uppercase tracking-widest opacity-60">System Protocol v2.4.0</span>
+                        <span className="text-[10px] font-black uppercase tracking-widest opacity-60">{t('protocol_status')}</span>
                     </div>
                 </div>
 
@@ -88,10 +88,10 @@ export default function ProtocolOverview() {
                     {/* Main Title section */}
                     <div className="text-center space-y-6">
                         <h1 className="text-6xl md:text-8xl font-black tracking-tightest leading-[0.9] uppercase transition-all duration-700">
-                            Protocol <span className="bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 bg-clip-text text-transparent">Overview</span>
+                            {t('protocol_title_1')} <span className="bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 bg-clip-text text-transparent">{t('protocol_title_2')}</span>
                         </h1>
                         <p className={`text-xl opacity-60 font-medium max-w-2xl mx-auto ${theme === 'light' ? 'text-slate-600' : 'text-white'}`}>
-                            Deep-dive into the technical architecture that powers the next generation of commerce.
+                            {t('protocol_subtitle')}
                         </p>
                     </div>
 
@@ -130,7 +130,7 @@ export default function ProtocolOverview() {
                                 <div className="p-8 h-full flex flex-col justify-between relative z-10">
                                     <div className="flex justify-between items-start">
                                         <div className="space-y-1">
-                                            <div className="text-[10px] font-black uppercase tracking-widest opacity-40">Active Phase</div>
+                                            <div className="text-[10px] font-black uppercase tracking-widest opacity-40">{t('protocol_hud_phase')}</div>
                                             <div className="text-2xl font-black uppercase tracking-tight text-cyan-500">{protocols[activeStep].title}</div>
                                         </div>
                                         <div className="p-3 bg-cyan-500/10 border border-cyan-500/30 rounded-xl">
@@ -152,8 +152,8 @@ export default function ProtocolOverview() {
                                             <div className="h-full bg-cyan-500 animate-[loading_2s_infinite]" />
                                         </div>
                                         <div className="flex justify-between items-center text-[8px] font-black uppercase tracking-[0.3em] opacity-30">
-                                            <span>Processing Data...</span>
-                                            <span>Signal Strength: 100%</span>
+                                            <span>{t('protocol_hud_processing')}</span>
+                                            <span>{t('protocol_hud_signal')}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -181,14 +181,14 @@ export default function ProtocolOverview() {
                     <div className="text-center space-y-12 pb-20">
                         <div className="h-px w-full bg-gradient-to-r from-transparent via-white/10 to-transparent" />
                         <div className="space-y-4">
-                            <h2 className="text-3xl font-black uppercase tracking-tightest">Secure your infrastructure today</h2>
-                            <p className="text-lg opacity-60 font-medium">Join the global mesh of specialized retailers.</p>
+                            <h2 className="text-3xl font-black uppercase tracking-tightest">{t('protocol_cta_title')}</h2>
+                            <p className="text-lg opacity-60 font-medium">{t('protocol_cta_desc')}</p>
                         </div>
                         <button
                             onClick={() => router.push('/register')}
                             className="px-12 py-6 bg-cyan-500 text-slate-900 rounded-2xl font-black uppercase tracking-[0.2em] shadow-[0_0_50px_rgba(6,182,212,0.3)] hover:scale-110 active:scale-95 transition-all"
                         >
-                            Start Protocol Initialization
+                            {t('protocol_cta_btn')}
                         </button>
                     </div>
                 </div>
