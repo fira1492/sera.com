@@ -33,18 +33,34 @@ const initBot = () => {
             const chatId = msg.chat.id;
             const username = msg.from.username || msg.from.first_name;
 
-            await bot.sendMessage(chatId,
-                `🎉 Welcome to Sera Inventory Bot!\n\n` +
-                `Hi ${username}! To link your account:\n\n` +
+            const welcomeMessage =
+                `🎉 *Welcome to Sera Inventory Bot!* (English)\n` +
+                `Hi ${username}! To link your account:\n` +
                 `1. Copy your Chat ID: \`${chatId}\`\n` +
-                `2. Go to Settings in your Sera dashboard\n` +
+                `2. Go to Settings in your dashboard\n` +
                 `3. Paste the Chat ID to enable notifications\n\n` +
-                `You'll receive:\n` +
-                `✅ Low stock alerts\n` +
-                `✅ New order notifications\n` +
-                `✅ Daily sales reports`,
-                { parse_mode: 'Markdown' }
-            );
+
+                `🎉 *እንኳን ወደ Sera ኢንቬንተሪ ቦት በደህና መጡ!* (Amharic)\n` +
+                `ሰላም ${username}! መለያዎን ለማገናኘት፦\n` +
+                `1. የቻት መለያዎን (Chat ID) ኮፒ ያድርጉ፦ \`${chatId}\`\n` +
+                `2. በዳሽቦርድዎ ላይ ወደ ቅንብሮች (Settings) ይሂዱ\n` +
+                `3. ማሳወቂያዎችን ለማግኘት የቻት መለያውን እዚያ ይለጥፉ\n\n` +
+
+                `🎉 *Gara sera Inventory Bot baga nagaan dhuftan!* (Oromo)\n` +
+                `Akkam ${username}! Herrega keessan waliin hidhuuf:\n` +
+                `1. Chat ID keessan garagalchaa: \`${chatId}\`\n` +
+                `2. Sera dashboard keessan irratti gara Settings deemaa\n` +
+                `3. Beeksisa argachuuf Chat ID achi irratti fageessaa\n\n` +
+
+                `🎉 *ናብ Sera Inventory Bot ብደሓን መጻእኩም!* (Tigrinya)\n` +
+                `ሰላም ${username}! ኣካውንትኩም ንምትእስሳር፦\n` +
+                `1. ናይ ቻት መለለዪኹም (Chat ID) ኮፒ ግበሩ፦ \`${chatId}\`\n` +
+                `2. ኣብ Sera dashboard ናብ Settings ኪዱ\n` +
+                `3. መለክእታታት ንምርካብ ነቲ Chat ID ኣብኡ ለጥፍዎ\n\n` +
+
+                `✅ Low stock alerts | ✅ New order alerts | ✅ Daily reports`;
+
+            await bot.sendMessage(chatId, welcomeMessage, { parse_mode: 'Markdown' });
         });
 
         // Handle /help command
