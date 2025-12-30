@@ -14,7 +14,8 @@ import {
     ArrowLeft,
     ChevronRight,
     Maximize2,
-    Terminal
+    Terminal,
+    Check
 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 
