@@ -208,8 +208,8 @@ exports.getSales = async (req, res) => {
             query += ' AND s.shop_id = ?';
             params.push(shopId);
 
-            if (role !== 'Shop Owner') {
-                // Cashiers/Managers can only see their own sales
+            if (role !== 'Shop Owner' && role !== 'Inventory Manager' && role !== 'Cashier') {
+                // Other roles (if any) can only see their own sales
                 query += ' AND s.staff_id = ?';
                 params.push(req.user.id);
             }
