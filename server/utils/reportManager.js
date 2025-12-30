@@ -12,12 +12,14 @@ const getShopStats = async (shopId, days) => {
         const whereClause = shopId ? 'WHERE shop_id = ?' : 'WHERE 1=1';
         const params = shopId ? [shopId, days] : [days];
 
+        const query1Params = shopId ? [days, shopId, days] : [days, days];
+
         const [revenueData] = await db.pool.query(
             `SELECT (COALESCE(SUM(total_amount), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE ${shopId ? 'shop_id = s.shop_id' : '1=1'} AND sale_id IS NULL AND created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)), 0)) as revenue, 
              COUNT(*) as orders 
              FROM sales s
              ${whereClause} AND created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)`,
-            [...params, ...params.slice(-1)]
+            query1Params
         );
 
         const [itemData] = await db.pool.query(
@@ -25,7 +27,7 @@ const getShopStats = async (shopId, days) => {
              FROM sale_items si
              JOIN sales s ON si.sale_id = s.id
              ${shopId ? 'WHERE s.shop_id = ?' : 'WHERE 1=1'} AND s.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)`,
-            [...params, ...params.slice(-1)]
+            query1Params
         );
 
         const [topProductData] = await db.pool.query(
