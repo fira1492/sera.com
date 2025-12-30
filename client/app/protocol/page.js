@@ -21,7 +21,7 @@ import { useSettings } from '@/context/SettingsContext';
 
 export default function ProtocolOverview() {
     const router = useRouter();
-    const { theme, mounted, t } = useSettings();
+    const { theme, mounted, t, language, changeLanguage, toggleTheme } = useSettings();
     const [activeStep, setActiveStep] = useState(0);
 
     if (!mounted) return null;
@@ -78,9 +78,35 @@ export default function ProtocolOverview() {
                         <span className="text-[10px] font-black uppercase tracking-widest">{t('protocol_back')}</span>
                     </button>
 
-                    <div className="flex items-center gap-3">
-                        <div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
-                        <span className="text-[10px] font-black uppercase tracking-widest opacity-60">{t('protocol_status')}</span>
+                    <div className="flex items-center gap-4">
+                        {/* Language Selector */}
+                        <div className={`flex items-center gap-2 p-1.5 rounded-full border transition-all ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                            <div className="p-1.5 rounded-full bg-cyan-500/10 text-cyan-500">
+                                <Globe className="w-3.5 h-3.5" />
+                            </div>
+                            <select
+                                value={language}
+                                onChange={(e) => changeLanguage(e.target.value)}
+                                className="bg-transparent text-[10px] font-black focus:outline-none cursor-pointer pr-2 uppercase tracking-widest"
+                            >
+                                <option value="en" className={theme === 'light' ? 'text-slate-900 bg-white' : 'text-white bg-slate-900'}>EN</option>
+                                <option value="am" className={theme === 'light' ? 'text-slate-900 bg-white' : 'text-white bg-slate-900'}>አማ</option>
+                                <option value="om" className={theme === 'light' ? 'text-slate-900 bg-white' : 'text-white bg-slate-900'}>ORO</option>
+                                <option value="ti" className={theme === 'light' ? 'text-slate-900 bg-white' : 'text-white bg-slate-900'}>ትግር</option>
+                            </select>
+                        </div>
+
+                        <button
+                            onClick={toggleTheme}
+                            className={`p-2.5 rounded-full border transition-all hover:scale-110 ${theme === 'light' ? 'bg-slate-100 border-slate-200 text-slate-600' : 'bg-white/5 border-white/10 text-white/70'}`}
+                        >
+                            {theme === 'dark' ? <Zap className="w-4 h-4 fill-cyan-500" /> : <Shield className="w-4 h-4" />}
+                        </button>
+
+                        <div className="hidden sm:flex items-center gap-3">
+                            <div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
+                            <span className="text-[10px] font-black uppercase tracking-widest opacity-60">{t('protocol_status')}</span>
+                        </div>
                     </div>
                 </div>
 

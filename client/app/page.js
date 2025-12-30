@@ -89,7 +89,7 @@ export default function LandingPage() {
 
             <div className="flex items-center gap-6">
               {/* Language Selector - 2070 Style */}
-              <div className={`hidden md:flex items-center gap-2 p-1.5 rounded-full border transition-all ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-white/5 border-white/10'}`}>
+              <div className={`flex items-center gap-2 p-1.5 rounded-full border transition-all ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-white/5 border-white/10'}`}>
                 <div className="p-1.5 rounded-full bg-cyan-500/10 text-cyan-500">
                   <Globe className="w-3.5 h-3.5" />
                 </div>
