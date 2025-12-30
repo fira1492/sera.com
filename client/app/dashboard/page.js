@@ -329,118 +329,128 @@ export default function ShopDashboard() {
                             </div>
                             <p className={`${theme === 'light' ? 'text-slate-500' : 'text-indigo-200'} mt-1`}>{t('welcome')}, {user?.name}</p>
                         </div>
-                        <div className="hidden lg:flex items-center space-x-2 md:space-x-4">
-                            {user?.role === 'Shop Owner' && (
-                                <>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => router.push('/subscription')}
-                                        className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'}
-                                    >
-                                        <CreditCard className="w-4 h-4 md:mr-2" />
-                                        <span className="hidden md:inline">{t('subscription')}</span>
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        onClick={handleOpenAddStaff}
-                                        className="bg-indigo-600 hover:bg-indigo-700 text-white border-0"
-                                    >
-                                        <Users className="w-4 h-4 md:mr-2" />
-                                        <span className="hidden md:inline">{t('add_staff')}</span>
-                                    </Button>
+                        <div className="hidden lg:flex items-center space-x-2 flex-wrap justify-end max-w-[70%]">
+                            {/* Core Action Group */}
+                            <div className="flex items-center gap-2 bg-white/5 p-1 rounded-xl border border-white/10 mr-2">
+                                {(user?.role === 'Shop Owner' || user?.role === 'Admin' || user?.role === 'Cashier' || user?.role === 'Inventory Manager') && (
                                     <Button
                                         size="sm"
                                         onClick={() => router.push('/pos')}
-                                        className="bg-purple-600 hover:bg-purple-700 text-white border-0"
+                                        className="bg-purple-600 hover:bg-purple-700 text-white border-0 shadow-lg shadow-purple-500/20"
                                     >
                                         <ShoppingCart className="w-4 h-4 md:mr-2" />
-                                        <span className="hidden md:inline">{t('pos')}</span>
+                                        <span className="hidden xl:inline">{t('pos')}</span>
                                     </Button>
-                                </>
-                            )}
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => router.push('/sales')}
-                                className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'}
-                            >
-                                <FileText className="w-4 h-4 md:mr-2" />
-                                <span className="hidden md:inline">{t('sales_history') || 'Sales History'}</span>
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => router.push('/returns')}
-                                className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'}
-                            >
-                                <RotateCcw className="w-4 h-4 md:mr-2" />
-                                <span className="hidden md:inline">Returns</span>
-                            </Button>
-                            <button
-                                onClick={openBroadcasts}
-                                className={`relative p-2 rounded-xl border transition-all ${theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-500' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'} shadow-sm`}
-                                title="Anouncements"
-                            >
-                                <Megaphone className="w-5 h-5" />
-                                {hasUnreadBroadcasts && (
-                                    <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                                        <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
-                                    </span>
                                 )}
-                            </button>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => router.push('/settings/telegram')}
-                                className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'}
-                            >
-                                <Send className="w-4 h-4 md:mr-2" />
-                                <span className="hidden md:inline">{t('telegram')}</span>
-                            </Button>
-
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => router.push('/settings/receipt')}
-                                className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'}
-                            >
-                                <FileText className="w-4 h-4 md:mr-2" />
-                                <span className="hidden md:inline">Receipt Designer</span>
-                            </Button>
-
-                            {/* Theme & Language Toggles */}
-                            <div className="flex items-center gap-1 bg-white/10 p-1 rounded-xl border border-white/10">
+                                <Button
+                                    size="sm"
+                                    onClick={() => router.push('/returns')}
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white border-0 shadow-lg shadow-emerald-500/20"
+                                >
+                                    <RotateCcw className="w-4 h-4 md:mr-2" />
+                                    <span className="hidden xl:inline">Returns</span>
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => router.push('/sales')}
+                                    className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900 shadow-sm' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white shadow-sm'}
+                                >
+                                    <FileText className="w-4 h-4 md:mr-2" />
+                                    <span className="hidden xl:inline">{t('sales_history') || 'Sales History'}</span>
+                                </Button>
                                 <button
-                                    onClick={toggleTheme}
-                                    className={`p-2 rounded-lg transition-all ${theme === 'dark' ? 'bg-indigo-500 text-white shadow-lg' : 'text-slate-400 hover:text-slate-900'}`}
-                                    title="Toggle Theme"
+                                    onClick={openBroadcasts}
+                                    className={`relative p-2 rounded-lg border transition-all ${theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-500' : 'bg-white/20 hover:bg-white/30 border-white/30 text-white'}`}
+                                    title="Anouncements"
                                 >
-                                    {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                    <Megaphone className="w-4 h-4" />
+                                    {hasUnreadBroadcasts && (
+                                        <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                                        </span>
+                                    )}
                                 </button>
-                                <div className="w-px h-4 bg-white/20 mx-1" />
-                                <select
-                                    value={language}
-                                    onChange={(e) => changeLanguage(e.target.value)}
-                                    className="bg-transparent text-xs font-bold focus:outline-none cursor-pointer pr-2 uppercase"
-                                >
-                                    <option value="en" className="bg-slate-900 text-white">EN</option>
-                                    <option value="am" className="bg-slate-900 text-white">አማ</option>
-                                    <option value="om" className="bg-slate-900 text-white">ORO</option>
-                                    <option value="ti" className="bg-slate-900 text-white">ትግር</option>
-                                </select>
                             </div>
 
-                            <Button
-                                variant="danger"
-                                size="sm"
-                                onClick={logout}
-                                className="bg-red-500/20 hover:bg-red-500/30 border-red-400/50 text-red-200"
-                            >
-                                <LogOut className="w-4 h-4 md:mr-2" />
-                                <span className="hidden md:inline">{t('logout')}</span>
-                            </Button>
+                            {/* Management Group (Icons only for some on smaller screens) */}
+                            <div className="flex items-center gap-2">
+                                {(user?.role === 'Shop Owner' || user?.role === 'Admin') && (
+                                    <>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => router.push('/subscription')}
+                                            className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900 shadow-sm' : 'bg-white/10 hover:bg-white/20 border-white/20 text-white'}
+                                            title={t('subscription')}
+                                        >
+                                            <CreditCard className="w-4 h-4 md:mr-1.5" />
+                                            <span className="hidden 2xl:inline">{t('subscription')}</span>
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            onClick={handleOpenAddStaff}
+                                            className="bg-indigo-600 hover:bg-indigo-700 text-white border-0 shadow-lg shadow-indigo-500/20"
+                                            title={t('add_staff')}
+                                        >
+                                            <Users className="w-4 h-4 md:mr-1.5" />
+                                            <span className="hidden 2xl:inline">{t('add_staff')}</span>
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => router.push('/settings/telegram')}
+                                            className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900 shadow-sm' : 'bg-white/10 hover:bg-white/10 border-white/20 text-white'}
+                                            title={t('telegram')}
+                                        >
+                                            <Send className="w-4 h-4 md:mr-1.5" />
+                                            <span className="hidden 2xl:inline">{t('telegram')}</span>
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => router.push('/settings/receipt')}
+                                            className={theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900 shadow-sm' : 'bg-white/10 hover:bg-white/10 border-white/20 text-white'}
+                                            title="Receipt Designer"
+                                        >
+                                            <Edit className="w-4 h-4 md:mr-1.5" />
+                                            <span className="hidden 2xl:inline">Designer</span>
+                                        </Button>
+                                    </>
+                                )}
+
+                                {/* Theme & Language Toggles */}
+                                <div className="flex items-center gap-1 bg-white/10 p-1 rounded-xl border border-white/10">
+                                    <button
+                                        onClick={toggleTheme}
+                                        className={`p-1.5 rounded-lg transition-all ${theme === 'dark' ? 'bg-indigo-500 text-white' : 'text-slate-400 hover:text-slate-900'}`}
+                                    >
+                                        {theme === 'dark' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+                                    </button>
+                                    <div className="w-px h-3 bg-white/20 mx-0.5" />
+                                    <select
+                                        value={language}
+                                        onChange={(e) => changeLanguage(e.target.value)}
+                                        className="bg-transparent text-[10px] font-black focus:outline-none cursor-pointer pr-1 uppercase text-indigo-300"
+                                    >
+                                        <option value="en" className="bg-slate-900 text-white">EN</option>
+                                        <option value="am" className="bg-slate-900 text-white">አማ</option>
+                                        <option value="om" className="bg-slate-900 text-white">ORO</option>
+                                        <option value="ti" className="bg-slate-900 text-white">ትግር</option>
+                                    </select>
+                                </div>
+
+                                <Button
+                                    variant="danger"
+                                    size="sm"
+                                    onClick={logout}
+                                    className="bg-red-500/20 hover:bg-red-600/30 border-red-500/30 text-red-100 shadow-lg shadow-red-500/10"
+                                >
+                                    <LogOut className="w-4 h-4 md:mr-2" />
+                                    <span className="hidden xl:inline">{t('logout')}</span>
+                                </Button>
+                            </div>
                         </div>
 
                         {/* Mobile Menu Toggle */}
@@ -468,106 +478,108 @@ export default function ShopDashboard() {
                 </div>
 
                 {/* Mobile Menu Dropdown */}
-                {showMobileMenu && (
-                    <div className={`lg:hidden border-t border-white/10 ${theme === 'light' ? 'bg-white' : 'bg-[#030712]'} animate-in slide-in-from-top duration-300`}>
-                        <div className="container mx-auto px-4 py-6 space-y-4">
-                            {user?.role === 'Shop Owner' && (
-                                <div className="grid grid-cols-2 gap-3">
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => { router.push('/subscription'); setShowMobileMenu(false); }}
-                                        className="w-full justify-start"
-                                    >
-                                        <CreditCard className="w-4 h-4 mr-2" />
-                                        {t('subscription')}
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        onClick={() => { handleOpenAddStaff(); setShowMobileMenu(false); }}
-                                        className="w-full justify-start bg-indigo-600 border-0"
-                                    >
-                                        <Users className="w-4 h-4 mr-2" />
-                                        {t('add_staff')}
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        onClick={() => { router.push('/pos'); setShowMobileMenu(false); }}
-                                        className="w-full justify-start bg-purple-600 border-0"
-                                    >
-                                        <ShoppingCart className="w-4 h-4 mr-2" />
-                                        {t('pos')}
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => { router.push('/settings/telegram'); setShowMobileMenu(false); }}
-                                        className="w-full justify-start"
-                                    >
-                                        <Send className="w-4 h-4 mr-2" />
-                                        {t('telegram')}
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => { router.push('/settings/receipt'); setShowMobileMenu(false); }}
-                                        className="w-full justify-start"
-                                    >
-                                        <FileText className="w-4 h-4 mr-2" />
-                                        Receipt Designer
-                                    </Button>
-                                </div>
-                            )}
+                {
+                    showMobileMenu && (
+                        <div className={`lg:hidden border-t border-white/10 ${theme === 'light' ? 'bg-white' : 'bg-[#030712]'} animate-in slide-in-from-top duration-300`}>
+                            <div className="container mx-auto px-4 py-6 space-y-4">
+                                {user?.role === 'Shop Owner' && (
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => { router.push('/subscription'); setShowMobileMenu(false); }}
+                                            className="w-full justify-start"
+                                        >
+                                            <CreditCard className="w-4 h-4 mr-2" />
+                                            {t('subscription')}
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            onClick={() => { handleOpenAddStaff(); setShowMobileMenu(false); }}
+                                            className="w-full justify-start bg-indigo-600 border-0"
+                                        >
+                                            <Users className="w-4 h-4 mr-2" />
+                                            {t('add_staff')}
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            onClick={() => { router.push('/pos'); setShowMobileMenu(false); }}
+                                            className="w-full justify-start bg-purple-600 border-0"
+                                        >
+                                            <ShoppingCart className="w-4 h-4 mr-2" />
+                                            {t('pos')}
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => { router.push('/settings/telegram'); setShowMobileMenu(false); }}
+                                            className="w-full justify-start"
+                                        >
+                                            <Send className="w-4 h-4 mr-2" />
+                                            {t('telegram')}
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => { router.push('/settings/receipt'); setShowMobileMenu(false); }}
+                                            className="w-full justify-start"
+                                        >
+                                            <FileText className="w-4 h-4 mr-2" />
+                                            Receipt Designer
+                                        </Button>
+                                    </div>
+                                )}
 
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => { router.push('/sales'); setShowMobileMenu(false); }}
-                                className="w-full justify-start mt-3"
-                            >
-                                <FileText className="w-4 h-4 mr-2" />
-                                {t('sales_history') || 'Sales History'}
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => { router.push('/returns'); setShowMobileMenu(false); }}
-                                className="w-full justify-start mt-2"
-                            >
-                                <RotateCcw className="w-4 h-4 mr-2" />
-                                Returns
-                            </Button>
-
-                            <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/10">
-                                <div className="flex items-center gap-4">
-                                    <button onClick={toggleTheme} className="p-2 rounded-lg bg-indigo-500 text-white shadow-lg shadow-indigo-500/30">
-                                        {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-                                    </button>
-                                    <select
-                                        value={language}
-                                        onChange={(e) => changeLanguage(e.target.value)}
-                                        className="bg-transparent text-sm font-bold focus:outline-none cursor-pointer uppercase"
-                                    >
-                                        <option value="en" className="bg-slate-900 text-white">EN</option>
-                                        <option value="am" className="bg-slate-900 text-white">አማ</option>
-                                        <option value="om" className="bg-slate-900 text-white">ORO</option>
-                                        <option value="ti" className="bg-slate-900 text-white">ትግር</option>
-                                    </select>
-                                </div>
                                 <Button
-                                    variant="danger"
                                     size="sm"
-                                    onClick={logout}
-                                    className="bg-red-500/20 text-red-500 border-red-500/30"
+                                    variant="outline"
+                                    onClick={() => { router.push('/sales'); setShowMobileMenu(false); }}
+                                    className="w-full justify-start mt-3"
                                 >
-                                    <LogOut className="w-4 h-4 mr-2" />
-                                    {t('logout')}
+                                    <FileText className="w-4 h-4 mr-2" />
+                                    {t('sales_history') || 'Sales History'}
                                 </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => { router.push('/returns'); setShowMobileMenu(false); }}
+                                    className="w-full justify-start mt-2"
+                                >
+                                    <RotateCcw className="w-4 h-4 mr-2" />
+                                    Returns
+                                </Button>
+
+                                <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/10">
+                                    <div className="flex items-center gap-4">
+                                        <button onClick={toggleTheme} className="p-2 rounded-lg bg-indigo-500 text-white shadow-lg shadow-indigo-500/30">
+                                            {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                        </button>
+                                        <select
+                                            value={language}
+                                            onChange={(e) => changeLanguage(e.target.value)}
+                                            className="bg-transparent text-sm font-bold focus:outline-none cursor-pointer uppercase"
+                                        >
+                                            <option value="en" className="bg-slate-900 text-white">EN</option>
+                                            <option value="am" className="bg-slate-900 text-white">አማ</option>
+                                            <option value="om" className="bg-slate-900 text-white">ORO</option>
+                                            <option value="ti" className="bg-slate-900 text-white">ትግር</option>
+                                        </select>
+                                    </div>
+                                    <Button
+                                        variant="danger"
+                                        size="sm"
+                                        onClick={logout}
+                                        className="bg-red-500/20 text-red-500 border-red-500/30"
+                                    >
+                                        <LogOut className="w-4 h-4 mr-2" />
+                                        {t('logout')}
+                                    </Button>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                )}
-            </header>
+                    )
+                }
+            </header >
 
             <main className="relative container mx-auto px-4 py-8">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
@@ -576,7 +588,7 @@ export default function ShopDashboard() {
                             {t('welcome')}, <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-500 animate-gradient">{user?.name}</span>
                         </h1>
                         <p className={`text-sm font-bold uppercase tracking-[0.2em] mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-indigo-200/50'}`}>
-                            {t('inventory_manager')} • {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+                            {user?.role?.toUpperCase() || 'USER'} • {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
                         </p>
                     </div>
                 </div>

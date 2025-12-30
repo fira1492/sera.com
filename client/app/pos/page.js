@@ -469,7 +469,7 @@ export default function POSPage() {
                                 </div>
                             </div>
                         </div>
-                        <div className="hidden lg:flex items-center gap-2">
+                        <div className="hidden lg:flex items-center gap-2 flex-wrap justify-end">
                             {pendingCount > 0 && (
                                 <div className="flex items-center gap-2">
                                     <button
@@ -548,10 +548,10 @@ export default function POSPage() {
 
                             <button
                                 onClick={logout}
-                                className={`px-3 py-2 rounded-xl font-bold transition-all text-xs flex items-center gap-1.5 border ${theme === 'light' ? 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100' : 'bg-rose-500/10 border-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white'}`}
+                                className={`px-3 py-2 rounded-xl font-bold transition-all text-xs flex items-center gap-1.5 border ${theme === 'light' ? 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100' : 'bg-rose-600 text-white border-0 shadow-lg shadow-rose-500/30'}`}
                             >
                                 <LogOut className="w-3.5 h-3.5" />
-                                {t('terminate')}
+                                Logout/Exit
                             </button>
                         </div>
 
