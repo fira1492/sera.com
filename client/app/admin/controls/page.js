@@ -12,13 +12,15 @@ import {
     Clock,
     Phone,
     Mail,
-    LogOut,
-    ArrowLeft,
-    CheckCircle
+    CheckCircle,
+    Store,
+    Shield
 } from 'lucide-react';
+import { useSettings } from '@/context/SettingsContext';
 
 export default function AdminEnterpriseControlsPage() {
-    const { user, logout } = useAuth();
+    const { theme } = useSettings();
+    const { user } = useAuth();
     const router = useRouter();
     const [churnWarnings, setChurnWarnings] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -56,7 +58,7 @@ export default function AdminEnterpriseControlsPage() {
             const response = await api.post('/admin/grant-access', grantForm);
             toast.success(response.data.message);
             setGrantForm({ shopId: '', days: '7' });
-            fetchChurnWarnings(); // Refresh list
+            fetchChurnWarnings();
         } catch (error) {
             toast.error(error.response?.data?.message || 'Failed to grant access');
         }
@@ -77,204 +79,166 @@ export default function AdminEnterpriseControlsPage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-                <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-400 border-t-transparent"></div>
+            <div className="min-h-screen flex items-center justify-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500"></div>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-            {/* Animated Background */}
-            <div className="fixed inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-[-10%] right-[-10%] w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-pulse"></div>
-                <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-blue-500/20 rounded-full blur-3xl animate-pulse delay-700"></div>
+        <section className="px-4 md:px-8 py-8 w-full max-w-[1600px] mx-auto text-white">
+            <div className="flex flex-col mb-12">
+                <h1 className={`text-4xl md:text-5xl font-black tracking-tightest leading-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                    Enterprise <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-400 animate-gradient">Controls</span>
+                </h1>
+                <p className={`text-sm font-bold uppercase tracking-[0.2em] mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-purple-300/50'}`}>
+                    Administrative Privilege • God Mode Access
+                </p>
             </div>
 
-            {/* Header */}
-            <header className="relative z-10 border-b border-white/10 bg-white/5 backdrop-blur-xl sticky top-0">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => router.push('/admin')}
-                            className="text-white/70 hover:text-white"
-                        >
-                            <ArrowLeft className="w-5 h-5 mr-2" />
-                            Back to Dashboard
-                        </Button>
-                        <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-                            <div className="bg-gradient-to-br from-yellow-500 to-amber-500 p-2 rounded-lg">
-                                <Zap className="w-6 h-6 text-white" />
-                            </div>
-                            ⚡ Enterprise Admin Controls
-                        </h1>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                {/* God Mode - Manual Subscription Override */}
+                <div className="bg-white/5 backdrop-blur-xl p-8 rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden group">
+                    <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
+                        <Shield className="w-32 h-32" />
                     </div>
-                    <Button
-                        variant="danger"
-                        size="sm"
-                        onClick={logout}
-                        className="bg-red-500/20 border-red-400/50 text-red-200"
-                    >
-                        <LogOut className="w-4 h-4 mr-2" />
-                        Logout
-                    </Button>
-                </div>
-            </header>
-
-            <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    {/* God Mode - Manual Subscription Override */}
-                    <div className="bg-white/5 backdrop-blur-xl p-8 rounded-3xl border border-white/10 shadow-2xl">
-                        <h2 className="text-xl font-bold text-white mb-6 flex items-center">
-                            <div className="bg-yellow-500/30 p-2 rounded-lg mr-3">
-                                <Zap className="w-5 h-5 text-yellow-300" />
-                            </div>
-                            🎯 God Mode - Grant Free Access
-                        </h2>
-                        <p className="text-gray-400 text-sm mb-6">
-                            Override subscriptions for shops having payment issues. Grant Pro access for free.
-                        </p>
-                        <form onSubmit={handleGrantAccess} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-semibold text-gray-300 mb-2">
-                                    Shop ID
-                                </label>
-                                <input
-                                    type="number"
-                                    value={grantForm.shopId}
-                                    onChange={(e) => setGrantForm({ ...grantForm, shopId: e.target.value })}
-                                    className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-all"
-                                    placeholder="Enter Shop ID"
-                                    required
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-semibold text-gray-300 mb-2">
-                                    Number of Days
-                                </label>
-                                <select
-                                    value={grantForm.days}
-                                    onChange={(e) => setGrantForm({ ...grantForm, days: e.target.value })}
-                                    className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-all"
-                                >
-                                    <option value="7" className="bg-slate-900">7 Days (1 Week)</option>
-                                    <option value="14" className="bg-slate-900">14 Days (2 Weeks)</option>
-                                    <option value="30" className="bg-slate-900">30 Days (1 Month)</option>
-                                    <option value="90" className="bg-slate-900">90 Days (3 Months)</option>
-                                </select>
-                            </div>
-                            <Button
-                                type="submit"
-                                disabled={processing}
-                                fullWidth
-                                className="bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-600 hover:to-amber-600 text-white font-bold py-3 shadow-lg"
-                            >
-                                {processing ? 'Processing...' : '⚡ Grant Access Now'}
-                            </Button>
-                        </form>
-                    </div>
-
-                    {/* Churn Warnings Stats */}
-                    <div className="bg-white/5 backdrop-blur-xl p-8 rounded-3xl border border-white/10 shadow-2xl">
-                        <h2 className="text-xl font-bold text-white mb-6 flex items-center">
-                            <div className="bg-red-500/30 p-2 rounded-lg mr-3">
-                                <AlertTriangle className="w-5 h-5 text-red-300" />
-                            </div>
-                            🚨 Churn Alert Summary
-                        </h2>
-                        <div className="space-y-4">
-                            <div className="bg-gradient-to-br from-red-500/20 to-orange-500/20 p-6 rounded-2xl border border-red-500/30">
-                                <p className="text-sm text-gray-400 mb-2">Shops Expiring in 24 Hours</p>
-                                <p className="text-4xl font-black text-white">{churnWarnings.length}</p>
-                            </div>
-                            {churnWarnings.length > 0 && (
-                                <div className="bg-white/5 p-4 rounded-xl border border-white/10">
-                                    <p className="text-sm text-gray-400 mb-2">⚡ Quick Actions Recommended:</p>
-                                    <ul className="text-xs text-gray-300 space-y-1">
-                                        <li>• Send personalized retention email</li>
-                                        <li>• Offer a discount code</li>
-                                        <li>• Schedule a support call</li>
-                                        <li>• Grant temporary free access</li>
-                                    </ul>
-                                </div>
-                            )}
+                    <h2 className="text-2xl font-black text-white mb-8 flex items-center gap-3">
+                        <div className="bg-amber-500/20 p-2 rounded-xl">
+                            <Zap className="w-6 h-6 text-amber-400" />
                         </div>
-                    </div>
-                </div>
-
-                {/* Churn Warnings List */}
-                <div className="mt-8 bg-white/5 backdrop-blur-xl p-8 rounded-3xl border border-white/10 shadow-2xl">
-                    <h2 className="text-xl font-bold text-white mb-6 flex items-center">
-                        <div className="bg-orange-500/30 p-2 rounded-lg mr-3">
-                            <Clock className="w-5 h-5 text-orange-300" />
-                        </div>
-                        ⏰ Shops Expiring Today or Tomorrow
+                        GOD MODE ACCESS
                     </h2>
-                    {churnWarnings.length === 0 ? (
-                        <div className="text-center py-12">
-                            <CheckCircle className="w-16 h-16 text-green-400 mx-auto mb-4" />
-                            <p className="text-gray-400 text-lg">No shops at risk of churning! 🎉</p>
-                            <p className="text-gray-500 text-sm mt-2">All shops are active or have time remaining.</p>
+                    <form onSubmit={handleGrantAccess} className="space-y-6 relative z-10">
+                        <div>
+                            <label className="block text-[10px] font-black text-amber-400 mb-3 uppercase tracking-[0.2em]">Shop Identifier</label>
+                            <input
+                                type="number"
+                                value={grantForm.shopId}
+                                onChange={(e) => setGrantForm({ ...grantForm, shopId: e.target.value })}
+                                className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-amber-500 transition-all font-mono"
+                                placeholder="ENTER SHOP ID"
+                                required
+                            />
                         </div>
-                    ) : (
-                        <div className="space-y-4">
-                            {churnWarnings.map((shop) => (
-                                <div
-                                    key={shop.id}
-                                    className="flex items-center justify-between p-6 bg-white/5 hover:bg-white/10 rounded-xl border border-white/10 transition-all"
-                                >
-                                    <div className="flex-1">
-                                        <h3 className="font-bold text-white text-lg mb-1">{shop.name}</h3>
-                                        <div className="flex items-center gap-4 text-sm text-gray-400">
-                                            <span className="flex items-center gap-1">
-                                                <Mail className="w-4 h-4" />
-                                                {shop.email}
-                                            </span>
-                                            {shop.phone && (
-                                                <span className="flex items-center gap-1">
-                                                    <Phone className="w-4 h-4" />
-                                                    {shop.phone}
-                                                </span>
-                                            )}
+                        <div>
+                            <label className="block text-[10px] font-black text-amber-400 mb-3 uppercase tracking-[0.2em]">Access Duration</label>
+                            <select
+                                value={grantForm.days}
+                                onChange={(e) => setGrantForm({ ...grantForm, days: e.target.value })}
+                                className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-amber-500 transition-all font-bold"
+                            >
+                                <option value="7" className="bg-slate-900 font-bold">7 DAYS (TRIAL)</option>
+                                <option value="30" className="bg-slate-900 font-bold">30 DAYS (STANDARD)</option>
+                                <option value="90" className="bg-slate-900 font-bold">90 DAYS (QUARTERLY)</option>
+                            </select>
+                        </div>
+                        <Button
+                            type="submit"
+                            disabled={processing}
+                            className="w-full py-5 bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 border-0 text-white font-black text-lg uppercase tracking-widest rounded-2xl shadow-xl shadow-amber-500/20"
+                        >
+                            {processing ? 'EXECUTING...' : '⚡ GRANT ACCESS NOW'}
+                        </Button>
+                    </form>
+                </div>
+
+                {/* Churn Analytics Summary */}
+                <div className="bg-white/5 backdrop-blur-xl p-8 rounded-3xl border border-white/10 shadow-2xl">
+                    <h2 className="text-2xl font-black text-white mb-8 flex items-center gap-3">
+                        <div className="bg-rose-500/20 p-2 rounded-xl">
+                            <AlertTriangle className="w-6 h-6 text-rose-400" />
+                        </div>
+                        CHURN WARNINGS
+                    </h2>
+                    <div className="grid grid-cols-1 gap-6">
+                        <div className="bg-rose-500/10 p-8 rounded-3xl border border-rose-500/20 text-center">
+                            <p className="text-[10px] font-black text-rose-400 uppercase tracking-widest mb-2">EXPIRED / EXPIRING (24H)</p>
+                            <p className="text-7xl font-black text-white">{churnWarnings.length}</p>
+                        </div>
+                        <div className="bg-white/5 p-6 rounded-2xl border border-white/5">
+                            <h4 className="text-[10px] font-black text-purple-400 uppercase tracking-widest mb-4">RECOMMENDED PROTOCOLS</h4>
+                            <div className="grid grid-cols-2 gap-3">
+                                {['RETENTION EMAIL', 'DISCOUNT OFFER', 'SUPPORT SYNC', 'TEMP ACCESS'].map(protocol => (
+                                    <div key={protocol} className="px-3 py-2 rounded-lg bg-white/5 border border-white/5 text-[9px] font-black text-purple-200/50 flex items-center gap-2">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-purple-500" />
+                                        {protocol}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Expiring Shops List */}
+            <div className="bg-white/5 backdrop-blur-xl p-8 rounded-3xl border border-white/10 shadow-2xl">
+                <h2 className="text-2xl font-black text-white mb-8 flex items-center gap-3">
+                    <div className="bg-purple-500/20 p-2 rounded-xl">
+                        <Clock className="w-6 h-6 text-purple-400" />
+                    </div>
+                    LIVE RISK MONITOR
+                </h2>
+                {churnWarnings.length === 0 ? (
+                    <div className="text-center py-20">
+                        <div className="bg-emerald-500/20 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <CheckCircle className="w-12 h-12 text-emerald-400" />
+                        </div>
+                        <p className="text-2xl font-black text-white uppercase tracking-tighter">NETWORK HEALTH OPTIMAL</p>
+                        <p className="text-purple-300/40 text-sm font-bold mt-2">No active shops are currently at risk of churn.</p>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {churnWarnings.map((shop) => (
+                            <div
+                                key={shop.id}
+                                className="group p-6 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/5 transition-all duration-300"
+                            >
+                                <div className="flex items-start justify-between mb-6">
+                                    <div className="flex items-center gap-4">
+                                        <div className="h-12 w-12 rounded-2xl bg-indigo-500/20 flex items-center justify-center border border-indigo-500/30">
+                                            <Store className="w-6 h-6 text-indigo-400" />
                                         </div>
-                                        <div className="mt-2 flex items-center gap-2">
-                                            <span className={`px-3 py-1 rounded-full text-xs font-bold ${shop.subscription_status === 'trial'
-                                                    ? 'bg-blue-500/20 text-blue-300'
-                                                    : 'bg-purple-500/20 text-purple-300'
-                                                }`}>
-                                                {shop.subscription_status.toUpperCase()}
-                                            </span>
-                                            <span className="text-xs text-red-400 font-semibold">
-                                                Expires: {new Date(shop.subscription_expiry).toLocaleDateString()}
-                                            </span>
+                                        <div>
+                                            <h3 className="text-lg font-black text-white">{shop.name}</h3>
+                                            <p className="text-[10px] font-black text-purple-300/50 uppercase tracking-tighter">ID: #{shop.id}</p>
                                         </div>
                                     </div>
-                                    <div className="flex gap-2">
-                                        <Button
-                                            size="sm"
-                                            onClick={() => handleQuickGrant(shop.id, 7)}
-                                            disabled={processing}
-                                            className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white"
-                                        >
-                                            Grant 7 Days
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => window.open(`mailto:${shop.email}`, '_blank')}
-                                            className="border-white/20 text-white hover:bg-white/10"
-                                        >
-                                            <Mail className="w-4 h-4" />
-                                        </Button>
+                                    <div className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${shop.subscription_status === 'trial' ? 'bg-blue-500/10 text-blue-400' : 'bg-purple-500/10 text-purple-400'
+                                        }`}>
+                                        {shop.subscription_status}
                                     </div>
                                 </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </main>
-        </div>
+                                <div className="space-y-3 mb-8">
+                                    <div className="flex items-center gap-3 text-purple-200/60 transition-colors group-hover:text-purple-100">
+                                        <Mail className="w-4 h-4" />
+                                        <span className="text-xs font-bold">{shop.email}</span>
+                                    </div>
+                                    <div className="flex items-center gap-3 text-purple-200/60 transition-colors group-hover:text-purple-100">
+                                        <Clock className="w-4 h-4 text-rose-400" />
+                                        <span className="text-xs font-black uppercase">EXPIRES: {new Date(shop.subscription_expiry).toLocaleDateString()}</span>
+                                    </div>
+                                </div>
+                                <div className="flex gap-2">
+                                    <Button
+                                        onClick={() => handleQuickGrant(shop.id, 7)}
+                                        disabled={processing}
+                                        className="flex-1 py-3 bg-white/10 hover:bg-white/20 border-0 text-white font-black text-[10px] uppercase tracking-widest rounded-xl transition-all"
+                                    >
+                                        {processing ? 'GRANTING...' : 'QUICK GRANT (7D)'}
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => window.open(`mailto:${shop.email}`, '_blank')}
+                                        className="px-4 border-white/10 text-white hover:bg-white/10"
+                                    >
+                                        <Mail className="w-4 h-4" />
+                                    </Button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </section>
     );
 }

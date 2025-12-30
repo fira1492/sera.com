@@ -12,7 +12,7 @@ import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import { ArrowLeft, Search, Calendar, Filter, Download, Eye, ChevronLeft, ChevronRight, X, RotateCcw } from 'lucide-react';
 
-export default function SalesHistoryPage() {
+export default function SalesHistoryPage({ embedded = false }) {
     const { user, loading: authLoading } = useAuth();
     const { t, theme, mounted } = useSettings();
     const router = useRouter();
@@ -41,12 +41,12 @@ export default function SalesHistoryPage() {
                 return;
             }
             fetchSales();
-            fetchShopDetails();
+            if (!embedded) fetchShopDetails();
             if (user.role === 'Shop Owner' || user.role === 'Admin') {
                 fetchStaff();
             }
         }
-    }, [user, authLoading, filters]);
+    }, [user, authLoading, filters, embedded]);
 
     const fetchShopDetails = async () => {
         try {
@@ -122,103 +122,105 @@ export default function SalesHistoryPage() {
     }
 
     return (
-        <div className={`min-h-screen transition-colors duration-300 ${theme === 'light' ? 'bg-slate-50 text-slate-900' : 'bg-[#030712] text-white'} selection:bg-indigo-500/30`}>
+        <div className={embedded ? 'w-full' : `min-h-screen transition-colors duration-300 ${theme === 'light' ? 'bg-slate-50 text-slate-900' : 'bg-[#030712] text-white'} selection:bg-indigo-500/30`}>
             {/* Header */}
-            <div className={`sticky top-0 z-40 backdrop-blur-xl border-b ${theme === 'light' ? 'bg-white/80 border-slate-200' : 'bg-[#030712]/80 border-white/10'}`}>
-                <div className="container mx-auto px-4 py-4 md:py-6">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => router.push(user?.role_name === 'Cashier' ? '/pos' : '/dashboard')}
-                                className={theme === 'light' ? 'hover:bg-slate-100' : 'hover:bg-white/10'}
-                            >
-                                <ArrowLeft className="w-5 h-5" />
-                            </Button>
-                            {shopData?.logo_url && (
-                                <img
-                                    src={shopData.logo_url}
-                                    alt="Shop Logo"
-                                    className="h-10 w-auto max-w-[150px] object-contain rounded-lg hidden md:block"
-                                />
-                            )}
-                            <div>
-                                <h1 className="text-2xl font-black tracking-tight">{shopData?.name || t('sales_history') || 'Sales History'}</h1>
-                                <p className={`text-sm font-medium ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>
-                                    {user?.role_name === 'Admin' ? 'System Wide Overview' : user?.role_name === 'Cashier' ? 'My Transactions' : 'Shop Overview'}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Quick Stats */}
-                        <div className="flex gap-4">
-                            <div className={`px-4 py-2 rounded-xl border ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/10'}`}>
-                                <p className="text-[10px] uppercase font-bold opacity-60">Orders</p>
-                                <p className="text-lg font-black">{stats.totalOrders}</p>
-                            </div>
-                            <div className={`px-4 py-2 rounded-xl border ${theme === 'light' ? 'bg-indigo-50 border-indigo-100 text-indigo-700' : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400'}`}>
-                                <p className="text-[10px] uppercase font-bold opacity-60">Revenue</p>
-                                <p className="text-lg font-black">{stats.totalRevenue.toLocaleString()} ETB</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Filters */}
-                    <div className={`mt-6 p-4 rounded-xl border flex flex-col md:flex-row gap-4 items-end md:items-center ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/10'}`}>
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 w-full">
-                            <div>
-                                <label className="text-[10px] uppercase font-bold opacity-60 mb-1 block">Start Date</label>
-                                <input
-                                    type="date"
-                                    value={filters.start_date}
-                                    onChange={(e) => setFilters({ ...filters, start_date: e.target.value })}
-                                    className={`w-full p-2.5 rounded-lg text-sm font-bold bg-transparent border outline-none ${theme === 'light' ? 'border-slate-300 text-slate-900' : 'border-white/20 text-white [color-scheme:dark]'}`}
-                                />
-                            </div>
-                            <div>
-                                <label className="text-[10px] uppercase font-bold opacity-60 mb-1 block">End Date</label>
-                                <input
-                                    type="date"
-                                    value={filters.end_date}
-                                    onChange={(e) => setFilters({ ...filters, end_date: e.target.value })}
-                                    className={`w-full p-2.5 rounded-lg text-sm font-bold bg-transparent border outline-none ${theme === 'light' ? 'border-slate-300 text-slate-900' : 'border-white/20 text-white [color-scheme:dark]'}`}
-                                />
-                            </div>
-
-                            {(user.role === 'Shop Owner' || user.role === 'Admin') && (
-                                <div>
-                                    <label className="text-[10px] uppercase font-bold opacity-60 mb-1 block">Filter by Staff</label>
-                                    <select
-                                        value={filters.staff_id}
-                                        onChange={(e) => setFilters({ ...filters, staff_id: e.target.value })}
-                                        className={`w-full p-2.5 rounded-lg text-sm font-bold bg-transparent border outline-none cursor-pointer ${theme === 'light' ? 'border-slate-300 text-slate-900' : 'border-white/20 text-white'}`}
-                                    >
-                                        <option value="" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>All Staff</option>
-                                        <option value={user.id} className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Me (Owner)</option>
-                                        {staffList.map(s => (
-                                            <option key={s.id} value={s.id} className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>{s.name} ({s.role})</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            )}
-
-                            <div className="flex items-end">
+            {!embedded && (
+                <div className={`sticky top-0 z-40 backdrop-blur-xl border-b ${theme === 'light' ? 'bg-white/80 border-slate-200' : 'bg-[#030712]/80 border-white/10'}`}>
+                    <div className="container mx-auto px-4 py-4 md:py-6">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div className="flex items-center gap-4">
                                 <Button
-                                    onClick={() => setFilters({ start_date: '', end_date: '', limit: 50, staff_id: '' })}
-                                    variant="outline"
-                                    className="w-full h-[42px]"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => router.push(user?.role_name === 'Cashier' ? '/pos' : '/dashboard')}
+                                    className={theme === 'light' ? 'hover:bg-slate-100' : 'hover:bg-white/10'}
                                 >
-                                    <X className="w-4 h-4 mr-2" />
-                                    Clear
+                                    <ArrowLeft className="w-5 h-5" />
                                 </Button>
+                                {shopData?.logo_url && (
+                                    <img
+                                        src={shopData.logo_url}
+                                        alt="Shop Logo"
+                                        className="h-10 w-auto max-w-[150px] object-contain rounded-lg hidden md:block"
+                                    />
+                                )}
+                                <div>
+                                    <h1 className="text-2xl font-black tracking-tight">{shopData?.name || t('sales_history') || 'Sales History'}</h1>
+                                    <p className={`text-sm font-medium ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>
+                                        {user?.role_name === 'Admin' ? 'System Wide Overview' : user?.role_name === 'Cashier' ? 'My Transactions' : 'Shop Overview'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Quick Stats */}
+                            <div className="flex gap-4">
+                                <div className={`px-4 py-2 rounded-xl border ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                                    <p className="text-[10px] uppercase font-bold opacity-60">Orders</p>
+                                    <p className="text-lg font-black">{stats.totalOrders}</p>
+                                </div>
+                                <div className={`px-4 py-2 rounded-xl border ${theme === 'light' ? 'bg-indigo-50 border-indigo-100 text-indigo-700' : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400'}`}>
+                                    <p className="text-[10px] uppercase font-bold opacity-60">Revenue</p>
+                                    <p className="text-lg font-black">{stats.totalRevenue.toLocaleString()} ETB</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Filters */}
+                        <div className={`mt-6 p-4 rounded-xl border flex flex-col md:flex-row gap-4 items-end md:items-center ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 w-full">
+                                <div>
+                                    <label className="text-[10px] uppercase font-bold opacity-60 mb-1 block">Start Date</label>
+                                    <input
+                                        type="date"
+                                        value={filters.start_date}
+                                        onChange={(e) => setFilters({ ...filters, start_date: e.target.value })}
+                                        className={`w-full p-2.5 rounded-lg text-sm font-bold bg-transparent border outline-none ${theme === 'light' ? 'border-slate-300 text-slate-900' : 'border-white/20 text-white [color-scheme:dark]'}`}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[10px] uppercase font-bold opacity-60 mb-1 block">End Date</label>
+                                    <input
+                                        type="date"
+                                        value={filters.end_date}
+                                        onChange={(e) => setFilters({ ...filters, end_date: e.target.value })}
+                                        className={`w-full p-2.5 rounded-lg text-sm font-bold bg-transparent border outline-none ${theme === 'light' ? 'border-slate-300 text-slate-900' : 'border-white/20 text-white [color-scheme:dark]'}`}
+                                    />
+                                </div>
+
+                                {(user.role === 'Shop Owner' || user.role === 'Admin') && (
+                                    <div>
+                                        <label className="text-[10px] uppercase font-bold opacity-60 mb-1 block">Filter by Staff</label>
+                                        <select
+                                            value={filters.staff_id}
+                                            onChange={(e) => setFilters({ ...filters, staff_id: e.target.value })}
+                                            className={`w-full p-2.5 rounded-lg text-sm font-bold bg-transparent border outline-none cursor-pointer ${theme === 'light' ? 'border-slate-300 text-slate-900' : 'border-white/20 text-white'}`}
+                                        >
+                                            <option value="" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>All Staff</option>
+                                            <option value={user.id} className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Me (Owner)</option>
+                                            {staffList.map(s => (
+                                                <option key={s.id} value={s.id} className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>{s.name} ({s.role})</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                )}
+
+                                <div className="flex items-end">
+                                    <Button
+                                        onClick={() => setFilters({ start_date: '', end_date: '', limit: 50, staff_id: '' })}
+                                        variant="outline"
+                                        className="w-full h-[42px]"
+                                    >
+                                        <X className="w-4 h-4 mr-2" />
+                                        Clear
+                                    </Button>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            )}
 
-            <main className="container mx-auto px-4 py-8">
+            <main className={embedded ? 'mt-4' : 'container mx-auto px-4 py-8'}>
                 <Card className="overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
