@@ -281,7 +281,14 @@ export default function ReturnsPage() {
                                             <td className="p-4 font-mono font-bold text-xs opacity-60">#{r.id}</td>
                                             <td className="p-4">
                                                 <p className="text-sm font-bold">{r.product_name}</p>
-                                                {r.sale_id && <p className="text-[10px] opacity-60">Sale: #{r.sale_id}</p>}
+                                                <div className="flex flex-col gap-0.5 mt-1">
+                                                    {r.sale_id && <p className="text-[10px] opacity-60 font-medium">Sale: #{r.sale_id}</p>}
+                                                    {r.reason && (
+                                                        <p className={`text-[10px] italic ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'} font-bold`}>
+                                                            "{r.reason}"
+                                                        </p>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="p-4 text-sm font-black text-center">{r.quantity}</td>
                                             <td className="p-4 text-sm font-bold">{parseFloat(r.refund_amount).toLocaleString()} ETB</td>
