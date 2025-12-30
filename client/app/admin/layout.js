@@ -136,45 +136,6 @@ export default function AdminLayout({ children }) {
                         <h1 className="text-sm font-black text-white uppercase tracking-tighter">Admin</h1>
                     </div>
 
-                    {/* Horizontal Quick Actions - Replicating Client-style efficiency */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-[65%]">
-                        <button
-                            onClick={() => router.push('/admin/revenue')}
-                            className={`p-2 rounded-full flex-shrink-0 transition-all ${pathname === '/admin/revenue' ? 'bg-purple-500 text-white shadow-lg shadow-purple-500/30' : 'bg-white/5 text-purple-300 border border-white/10'}`}
-                        >
-                            <DollarSign className="w-4 h-4" />
-                        </button>
-                        <button
-                            onClick={() => router.push('/admin/sales')}
-                            className={`p-2 rounded-full flex-shrink-0 transition-all ${pathname === '/admin/sales' ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'bg-white/5 text-blue-300 border border-white/10'}`}
-                        >
-                            <FileText className="w-4 h-4" />
-                        </button>
-                        <button
-                            onClick={() => router.push('/admin/broadcast')}
-                            className={`p-2 rounded-full flex-shrink-0 transition-all ${pathname === '/admin/broadcast' ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/30' : 'bg-white/5 text-indigo-300 border border-white/10'}`}
-                        >
-                            <Send className="w-4 h-4" />
-                        </button>
-                        <button
-                            onClick={() => router.push('/admin')}
-                            className={`p-2 rounded-full flex-shrink-0 transition-all ${pathname === '/admin' ? 'bg-pink-500 text-white shadow-lg shadow-pink-500/30' : 'bg-white/5 text-pink-300 border border-white/10'}`}
-                        >
-                            <Bell className="w-4 h-4" />
-                        </button>
-                        <button
-                            onClick={() => router.push('/admin/controls')}
-                            className={`p-2 rounded-full flex-shrink-0 transition-all ${pathname === '/admin/controls' ? 'bg-amber-500 text-white shadow-lg shadow-amber-500/30' : 'bg-white/5 text-amber-300 border border-white/10'}`}
-                        >
-                            <Zap className="w-4 h-4" />
-                        </button>
-                        <button
-                            onClick={logout}
-                            className="p-2 rounded-full flex-shrink-0 bg-rose-500/10 text-rose-500 border border-rose-500/20 active:bg-rose-500 active:text-white transition-all"
-                        >
-                            <LogOut className="w-4 h-4" />
-                        </button>
-                    </div>
 
                     <button onClick={() => setShowMobileMenu(!showMobileMenu)} className="p-2 text-white bg-white/5 rounded-xl border border-white/10">
                         {showMobileMenu ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
