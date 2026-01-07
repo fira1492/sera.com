@@ -252,19 +252,30 @@ exports.getSaleDetails = async (req, res) => {
     try {
         const { id } = req.params;
         const shopId = req.user.shop_id;
+        const role = req.user.role_name;
 
         // Safety Shield: prevent 500 errors if ID is not a number
         if (id === '[object Object]' || isNaN(id)) {
             return res.status(400).json({ success: false, message: 'Invalid sale ID format' });
         }
 
-        const [sales] = await pool.query(
-            `SELECT s.*, u.name as staff_name
-             FROM sales s
-             JOIN users u ON s.staff_id = u.id
-             WHERE s.id = ? AND s.shop_id = ?`,
-            [id, shopId]
-        );
+        // Build query with role-based access control
+        let query = `
+            SELECT s.*, u.name as staff_name, sh.name as shop_name
+            FROM sales s
+            JOIN users u ON s.staff_id = u.id
+            JOIN shops sh ON s.shop_id = sh.id
+            WHERE s.id = ?
+        `;
+        const params = [id];
+
+        // Non-admin users can only view sales from their own shop
+        if (role !== 'Admin') {
+            query += ' AND s.shop_id = ?';
+            params.push(shopId);
+        }
+
+        const [sales] = await pool.query(query, params);
 
         if (sales.length === 0) {
             return res.status(404).json({ success: false, message: 'Sale not found' });

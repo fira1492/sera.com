@@ -16,7 +16,8 @@ import {
     LogOut,
     ChevronLeft,
     Moon,
-    Sun
+    Sun,
+    Users as UsersIcon
 } from 'lucide-react';
 
 export default function AdminLayout({ children }) {
@@ -86,6 +87,14 @@ export default function AdminLayout({ children }) {
                             collapsed={isSidebarCollapsed}
                         />
                         <SidebarLink
+                            icon={UsersIcon}
+                            label="Users"
+                            onClick={() => router.push('/admin/users')}
+                            active={pathname === '/admin/users'}
+                            variant="blue"
+                            collapsed={isSidebarCollapsed}
+                        />
+                        <SidebarLink
                             icon={FileText}
                             label="Sales History"
                             onClick={() => router.push('/admin/sales')}
@@ -109,29 +118,33 @@ export default function AdminLayout({ children }) {
                         />
                     </nav>
 
-                    <div className={`mt-auto pt-6 border-t ${theme === 'light' ? 'border-slate-200' : 'border-white/10'} ${isSidebarCollapsed ? 'items-center' : ''}`}>
+                    <div className={`mt-auto pt-6 border-t ${theme === 'light' ? 'border-slate-200' : 'border-white/10'} ${isSidebarCollapsed ? 'flex flex-col items-center' : ''}`}>
                         <div className={`flex flex-col gap-3 w-full`}>
                             {/* Theme Toggle Button */}
                             <button
                                 onClick={toggleTheme}
-                                className={`flex items-center gap-3 p-3 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-slate-100 text-slate-600' : 'hover:bg-white/5 text-purple-300'}`}
+                                className={`flex items-center gap-3 p-3 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-slate-100 text-slate-600' : 'hover:bg-white/5 text-purple-300'} ${isSidebarCollapsed ? 'justify-center w-full' : ''}`}
                                 title={theme === 'light' ? 'Switch to Dark' : 'Switch to Light'}
                             >
-                                {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
                                 {!isSidebarCollapsed && <span className="text-xs font-bold">{theme === 'light' ? 'Dark Mode' : 'Light Mode'}</span>}
                             </button>
 
-                            <div className={`flex items-center gap-3 p-2 rounded-xl ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/5'} border group transition-all hover:bg-white/10 ${isSidebarCollapsed ? 'justify-center px-0' : ''}`}>
-                                <div className="h-8 w-8 min-w-[32px] rounded-full bg-purple-500 flex items-center justify-center font-bold text-xs text-white">
-                                    {user?.name?.[0]?.toUpperCase()}
-                                </div>
-                                {!isSidebarCollapsed && (
+                            <div className={`flex items-center gap-3 p-2 rounded-xl ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/5'} border group transition-all hover:bg-white/10 ${isSidebarCollapsed ? 'w-12 h-12 justify-center p-0' : 'w-full'}`}>
+                                {isSidebarCollapsed ? (
+                                    <button onClick={logout} className="p-3 text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all" title="Logout">
+                                        <LogOut className="w-5 h-5" />
+                                    </button>
+                                ) : (
                                     <>
+                                        <div className="h-8 w-8 min-w-[32px] rounded-full bg-purple-500 flex items-center justify-center font-bold text-xs text-white">
+                                            {user?.name?.[0]?.toUpperCase()}
+                                        </div>
                                         <div className="flex-1 overflow-hidden">
                                             <p className={`text-[11px] font-black truncate ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{user?.name}</p>
                                             <p className="text-[9px] text-purple-400 uppercase tracking-tighter font-bold">ADMIN</p>
                                         </div>
-                                        <button onClick={logout} className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all">
+                                        <button onClick={logout} className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all" title="Logout">
                                             <LogOut className="w-4 h-4" />
                                         </button>
                                     </>
@@ -177,9 +190,9 @@ export default function AdminLayout({ children }) {
                         {/* Main Grid Actions */}
                         <div className="grid grid-cols-2 gap-3">
                             <MobileActionButton icon={LayoutDashboard} label="Overview" onClick={() => { router.push('/admin'); setShowMobileMenu(false); }} color="purple" />
+                            <MobileActionButton icon={UsersIcon} label="Users" onClick={() => { router.push('/admin/users'); setShowMobileMenu(false); }} color="blue" />
                             <MobileActionButton icon={DollarSign} label="Revenue" onClick={() => { router.push('/admin/revenue'); setShowMobileMenu(false); }} color="emerald" />
-                            <MobileActionButton icon={FileText} label="Sales" onClick={() => { router.push('/admin/sales'); setShowMobileMenu(false); }} color="blue" />
-                            <MobileActionButton icon={Send} label="Broadcasts" onClick={() => { router.push('/admin/broadcast'); setShowMobileMenu(false); }} color="amber" />
+                            <MobileActionButton icon={FileText} label="Sales" onClick={() => { router.push('/admin/sales'); setShowMobileMenu(false); }} color="indigo" />
                         </div>
 
                         {/* System Management List */}

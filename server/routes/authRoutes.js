@@ -12,7 +12,8 @@ const registerValidation = [
     body('role').optional().isIn(['Shop Owner', 'Agent']).withMessage('Invalid role'),
     body('phone').optional().trim(),
     body('bank_account').optional().trim(),
-    body('referral_code').optional().trim()
+    body('referral_code').optional().trim(),
+    body('business_type').optional().trim()
 ];
 
 const loginValidation = [
@@ -30,6 +31,8 @@ router.post('/register', validate(registerValidation), authController.register);
 router.post('/login', validate(loginValidation), authController.login);
 router.post('/verify-otp', authController.verifyOTP);
 router.post('/resend-otp', authController.resendOTP);
+router.post('/forgot-password', authController.forgotPassword);
+router.post('/reset-password', authController.resetPassword);
 router.get('/profile', authenticate, authController.getProfile);
 
 // Temporary Setup Route (REMOVE AFTER USE or Protect)

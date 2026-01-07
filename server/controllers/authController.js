@@ -11,7 +11,7 @@ const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString()
 exports.register = async (req, res) => {
     try {
         // Validation handled by middleware
-        const { name, email, password, role, phone, bank_account, referral_code } = req.body;
+        const { name, email, password, role, phone, bank_account, referral_code, business_type } = req.body;
 
         if (!phone) {
             return res.status(400).json({ success: false, message: 'Phone number is required for all accounts' });
@@ -68,14 +68,27 @@ exports.register = async (req, res) => {
 
         // If Shop Owner, create a shop with 14-day free trial
         if (roleName === 'Shop Owner') {
-            const shopName = `${name}'s Shop`;
+            const validTypes = ['shop', 'cafe', 'hotel', 'resort', 'wholesaler'];
+            const bType = validTypes.includes(business_type) ? business_type : 'shop';
+
+            // Generate dynamic shop name based on business type
+            const suffixMap = {
+                'shop': 'Shop',
+                'cafe': 'Cafe',
+                'hotel': 'Hotel',
+                'resort': 'Resort',
+                'wholesaler': 'Wholesale'
+            };
+            const suffix = suffixMap[bType] || 'Shop';
+            const shopName = `${name}'s ${suffix}`;
+
             const trialExpiryDate = new Date();
             trialExpiryDate.setDate(trialExpiryDate.getDate() + 14);
             const formattedExpiryDate = trialExpiryDate.toISOString().split('T')[0];
 
             await pool.query(
-                'INSERT INTO shops (name, owner_id, subscription_status, subscription_expiry) VALUES (?, ?, ?, ?)',
-                [shopName, userId, 'trial', formattedExpiryDate]
+                'INSERT INTO shops (name, owner_id, subscription_status, subscription_expiry, business_type) VALUES (?, ?, ?, ?, ?)',
+                [shopName, userId, 'trial', formattedExpiryDate, bType]
             );
 
             const [shops] = await pool.query('SELECT id FROM shops WHERE owner_id = ?', [userId]);
@@ -136,8 +149,12 @@ exports.login = async (req, res) => {
             return res.status(403).json({ success: false, message: `Account is ${user.status}` });
         }
 
-        // Step 3: Verify password
-        console.log('Step 3: Verifying password...');
+        if (user.status === 'banned') {
+            return res.status(403).json({ success: false, message: 'Your account has been blocked. Please contact support.' });
+        }
+
+        // Step 3: Check Password
+        console.log('Step 3: Comparing passwords...');
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
             console.log('❌ Login failed: Incorrect password');
@@ -230,7 +247,7 @@ exports.verifyOTP = async (req, res) => {
 
         // Generate token
         const token = jwt.sign(
-            { id: user.id, email: user.email, role: user.role_name },
+            { id: user.id, email: user.email, role: user.role_name, shop_id: user.shop_id },
             process.env.JWT_SECRET || 'sera_secret_key_2024',
             { expiresIn: process.env.JWT_EXPIRE || '7d' }
         );
@@ -330,6 +347,66 @@ exports.resendOTP = async (req, res) => {
         res.json({ success: true, message: 'New OTP sent to your email' });
     } catch (error) {
         console.error('Resend OTP error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+// Forgot Password - Request Reset OTP
+exports.forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+        if (!email) return res.status(400).json({ success: false, message: 'Email is required' });
+
+        const [users] = await pool.query('SELECT id, email, status FROM users WHERE email = ?', [email]);
+        if (users.length === 0) {
+            return res.status(404).json({ success: false, message: 'No account found with this email' });
+        }
+
+        const user = users[0];
+        if (user.status === 'banned') {
+            return res.status(403).json({ success: false, message: 'Account is blocked' });
+        }
+
+        const otp = generateOTP();
+        const otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+
+        await pool.query('UPDATE users SET otp_code = ?, otp_expiry = ? WHERE id = ?', [otp, otpExpiry, user.id]);
+
+        await sendOTP(email, otp);
+        await logActivity(user.id, 'FORGOT_PASSWORD_REQUEST', `Password reset OTP sent to ${email}`, req.ip);
+
+        res.json({ success: true, message: 'Password reset code sent to your email' });
+    } catch (error) {
+        console.error('Forgot password error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+// Reset Password - Verify OTP and Save New Password
+exports.resetPassword = async (req, res) => {
+    try {
+        const { email, otp, newPassword } = req.body;
+        if (!email || !otp || !newPassword) {
+            return res.status(400).json({ success: false, message: 'All fields are required' });
+        }
+
+        const [users] = await pool.query('SELECT id, otp_code, otp_expiry FROM users WHERE email = ?', [email]);
+        if (users.length === 0) return res.status(404).json({ success: false, message: 'User not found' });
+
+        const user = users[0];
+
+        if (user.otp_code !== otp || new Date() > new Date(user.otp_expiry)) {
+            return res.status(400).json({ success: false, message: 'Invalid or expired code' });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        await pool.query('UPDATE users SET password = ?, otp_code = NULL, otp_expiry = NULL WHERE id = ?', [hashedPassword, user.id]);
+
+        await logActivity(user.id, 'PASSWORD_RESET_SUCCESS', `Password successfully changed via OTP`, req.ip);
+
+        res.json({ success: true, message: 'Password reset successful. You can now login.' });
+    } catch (error) {
+        console.error('Reset password error:', error);
         res.status(500).json({ success: false, message: 'Server error' });
     }
 };

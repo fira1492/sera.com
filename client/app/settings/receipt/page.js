@@ -15,12 +15,15 @@ import {
     Printer,
     Type,
     FileText,
-    CheckCircle
+    CheckCircle,
+    LogOut,
+    Moon,
+    Sun
 } from 'lucide-react';
 
 export default function ReceiptDesignerPage() {
-    const { user, loading: authLoading } = useAuth();
-    const { theme } = useSettings();
+    const { user, loading: authLoading, logout } = useAuth();
+    const { theme, toggleTheme, language, changeLanguage, t } = useSettings();
     const router = useRouter();
     const [settings, setSettings] = useState({
         receipt_header: '',
@@ -84,7 +87,7 @@ export default function ReceiptDesignerPage() {
                 <div className="mb-8">
                     <Button
                         variant="ghost"
-                        onClick={() => router.push('/dashboard')}
+                        onClick={() => window.location.href = '/dashboard'}
                         className={`mb-4 ${theme === 'light' ? 'hover:bg-slate-200' : 'hover:bg-white/10 text-slate-300 hover:text-white'}`}
                     >
                         <ArrowLeft className="w-4 h-4 mr-2" />
@@ -94,13 +97,47 @@ export default function ReceiptDesignerPage() {
                         <div className={`p-3 rounded-2xl ${theme === 'light' ? 'bg-indigo-600 shadow-indigo-200' : 'bg-indigo-500 shadow-indigo-900/30'} shadow-lg`}>
                             <Receipt className="w-8 h-8 text-white" />
                         </div>
-                        <div>
+                        <div className="flex-1">
                             <h1 className={`text-3xl font-black tracking-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                                Receipt Designer
+                                {t('receipt_designer') || 'Receipt Designer'}
                             </h1>
                             <p className={`${theme === 'light' ? 'text-slate-500' : 'text-slate-400'} mt-1`}>
-                                Customize how your receipts look for your customers.
+                                {t('receipt_designer_desc') || 'Customize how your receipts look for your customers.'}
                             </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <div className={`hidden md:flex items-center gap-1 p-1 rounded-2xl border ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                                <button
+                                    onClick={toggleTheme}
+                                    className={`p-2 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-white text-slate-600 shadow-sm' : 'hover:bg-white/10 text-indigo-300'}`}
+                                >
+                                    {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                </button>
+                                <div className={`w-[1px] h-4 ${theme === 'light' ? 'bg-slate-200' : 'bg-white/10'}`}></div>
+                                <div className="flex gap-1 px-1">
+                                    {['en', 'am', 'om', 'ti'].map((lang) => (
+                                        <button
+                                            key={lang}
+                                            onClick={() => changeLanguage(lang)}
+                                            className={`px-2 py-1 rounded-lg text-[10px] font-black uppercase transition-all ${language === lang
+                                                ? 'bg-indigo-600 text-white shadow-md'
+                                                : theme === 'light' ? 'text-slate-400 hover:text-slate-600' : 'text-gray-500 hover:text-white'
+                                                }`}
+                                        >
+                                            {lang === 'om' ? 'oro' : lang === 'ti' ? 'ti' : lang}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <Button
+                                variant="danger"
+                                onClick={logout}
+                                className="shadow-lg shadow-rose-500/20"
+                            >
+                                <LogOut className="w-5 h-5 mr-2" />
+                                {t('logout') || 'Logout'}
+                            </Button>
                         </div>
                     </div>
                 </div>

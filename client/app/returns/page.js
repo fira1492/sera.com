@@ -22,12 +22,15 @@ import {
     CheckCircle2,
     XCircle,
     Package,
-    ArrowRight
+    ArrowRight,
+    LogOut,
+    Sun,
+    Moon
 } from 'lucide-react';
 
 export default function ReturnsPage() {
-    const { user, loading: authLoading } = useAuth();
-    const { t, theme, mounted } = useSettings();
+    const { user, loading: authLoading, logout } = useAuth();
+    const { t, theme, toggleTheme, language, changeLanguage, mounted } = useSettings();
     const router = useRouter();
     const searchParams = useSearchParams();
     const initialSaleId = searchParams.get('saleId');
@@ -47,7 +50,9 @@ export default function ReturnsPage() {
         quantity: 1,
         refund_amount: 0,
         reason: '',
-        condition: 'restockable'
+        condition: 'restockable',
+        unit_price: 0,
+        max_quantity: 0
     });
 
     useEffect(() => {
@@ -120,7 +125,7 @@ export default function ReturnsPage() {
 
                 // Auto-select if there is only one product in the sale
                 if (data.sale.items && data.sale.items.length === 1) {
-                    handleSelectProduct(data.sale.items[0]);
+                    handleSelectProduct(data.sale.items[0], data.sale.id);
                 } else {
                     setReturnForm(prev => ({
                         ...prev,
@@ -135,14 +140,25 @@ export default function ReturnsPage() {
         }
     };
 
-    const handleSelectProduct = (item) => {
-        setReturnForm({
-            ...returnForm,
-            sale_id: selectedSale?.id || returnForm.sale_id,
+    const handleSelectProduct = (item, explicitSaleId = null) => {
+        setReturnForm(prev => ({
+            ...prev,
+            sale_id: explicitSaleId || selectedSale?.id || prev.sale_id,
             product_id: item.product_id,
-            quantity: item.quantity,
-            refund_amount: item.price_at_sale * item.quantity
-        });
+            quantity: 1,  // Default to 1 item for return
+            refund_amount: item.price_at_sale * 1,  // Calculate for 1 item
+            unit_price: item.price_at_sale,  // Store unit price for auto-calculation
+            max_quantity: item.quantity  // Store original quantity for validation
+        }));
+    };
+
+    const handleQuantityChange = (newQuantity) => {
+        const qty = parseInt(newQuantity) || 0;
+        setReturnForm(prev => ({
+            ...prev,
+            quantity: qty,
+            refund_amount: prev.unit_price ? (prev.unit_price * qty) : prev.refund_amount
+        }));
     };
 
     const handleSubmitReturn = async (e) => {
@@ -167,7 +183,9 @@ export default function ReturnsPage() {
             quantity: 1,
             refund_amount: 0,
             reason: '',
-            condition: 'restockable'
+            condition: 'restockable',
+            unit_price: 0,
+            max_quantity: 0
         });
         setSelectedSale(null);
         setSaleSearchTerm('');
@@ -193,9 +211,9 @@ export default function ReturnsPage() {
                                 size="sm"
                                 onClick={() => {
                                     if (user?.role_name === 'Cashier') {
-                                        router.push('/pos');
+                                        window.location.href = '/pos';
                                     } else {
-                                        router.push('/dashboard');
+                                        window.location.href = '/dashboard';
                                     }
                                 }}
                                 className={theme === 'light' ? 'hover:bg-slate-100' : 'hover:bg-white/10'}
@@ -219,13 +237,50 @@ export default function ReturnsPage() {
                             </div>
                         </div>
 
-                        <Button
-                            onClick={() => setShowProcessModal(true)}
-                            className="bg-indigo-600 hover:bg-indigo-700 text-white border-0 shadow-lg shadow-indigo-500/20"
-                        >
-                            <Plus className="w-4 h-4 mr-2" />
-                            Process New Return
-                        </Button>
+                        <div className="flex items-center gap-3">
+                            <Button
+                                onClick={() => setShowProcessModal(true)}
+                                className="bg-indigo-600 hover:bg-indigo-700 text-white border-0 shadow-lg shadow-indigo-500/20"
+                            >
+                                <Plus className="w-4 h-4 mr-2" />
+                                <span className="hidden sm:inline">Process New Return</span>
+                                <span className="sm:hidden">New Return</span>
+                            </Button>
+                            <div className="flex items-center gap-4">
+                                {/* Desktop Settings Shortcuts */}
+                                <div className={`hidden md:flex items-center gap-2 p-1.5 rounded-2xl border ${theme === 'light' ? 'bg-white border-slate-200 shadow-sm' : 'bg-white/5 border-white/10'}`}>
+                                    <button
+                                        onClick={toggleTheme}
+                                        className={`p-2.5 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-slate-100 text-slate-600' : 'hover:bg-white/10 text-indigo-300'}`}
+                                    >
+                                        {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+                                    </button>
+                                    <div className={`w-[1px] h-6 ${theme === 'light' ? 'bg-slate-200' : 'bg-white/10'}`}></div>
+                                    <div className="flex gap-1 px-1">
+                                        {['en', 'am', 'om', 'ti'].map((lang) => (
+                                            <button
+                                                key={lang}
+                                                onClick={() => changeLanguage(lang)}
+                                                className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${language === lang
+                                                    ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
+                                                    : theme === 'light' ? 'text-slate-400 hover:text-slate-600' : 'text-gray-500 hover:text-white'
+                                                    }`}
+                                            >
+                                                {lang === 'om' ? 'oro' : lang === 'ti' ? 'ti' : lang}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <Button
+                                    variant="danger"
+                                    onClick={logout}
+                                    className="shadow-lg shadow-rose-500/20"
+                                >
+                                    <LogOut className="w-4 h-4" />
+                                </Button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -417,9 +472,15 @@ export default function ReturnsPage() {
                                     type="number"
                                     required
                                     min="1"
+                                    max={returnForm.max_quantity || 999}
                                     value={returnForm.quantity}
-                                    onChange={(e) => setReturnForm({ ...returnForm, quantity: e.target.value })}
+                                    onChange={(e) => handleQuantityChange(e.target.value)}
                                 />
+                                {returnForm.max_quantity && (
+                                    <p className="text-[10px] opacity-60 mt-1">
+                                        Max: {returnForm.max_quantity} items
+                                    </p>
+                                )}
                             </div>
                             <div className="space-y-1">
                                 <label className="text-xs font-bold opacity-70">Refund Amount (ETB)</label>

@@ -1,17 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
-import { Check, Shield, Zap, CreditCard, ArrowLeft } from 'lucide-react';
+import { Check, Shield, Zap, CreditCard, ArrowLeft, LogOut, ChevronDown, Plus, Sun, Moon } from 'lucide-react';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { useSettings } from '@/context/SettingsContext';
 
 export default function SubscriptionPage() {
-    const { user } = useAuth();
-    const { t, theme, mounted } = useSettings();
+    const { user, logout } = useAuth();
+    const { t, theme, toggleTheme, language, changeLanguage, mounted } = useSettings();
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [billingCycle, setBillingCycle] = useState('monthly'); // 'monthly' or 'yearly'
@@ -21,8 +21,50 @@ export default function SubscriptionPage() {
     const now = new Date();
     const daysRemaining = Math.max(0, Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24)));
     const isPaid = user?.subscription_status === 'paid';
-    const isLikelyYearly = isPaid && daysRemaining > 50; // Increased threshold slightly for yearly
+    // Use 60 days as threshold (A monthly user stacking 2 months would have ~60, Yearly has ~365)
+    const isLikelyYearly = isPaid && daysRemaining > 60;
     const isLikelyMonthly = isPaid && !isLikelyYearly;
+
+    const [userShops, setUserShops] = useState([]);
+    const [showShopSwitcher, setShowShopSwitcher] = useState(false);
+
+    useEffect(() => {
+        if (user && user.role === 'Shop Owner') {
+            fetchUserShops();
+        }
+    }, [user]);
+
+    const fetchUserShops = async () => {
+        try {
+            const response = await api.get('/shop/my-shops');
+            setUserShops(response.data.shops || []);
+        } catch (error) {
+            console.error('Error fetching shops:', error);
+        }
+    };
+
+    const switchShop = async (shopId) => {
+        try {
+            await api.post('/shop/switch', { shopId });
+            toast.success('Switched to shop');
+            window.location.reload();
+        } catch (error) {
+            toast.error('Failed to switch shop');
+        }
+    };
+
+    const handleCreateShop = async () => {
+        const name = prompt('Enter name for your new shop:');
+        if (!name) return;
+
+        try {
+            await api.post('/shop/create', { name });
+            toast.success('Shop created successfully!');
+            window.location.reload();
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to create shop');
+        }
+    };
 
     if (!mounted) return null;
 
@@ -95,9 +137,83 @@ export default function SubscriptionPage() {
                     </div>
                     {user && (
                         <div className="flex items-center gap-4">
-                            <span className={`text-sm ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>
+                            {/* Shop Switcher */}
+                            {user.role === 'Shop Owner' && userShops.length > 0 && (
+                                <div className="relative">
+                                    <button
+                                        onClick={() => setShowShopSwitcher(!showShopSwitcher)}
+                                        className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all ${theme === 'light' ? 'bg-white border-slate-200 hover:bg-slate-50' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}
+                                    >
+                                        <div className="w-5 h-5 rounded bg-indigo-500 flex items-center justify-center text-[10px] text-white font-black">
+                                            {user.shop_name?.charAt(0) || 'S'}
+                                        </div>
+                                        <span className="text-xs font-bold hidden sm:block truncate max-w-[100px]">{user.shop_name}</span>
+                                        <ChevronDown className={`w-3 h-3 transition-transform ${showShopSwitcher ? 'rotate-180' : ''}`} />
+                                    </button>
+
+                                    {showShopSwitcher && (
+                                        <div className={`absolute right-0 mt-2 w-48 p-2 rounded-xl border z-[60] shadow-2xl ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-slate-900 border-white/10'}`}>
+                                            <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 px-2">Your Shops</div>
+                                            <div className="space-y-1 max-h-48 overflow-y-auto no-scrollbar">
+                                                {userShops.map(s => (
+                                                    <button
+                                                        key={s.id}
+                                                        onClick={() => switchShop(s.id)}
+                                                        className={`w-full flex items-center gap-3 p-2 rounded-lg text-left transition-all ${s.id === user?.shop_id ? (theme === 'light' ? 'bg-indigo-50 text-indigo-600' : 'bg-indigo-500/20 text-indigo-400') : (theme === 'light' ? 'hover:bg-slate-50' : 'hover:bg-white/5')}`}
+                                                    >
+                                                        <div className={`w-5 h-5 rounded flex items-center justify-center text-[10px] font-black ${s.id === user?.shop_id ? 'bg-indigo-500 text-white' : 'bg-slate-500/20'}`}>
+                                                            {s.name.charAt(0)}
+                                                        </div>
+                                                        <span className="text-xs font-bold truncate">{s.name}</span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                            <button
+                                                onClick={handleCreateShop}
+                                                className="w-full flex items-center gap-2 p-2 rounded-lg text-left hover:bg-emerald-500/10 text-emerald-500 transition-all border border-dashed border-emerald-500/30 mt-2"
+                                            >
+                                                <Plus className="w-3 h-3" />
+                                                <span className="text-xs font-bold">Add New Shop</span>
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            <span className={`text-sm md:block hidden ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>
                                 {user.email}
                             </span>
+                            <div className={`hidden md:flex items-center gap-2 p-1 rounded-xl border ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                                <button
+                                    onClick={toggleTheme}
+                                    className={`p-2 rounded-lg transition-all ${theme === 'light' ? 'hover:bg-slate-100 text-slate-600' : 'hover:bg-white/10 text-indigo-300'}`}
+                                >
+                                    {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                </button>
+                                <div className={`w-[1px] h-4 ${theme === 'light' ? 'bg-slate-200' : 'bg-white/10'}`}></div>
+                                <div className="flex gap-1 px-1">
+                                    {['en', 'am', 'om', 'ti'].map((lang) => (
+                                        <button
+                                            key={lang}
+                                            onClick={() => changeLanguage(lang)}
+                                            className={`px-2 py-1 rounded-lg text-[9px] font-black uppercase transition-all ${language === lang
+                                                ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/10'
+                                                : theme === 'light' ? 'text-slate-400 hover:text-slate-600' : 'text-gray-500 hover:text-white'
+                                                }`}
+                                        >
+                                            {lang === 'om' ? 'oro' : lang === 'ti' ? 'ti' : lang}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <Button
+                                variant="danger"
+                                size="sm"
+                                onClick={logout}
+                                className="shadow-lg shadow-rose-500/20"
+                            >
+                                <LogOut className="w-4 h-4" />
+                            </Button>
                         </div>
                     )}
                 </div>
@@ -216,8 +332,8 @@ export default function SubscriptionPage() {
                                 <span className={`ml-2 ${theme === 'light' ? 'text-indigo-600/70' : 'text-indigo-200/60'}`}>/ {billingCycle === 'monthly' ? 'month' : 'year'}</span>
                             </div>
                             {billingCycle === 'yearly' && (
-                                <p className="text-green-500 text-xs text-center mt-2 font-bold">
-                                    💰 Save 1,000 ETB compared to monthly
+                                <p className={`text-xs text-center mt-2 font-bold ${isLikelyMonthly ? 'text-indigo-400 animate-pulse' : 'text-green-500'}`}>
+                                    {isLikelyMonthly ? '🎁 Monthly Subscriber Offer: Save 500 ETB' : '💰 Save 1,000 ETB compared to monthly'}
                                 </p>
                             )}
                             <p className={`text-sm mt-2 text-center ${theme === 'light' ? 'text-slate-500' : 'text-indigo-200/50'}`}>Everything you need to scale.</p>
@@ -255,7 +371,7 @@ export default function SubscriptionPage() {
                                 </span>
                             ) : isLikelyMonthly && isYearlySelected ? (
                                 <span className="flex items-center justify-center gap-2">
-                                    Upgrade to Yearly <Zap className="w-4 h-4" />
+                                    Upgrade to Yearly (4,500 ETB) <Zap className="w-4 h-4 text-amber-400" />
                                 </span>
                             ) : (
                                 <span className="flex items-center justify-center gap-2">
@@ -264,9 +380,15 @@ export default function SubscriptionPage() {
                             )}
                         </Button>
 
-                        <div className="mt-4 flex items-center justify-center gap-2 opacity-50">
-                            <img src="https://chapa.co/assets/img/chapa-logo.svg" alt="Chapa" className={`h-5 grayscale ${theme === 'light' ? '' : 'invert'}`} />
-                            <span className={`text-xs ${theme === 'light' ? 'text-slate-500' : 'text-gray-500'}`}>Secured by Chapa</span>
+                        <div className="mt-8 flex flex-col items-center justify-center gap-3">
+                            <img
+                                src="/chapa-logo.png"
+                                alt="Chapa"
+                                className={`h-8 w-auto object-contain transition-all duration-500 hover:scale-110 ${theme === 'light' ? 'opacity-90' : 'invert opacity-80'}`}
+                            />
+                            <p className={`text-[10px] font-black uppercase tracking-[0.3em] ${theme === 'light' ? 'text-slate-400' : 'text-indigo-300/30'}`}>
+                                SECURED BY CHAPA
+                            </p>
                         </div>
                     </div>
                 </div>

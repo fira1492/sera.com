@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
+import api from '@/lib/api';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import { ShoppingCart, User, Mail, Lock, Sun, Moon, Phone, Landmark, Users } from 'lucide-react';
@@ -26,6 +27,7 @@ export default function RegisterPage() {
         phone: '',
         bank_account: '',
         referral_code: '',
+        business_type: 'shop',
     });
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState({});
@@ -86,7 +88,8 @@ export default function RegisterPage() {
                 formData.role,
                 formData.phone,
                 formData.bank_account,
-                formData.referral_code
+                formData.referral_code,
+                formData.business_type
             );
         } catch (error) {
             // Error is handled in AuthContext/toast
@@ -186,6 +189,27 @@ export default function RegisterPage() {
                                     </button>
                                 )}
                             </div>
+
+                            {formData.role === 'Shop Owner' && (
+                                <div className="space-y-2 animate-fade-in">
+                                    <label className={`block text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>Business Type</label>
+                                    <select
+                                        name="business_type"
+                                        value={formData.business_type}
+                                        onChange={handleChange}
+                                        className={`w-full px-5 py-4 border rounded-2xl outline-none transition-all appearance-none cursor-pointer ${theme === 'light'
+                                            ? 'bg-white border-slate-200 text-slate-900'
+                                            : 'bg-white/5 border-white/10 text-white'
+                                            }`}
+                                    >
+                                        <option value="shop" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Retail Shop</option>
+                                        <option value="cafe" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Cafe / Restaurant</option>
+                                        <option value="hotel" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Hotel</option>
+                                        <option value="resort" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Resort</option>
+                                        <option value="wholesaler" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Wholesaler</option>
+                                    </select>
+                                </div>
+                            )}
 
                             <Input
                                 label={t('operative_name')}

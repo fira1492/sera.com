@@ -10,12 +10,16 @@ router.get('/data', authenticate, async (req, res) => {
         const shopId = req.user.shop_id;
         const role = req.user.role_name;
 
+        // List to collect errors
+        const errorLog = [];
+
         // Parallel queries for better performance with individual error handling
         const wrapInfo = async (promise, name) => {
             try {
                 return await promise;
             } catch (err) {
                 console.error(`⚠️ Dashboard Sub-query failed (${name}):`, err.message);
+                errorLog.push({ section: name, error: err.message }); // Collect error
                 return [[], []]; // Return empty results
             }
         };
@@ -55,44 +59,58 @@ router.get('/data', authenticate, async (req, res) => {
                  LIMIT 20`,
                 [shopId]
             ), 'LowStock'),
-            // 2: Total Sales & Profit (all time)
+            // 2: Total Sales & Revenue (Corrected for returns)
             wrapInfo(pool.query(`
                 SELECT 
-                    (COALESCE(SUM(s.total_amount), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL), 0)) as totalRevenue,
-                    COUNT(s.id) as totalOrders,
-                    (COALESCE(SUM(si.quantity * (si.price_at_sale - COALESCE(si.purchase_price, 0))), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL), 0)) as totalProfit
-                FROM sales s
-                LEFT JOIN sale_items si ON s.id = si.sale_id
-                WHERE s.shop_id = ?
+                    (SELECT COALESCE(SUM(total_amount - refunded_amount), 0) FROM sales WHERE shop_id = ? AND status != 'returned') as totalRevenue,
+                    (SELECT COUNT(id) FROM sales WHERE shop_id = ? AND status != 'returned') as totalOrders,
+                    (
+                        -- Profit Calculation: (Sales Profit - Refunded Profit)
+                        SELECT COALESCE(SUM(
+                            (si.quantity * (si.price_at_sale - COALESCE(si.purchase_price, 0))) 
+                            - 
+                            (COALESCE((SELECT SUM(r.quantity) FROM returns r WHERE r.sale_id = si.sale_id AND r.product_id = si.product_id), 0) * (si.price_at_sale - COALESCE(si.purchase_price, 0)))
+                        ), 0)
+                        FROM sale_items si
+                        JOIN sales s ON si.sale_id = s.id
+                        WHERE s.shop_id = ? AND s.status != 'returned'
+                    ) as totalProfit
             `, [shopId, shopId, shopId]), 'TotalStats'),
-            // 3: Monthly Revenue & Profit (current month only)
+
+            // 3: Monthly Revenue & Profit
             wrapInfo(pool.query(`
                 SELECT 
-                    (COALESCE(SUM(s.total_amount), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL AND MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE())), 0)) as monthlyRevenue,
-                    (COALESCE(SUM(si.quantity * (si.price_at_sale - COALESCE(si.purchase_price, 0))), 0) - COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL AND MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE())), 0)) as monthlyProfit
-                FROM sales s
-                LEFT JOIN sale_items si ON s.id = si.sale_id
-                WHERE s.shop_id = ? 
-                AND MONTH(s.created_at) = MONTH(CURDATE()) 
-                AND YEAR(s.created_at) = YEAR(CURDATE())
-            `, [shopId, shopId, shopId]), 'MonthlyRevenue'),
+                    (
+                        SELECT COALESCE(SUM(total_amount - refunded_amount), 0) 
+                        FROM sales 
+                        WHERE shop_id = ? 
+                        AND status != 'returned'
+                        AND MONTH(created_at) = MONTH(CURDATE()) 
+                        AND YEAR(created_at) = YEAR(CURDATE())
+                    ) as monthlyRevenue,
+                    (
+                        SELECT COALESCE(SUM(
+                            (si.quantity * (si.price_at_sale - COALESCE(si.purchase_price, 0))) 
+                            - 
+                            (COALESCE((SELECT SUM(r.quantity) FROM returns r WHERE r.sale_id = si.sale_id AND r.product_id = si.product_id), 0) * (si.price_at_sale - COALESCE(si.purchase_price, 0)))
+                        ), 0)
+                        FROM sale_items si
+                        JOIN sales s ON si.sale_id = s.id
+                        WHERE s.shop_id = ? 
+                        AND s.status != 'returned'
+                        AND MONTH(s.created_at) = MONTH(CURDATE()) 
+                        AND YEAR(s.created_at) = YEAR(CURDATE())
+                    ) as monthlyProfit
+            `, [shopId, shopId]), 'MonthlyRevenue'),
+
             // 4: Daily Revenue (Last 30 Days)
             wrapInfo(pool.query(`
-                SELECT date, SUM(revenue) as revenue
-                FROM (
-                    SELECT DATE(created_at) as date, SUM(total_amount) as revenue
-                    FROM sales
-                    WHERE shop_id = ? AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-                    GROUP BY DATE(created_at)
-                    UNION ALL
-                    SELECT DATE(created_at) as date, -SUM(refund_amount) as revenue
-                    FROM returns
-                    WHERE shop_id = ? AND sale_id IS NULL AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-                    GROUP BY DATE(created_at)
-                ) combined
-                GROUP BY date
+                SELECT DATE(created_at) as date, SUM(total_amount - refunded_amount) as revenue
+                FROM sales
+                WHERE shop_id = ? AND status != 'returned' AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+                GROUP BY DATE(created_at)
                 ORDER BY date ASC
-            `, [shopId, shopId]), 'DailyRevenue'),
+            `, [shopId]), 'DailyRevenue'),
             // 5: Top Products
             wrapInfo(pool.query(`
                 SELECT p.name, SUM(si.quantity) as total_sold
@@ -109,7 +127,7 @@ router.get('/data', authenticate, async (req, res) => {
                 ? wrapInfo(pool.query('SELECT id, name, email, role_id, status FROM users WHERE shop_id = ? AND id != ?', [shopId, userId]), 'Staff')
                 : Promise.resolve([[]]),
             // 7: Shop details (Visible to all staff for logo/branding)
-            wrapInfo(pool.query('SELECT name, last_payment_date, receipt_header, receipt_footer, logo_url, subscription_status, subscription_expiry FROM shops WHERE id = ?', [shopId]), 'ShopDetails'),
+            wrapInfo(pool.query('SELECT name, business_type, last_payment_date, receipt_header, receipt_footer, logo_url, subscription_status, subscription_expiry FROM shops WHERE id = ?', [shopId]), 'ShopDetails'),
             // 8: Latest broadcasts (Filtered by role and registration date)
             wrapInfo(pool.query(
                 `SELECT * FROM broadcasts 
@@ -118,14 +136,18 @@ router.get('/data', authenticate, async (req, res) => {
                  ORDER BY sent_at DESC LIMIT 5`,
                 [req.user.role_name, req.user.created_at]
             ), 'Broadcasts'),
-            // 9: Expired Products (Expiring within 7 days or already expired)
+            // 9: Expired or Near-Expiry Products (Conditional Logic)
             wrapInfo(pool.query(
                 `SELECT p.*, i.quantity, i.expiry_date
                  FROM products p
                  JOIN inventory i ON p.id = i.product_id
                  WHERE p.shop_id = ? 
                  AND i.expiry_date IS NOT NULL 
-                 AND i.expiry_date <= '${expiryDateStr}'
+                 AND (
+                    (LOWER(p.category) IN ('medicine', 'pharmacy', 'medical', 'pharma') AND i.expiry_date <= DATE_ADD(CURDATE(), INTERVAL 6 MONTH))
+                    OR 
+                    (LOWER(p.category) NOT IN ('medicine', 'pharmacy', 'medical', 'pharma') AND i.expiry_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY))
+                 )
                  ORDER BY i.expiry_date ASC
                  LIMIT 20`,
                 [shopId]
@@ -138,6 +160,7 @@ router.get('/data', authenticate, async (req, res) => {
             return obj[key] !== undefined ? obj[key] : (obj[key.toLowerCase()] || 0);
         };
 
+        const firstRow = (arr) => (arr && arr[0] && arr[0][0]) ? arr[0][0] : {};
 
         // Fill in missing days for the last 30 days
         const last30Days = [];
@@ -148,22 +171,17 @@ router.get('/data', authenticate, async (req, res) => {
         }
 
         const salesMap = new Map();
-        dailyRevenueResult[0].forEach(r => {
-            // Handle both MySQL Date object and PostgreSQL string/Date
-            const dateObj = new Date(r.date || r.DATE);
-            const dateStr = dateObj.toISOString().split('T')[0];
-            salesMap.set(dateStr, parseFloat(r.revenue || r.REVENUE || 0));
-        });
+        if (dailyRevenueResult && dailyRevenueResult[0]) {
+            dailyRevenueResult[0].forEach(r => {
+                const dateObj = new Date(r.date || r.DATE);
+                const dateStr = dateObj.toISOString().split('T')[0];
+                salesMap.set(dateStr, parseFloat(r.revenue || r.REVENUE || 0));
+            });
+        }
 
         let cumulativeTotal = 0;
         const dailyRevenue = last30Days.map(dateStr => {
             const dayRevenue = salesMap.get(dateStr) || 0;
-            // cumulativeTotal += dayRevenue; // UNCOMMENT THIS if you want strictly cumulative from 0
-
-            // However, typically "Daily Revenue" charts show daily fluctuations. 
-            // If the user wants to see "Revenue Reached", we should strictly accumulate.
-            // Based on user request "revenue reched in 39500", they want cumulative.
-
             cumulativeTotal += dayRevenue;
 
             return {
@@ -173,40 +191,31 @@ router.get('/data', authenticate, async (req, res) => {
         });
 
         const analytics = {
-            totalRevenue: parseFloat(getVal(totalStatsResult[0][0], 'totalRevenue')),
-            totalProfit: parseFloat(getVal(totalStatsResult[0][0], 'totalProfit')),
-            totalSales: getVal(totalStatsResult[0][0], 'totalOrders'),
-            monthlyRevenue: parseFloat(getVal(monthlyResult[0][0], 'monthlyRevenue')),
-            monthlyProfit: parseFloat(getVal(monthlyResult[0][0], 'monthlyProfit')),
-            dailyRevenue,
-            topProducts: topProductsResult[0] || []
+            totalRevenue: role === 'Cashier' ? 0 : parseFloat(getVal(firstRow(totalStatsResult), 'totalRevenue')),
+            totalProfit: role === 'Cashier' ? 0 : parseFloat(getVal(firstRow(totalStatsResult), 'totalProfit')),
+            totalSales: getVal(firstRow(totalStatsResult), 'totalOrders'),
+            monthlyRevenue: role === 'Cashier' ? 0 : parseFloat(getVal(firstRow(monthlyResult), 'monthlyRevenue')),
+            monthlyProfit: role === 'Cashier' ? 0 : parseFloat(getVal(firstRow(monthlyResult), 'monthlyProfit')),
+            dailyRevenue: role === 'Cashier' ? [] : dailyRevenue,
+            topProducts: (topProductsResult && topProductsResult[0]) ? topProductsResult[0] : []
         };
-
-        console.log('📊 DEBUG DASHBOARD ANALYTICS:', {
-            shopId,
-            rawTopProducts: topProductsResult[0],
-            rawDaily: dailyRevenueResult[0],
-            rawMonthly: monthlyResult[0],
-            rawTotal: totalStatsResult[0],
-            mappedAnalytics: analytics
-        });
-
 
         res.json({
             success: true,
             data: {
-                products: productsResult[0],
-                lowStock: lowStockResult[0],
+                products: productsResult[0] || [],
+                lowStock: lowStockResult[0] || [],
                 analytics,
-                staff: staffResult[0],
-                shop: shopResult[0][0] || null,
+                staff: staffResult[0] || [],
+                shop: shopResult[0]?.[0] || null,
                 broadcasts: broadcastsResult[0] || [],
                 expiredStock: expiredStockResult[0] || []
-            }
+            },
+            errors: errorLog.length > 0 ? errorLog : undefined // Send errors if any
         });
     } catch (error) {
         console.error('Dashboard data error:', error);
-        res.status(500).json({ success: false, error: 'Failed to fetch dashboard data' });
+        res.status(500).json({ success: false, error: 'Failed to fetch dashboard data', details: error.message });
     }
 });
 

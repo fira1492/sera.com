@@ -11,6 +11,7 @@ router.get('/dashboard-data', adminController.getCombinedDashboardData);
 router.get('/stats', adminController.getDashboardStats);
 router.get('/revenue-analytics', adminController.getRevenueAnalytics);
 router.get('/logs', adminController.getActivityLogs);
+router.get('/shops-by-status/:status', adminController.getShopsByStatus);
 
 // Payment toggle
 router.get('/payment-setting', adminController.getPaymentSetting);
@@ -19,6 +20,8 @@ router.put('/toggle-payment', adminController.togglePayment);
 // User management
 router.get('/users', adminController.getAllUsers);
 router.put('/users/:userId/status', adminController.toggleUserStatus);
+router.delete('/users/:userId', adminController.deleteUser);
+router.get('/users/:userId/shops', adminController.getUserShops);
 
 // Agent & Commission management
 router.put('/toggle-agent-system', adminController.toggleAgentSystem);

@@ -17,9 +17,18 @@ const paymentRoutes = require('./routes/paymentRoutes');
 const agentRoutes = require('./routes/agentRoutes');
 const returnsRoutes = require('./routes/returnsRoutes');
 
-const { apiLimiter, authLimiter } = require('./middleware/rateLimiter');
+const { apiLimiter, authLimiter, paymentLimiter } = require('./middleware/rateLimiter');
 
 const app = express();
+// Trust Proxy for cPanel/Passenger (Fixes Rate Limit Warnings)
+// Trust Proxy for cPanel/Passenger (Fixes Rate Limit Warnings)
+// Use 'true' or a specific ip/subnet if known. For cPanel, loopback is usually safe.
+app.set('trust proxy', 1);
+// Disabling validation check for rate limiter might be needed in middleware/rateLimiter.js
+// but ensuring trust proxy is set correctly is the first step.
+// Let's try trusting ALL for now to get past the error.
+app.set('trust proxy', 'loopback'); // Trust localhost/loopback proxies
+
 const PORT = process.env.PORT || 5000;
 
 // Security middleware
@@ -36,9 +45,21 @@ app.use(cors({
 // Global Rate Limiter
 app.use('/api', apiLimiter);
 
+// Disable Caching for API routes (Fixes "Must change browser" issue)
+app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+    res.set('Surrogate-Control', 'no-store');
+    next();
+});
+
 // Specific Auth Limiter
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
+
+// Payment initialization Limiter
+app.use('/api/payment/initialize', paymentLimiter);
 
 // Simple Request Logger for Debugging
 app.use((req, res, next) => {

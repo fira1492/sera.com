@@ -16,6 +16,32 @@ exports.linkTelegramAccount = async (req, res) => {
             return res.status(400).json({ error: 'Chat ID is required' });
         }
 
+        // 1. Check if the CURRENT user already has something linked
+        const [currentUser] = await db.pool.query(
+            'SELECT telegram_chat_id FROM users WHERE id = ?',
+            [userId]
+        );
+
+        if (currentUser[0]?.telegram_chat_id) {
+            return res.status(400).json({
+                success: false,
+                error: 'Your account is already linked to a Telegram account. Please unlink it first before connecting a new one.'
+            });
+        }
+
+        // 2. Check if this chatId is already used by ANOTHER user
+        const [existingLink] = await db.pool.query(
+            'SELECT id, name FROM users WHERE telegram_chat_id = ? AND id != ?',
+            [chatId, userId]
+        );
+
+        if (existingLink.length > 0) {
+            return res.status(400).json({
+                success: false,
+                error: 'This Telegram account is already linked to another shop or user. Please use a different Telegram account or unlink it from the other profile.'
+            });
+        }
+
         await db.pool.query(
             'UPDATE users SET telegram_chat_id = ?, telegram_notifications = 1 WHERE id = ?',
             [chatId, userId]

@@ -5,13 +5,13 @@ import { useAuth } from '@/context/AuthContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
-import { Send, Link as LinkIcon, Unlink, CheckCircle2, XCircle, Bell, BellOff, ArrowLeft, Activity } from 'lucide-react';
+import { Send, Link as LinkIcon, Unlink, CheckCircle2, XCircle, Bell, BellOff, ArrowLeft, Activity, LogOut, Moon, Sun } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { handleApiError } from '@/lib/errorHandler';
 
 export default function TelegramSettingsPage() {
-    const { user } = useAuth();
-    const { theme } = useSettings();
+    const { user, logout } = useAuth();
+    const { theme, toggleTheme, language, changeLanguage, t } = useSettings();
     const router = useRouter();
     const [status, setStatus] = useState(null);
     const [chatId, setChatId] = useState('');
@@ -139,24 +139,59 @@ export default function TelegramSettingsPage() {
                     <div className="mb-8">
                         <Button
                             variant="ghost"
-                            onClick={() => router.push('/dashboard')}
+                            onClick={() => window.location.href = '/dashboard'}
                             className={`mb-4 ${theme === 'light' ? 'hover:bg-slate-200' : 'hover:bg-white/10 text-slate-300 hover:text-white'}`}
                         >
                             <ArrowLeft className="w-4 h-4 mr-2" />
                             Back to Dashboard
                         </Button>
-                        <div className="animate-slide-up">
-                            <h1 className="text-4xl md:text-5xl font-extrabold flex items-center gap-4">
-                                <div className={`p-3 rounded-2xl ring-1 ring-inset ${theme === 'light' ? 'bg-indigo-100 ring-indigo-200' : 'bg-indigo-500/20 ring-white/10'}`}>
-                                    <LinkIcon className={`w-8 h-8 ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`} />
+                        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 animate-slide-up">
+                            <div className="flex-1">
+                                <h1 className="text-4xl md:text-5xl font-extrabold flex items-center gap-4">
+                                    <div className={`p-3 rounded-2xl ring-1 ring-inset ${theme === 'light' ? 'bg-indigo-100 ring-indigo-200' : 'bg-indigo-500/20 ring-white/10'}`}>
+                                        <LinkIcon className={`w-8 h-8 ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`} />
+                                    </div>
+                                    <span className={theme === 'light' ? 'text-slate-900' : 'bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent'}>
+                                        {t('telegram_integration') || 'Telegram Integration'}
+                                    </span>
+                                </h1>
+                                <p className={`mt-4 text-lg ${theme === 'light' ? 'text-slate-600' : 'text-gray-400'}`}>
+                                    {t('telegram_desc') || 'Connect your shop to Telegram for real-time notifications and remote management.'}
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <div className={`hidden md:flex items-center gap-1 p-1 rounded-2xl border ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                                    <button
+                                        onClick={toggleTheme}
+                                        className={`p-2 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-white text-slate-600 shadow-sm' : 'hover:bg-white/10 text-indigo-300'}`}
+                                    >
+                                        {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                    </button>
+                                    <div className={`w-[1px] h-4 ${theme === 'light' ? 'bg-slate-200' : 'bg-white/10'}`}></div>
+                                    <div className="flex gap-1 px-1">
+                                        {['en', 'am', 'om', 'ti'].map((lang) => (
+                                            <button
+                                                key={lang}
+                                                onClick={() => changeLanguage(lang)}
+                                                className={`px-2 py-1 rounded-lg text-[10px] font-black uppercase transition-all ${language === lang
+                                                    ? 'bg-indigo-600 text-white shadow-md'
+                                                    : theme === 'light' ? 'text-slate-400 hover:text-slate-600' : 'text-gray-500 hover:text-white'
+                                                    }`}
+                                            >
+                                                {lang === 'om' ? 'oro' : lang === 'ti' ? 'ti' : lang}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
-                                <span className={theme === 'light' ? 'text-slate-900' : 'bg-gradient-to-r from-white via-white to-white/70 bg-clip-text text-transparent'}>
-                                    Telegram Integration
-                                </span>
-                            </h1>
-                            <p className={`mt-4 text-lg ${theme === 'light' ? 'text-slate-600' : 'text-gray-400'}`}>
-                                Connect your shop to Telegram for real-time notifications and remote management.
-                            </p>
+                                <Button
+                                    variant="danger"
+                                    onClick={logout}
+                                    className="shadow-lg shadow-rose-500/20"
+                                >
+                                    <LogOut className="w-5 h-5 mr-2" />
+                                    {t('logout') || 'Logout'}
+                                </Button>
+                            </div>
                         </div>
                     </div>
 

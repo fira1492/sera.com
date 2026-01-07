@@ -144,5 +144,16 @@
     "protocol_hud_signal": "Signal Strength: 100%",
     "protocol_cta_title": "Secure your infrastructure today",
     "protocol_cta_desc": "Join the global mesh of specialized retailers.",
-    "protocol_cta_btn": "Start Protocol Initialization"
+    "protocol_cta_btn": "Start Protocol Initialization",
+    "how_it_works_title": "How to Use the Protocol",
+    "step_1_title": "Account Creation",
+    "step_1_desc": "Register your administrative profile and secure your access credentials.",
+    "step_2_title": "Shop Initialization",
+    "step_2_desc": "Configure your shop parameters, business type, and primary settings.",
+    "step_3_title": "Staff Authorization",
+    "step_3_desc": "Assign roles to your team members and authorize their access keys.",
+    "step_4_title": "Market Operations",
+    "step_4_desc": "Utilize the high-frequency POS to execute and record transactions.",
+    "step_5_title": "Data Visualization",
+    "step_5_desc": "Track your revenue, profit, and stock health via real-time HUDs."
 }

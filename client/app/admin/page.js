@@ -48,6 +48,10 @@ export default function AdminDashboard() {
     const [revenueData, setRevenueData] = useState(null);
     const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
     const [selectedSubscription, setSelectedSubscription] = useState(null);
+    const [shopsByStatusDetails, setShopsByStatusDetails] = useState([]);
+    const [showUserShopsModal, setShowUserShopsModal] = useState(false);
+    const [userShopsDetails, setUserShopsDetails] = useState([]);
+    const [selectedUserForShops, setSelectedUserForShops] = useState(null);
 
     useEffect(() => {
         if (!authLoading) {
@@ -141,9 +145,26 @@ export default function AdminDashboard() {
         }
     };
 
-    const handleShowSubscriptionDetails = (status) => {
-        setSelectedSubscription(status);
-        setShowSubscriptionModal(true);
+    const handleShowSubscriptionDetails = async (status) => {
+        try {
+            setSelectedSubscription(status);
+            const response = await api.get(`/admin/shops-by-status/${status}`);
+            setShopsByStatusDetails(response.data.shops);
+            setShowSubscriptionModal(true);
+        } catch (error) {
+            toast.error('Failed to load breakdown details');
+        }
+    };
+
+    const handleViewUserShops = async (user) => {
+        try {
+            const response = await api.get(`/admin/users/${user.id}/shops`);
+            setUserShopsDetails(response.data.shops);
+            setSelectedUserForShops(user);
+            setShowUserShopsModal(true);
+        } catch (error) {
+            toast.error('Failed to load user shops');
+        }
     };
 
     if (!mounted || loading) {
@@ -214,7 +235,11 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                 <StatCard label="Total Shops" value={stats?.totalShops || 0} icon={Store} color="blue" />
                 <StatCard label="Total Users" value={stats?.totalUsers || 0} icon={Users} color="emerald" />
-                <StatCard label="Monthly Active" value={stats?.monthlyActiveUsers || 0} icon={Activity} color="amber" />
+                <StatCard label="Cashiers" value={stats?.totalCashiers || 0} icon={Users} color="indigo" />
+                <StatCard label="Managers" value={stats?.totalManagers || 0} icon={Users} color="amber" />
+                <StatCard label="Agents" value={stats?.totalAgents || 0} icon={Users} color="pink" />
+                <StatCard label="Commissions Paid" value={`${stats?.totalCommissionsPaid || 0} ETB`} icon={DollarSign} color="red" />
+                <StatCard label="Monthly Active" value={stats?.monthlyActiveUsers || 0} icon={Activity} color="cyan" />
                 <StatCard label="Revenue" value={`${revenueData?.totalRevenue?.toLocaleString()} ETB`} icon={DollarSign} color="purple" />
             </div>
 
@@ -355,36 +380,9 @@ export default function AdminDashboard() {
                 </div>
             </div>
 
-            <div className={`backdrop-blur-xl border rounded-2xl p-6 shadow-2xl mb-8 transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
-                <h3 className={`text-xl font-bold mb-6 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Recent Users</h3>
-                <div className="overflow-x-auto">
-                    <table className="w-full">
-                        <thead>
-                            <tr className={`border-b ${theme === 'light' ? 'border-slate-100' : 'border-white/10'}`}>
-                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Name</th>
-                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Email</th>
-                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Role</th>
-                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Status</th>
-                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest text-right ${theme === 'light' ? 'text-indigo-700' : 'text-indigo-300'}`}>Shop ID</th>
-                            </tr>
-                        </thead>
-                        <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-50' : 'divide-white/5'}`}>
-                            {users.slice(0, 5).map((u) => (
-                                <tr key={u.id} className={`group transition-all duration-300 ${theme === 'light' ? 'hover:bg-slate-50/50' : 'hover:bg-white/5'}`}>
-                                    <td className={`py-4 px-4 text-sm font-medium ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{u.name}</td>
-                                    <td className={`py-4 px-4 text-sm ${theme === 'light' ? 'text-slate-600' : 'text-purple-200'}`}>{u.email}</td>
-                                    <td className={`py-4 px-4 text-sm ${theme === 'light' ? 'text-slate-600 font-bold' : 'text-purple-200'}`}>{u.role}</td>
-                                    <td className="py-4 px-4">
-                                        <span className={`px-3 py-1 text-[10px] font-bold rounded-full uppercase tracking-tighter ${u.status === 'active' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
-                                            {u.status}
-                                        </span>
-                                    </td>
-                                    <td className={`py-4 px-4 text-sm text-right font-mono font-bold ${theme === 'light' ? 'text-indigo-700' : 'text-indigo-300'}`}>#{u.shop_id || 'N/A'}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+            {/* Dashboard Footer Sections */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                {/* Statistics Visualization could go here later */}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -491,10 +489,20 @@ export default function AdminDashboard() {
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-50' : 'divide-white/5'}`}>
-                            {users.filter(u => u.subscription_status === selectedSubscription).map((u) => (
-                                <tr key={u.id} className={theme === 'light' ? 'hover:bg-slate-50/50' : 'hover:bg-white/5'}>
-                                    <td className={`py-3 px-4 text-sm font-medium ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{u.shop_name || u.name}</td>
-                                    <td className={`py-3 px-4 text-sm ${theme === 'light' ? 'text-slate-500' : 'text-purple-200'}`}>{u.email}</td>
+                            {shopsByStatusDetails.map((s) => (
+                                <tr key={s.id} className={theme === 'light' ? 'hover:bg-slate-50/50' : 'hover:bg-white/5'}>
+                                    <td className="py-3 px-4">
+                                        <div className={`text-sm font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                                            {s.name}
+                                            {s.business_type && (
+                                                <span className={`ml-2 text-[9px] px-1.5 py-0.5 rounded uppercase tracking-widest border ${theme === 'light' ? 'bg-slate-100 border-slate-200 text-slate-500' : 'bg-white/5 border-white/10 text-slate-400'}`}>
+                                                    {s.business_type}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className={`text-[10px] uppercase font-bold text-indigo-400`}>Owner: {s.owner_name}</div>
+                                    </td>
+                                    <td className={`py-3 px-4 text-sm ${theme === 'light' ? 'text-slate-500' : 'text-purple-200'}`}>{s.owner_email}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -502,6 +510,50 @@ export default function AdminDashboard() {
                 </div>
                 <div className="mt-6 flex justify-end">
                     <Button onClick={() => setShowSubscriptionModal(false)} variant="secondary">Close</Button>
+                </div>
+            </Modal>
+
+            {/* User Shops Modal */}
+            <Modal
+                isOpen={showUserShopsModal}
+                onClose={() => setShowUserShopsModal(false)}
+                title={`Shops Owned by ${selectedUserForShops?.name}`}
+                className={`backdrop-blur-2xl border transition-colors duration-300 ${theme === 'light' ? 'bg-white/95 border-slate-200 shadow-slate-200/50 text-slate-900' : 'bg-slate-900/90 border-white/20'}`}
+            >
+                <div className="max-h-[60vh] overflow-y-auto p-2">
+                    <div className="grid grid-cols-1 gap-4">
+                        {userShopsDetails.map((shop) => (
+                            <div key={shop.id} className={`p-4 rounded-xl border flex items-center justify-between ${theme === 'light' ? 'bg-slate-50 border-slate-100' : 'bg-white/5 border-white/10'}`}>
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 rounded-lg bg-indigo-500 flex items-center justify-center text-white font-black text-xl">
+                                        {shop.logo_url ? <img src={shop.logo_url} alt="" className="w-full h-full object-cover rounded-lg" /> : shop.name.charAt(0)}
+                                    </div>
+                                    <div>
+                                        <h4 className={`font-bold flex items-center gap-2 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                                            {shop.name}
+                                            {shop.business_type && (
+                                                <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase tracking-widest border ${theme === 'light' ? 'bg-slate-100 border-slate-200 text-slate-500' : 'bg-white/5 border-white/10 text-slate-400'}`}>
+                                                    {shop.business_type}
+                                                </span>
+                                            )}
+                                        </h4>
+                                        <p className={`text-xs font-bold uppercase tracking-tighter ${shop.subscription_status === 'paid' ? 'text-emerald-500' : 'text-amber-400'}`}>
+                                            {shop.subscription_status}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <p className={`text-[10px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-400' : 'text-purple-300/50'}`}>Expiry</p>
+                                    <p className={`text-sm font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                                        {shop.subscription_expiry ? new Date(shop.subscription_expiry).toLocaleDateString() : 'N/A'}
+                                    </p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                <div className="mt-6 flex justify-end">
+                    <Button onClick={() => setShowUserShopsModal(false)} variant="secondary">Close</Button>
                 </div>
             </Modal>
         </section>

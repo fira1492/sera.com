@@ -34,7 +34,9 @@ import {
     FileText,
     TrendingDown,
     Clock,
-    RotateCcw
+    RotateCcw,
+    Store,
+    Check
 } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useSettings } from '@/context/SettingsContext';
@@ -59,6 +61,8 @@ export default function ShopDashboard() {
     const [showMobileMenu, setShowMobileMenu] = useState(false);
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
     const [editProduct, setEditProduct] = useState(null);
+    const [showCreateShop, setShowCreateShop] = useState(false);
+    const [createShopForm, setCreateShopForm] = useState({ name: '', business_type: 'shop' });
     const [productForm, setProductForm] = useState({
         name: '',
         category: '',
@@ -84,6 +88,8 @@ export default function ShopDashboard() {
         supplier: ''
     });
     const [searchTerm, setSearchTerm] = useState('');
+    const [userShops, setUserShops] = useState([]);
+    const [showShopSwitcher, setShowShopSwitcher] = useState(false);
 
     useEffect(() => {
         if (!authLoading) {
@@ -93,6 +99,9 @@ export default function ShopDashboard() {
             }
             fetchData();
             fetchInventoryForecast();
+            if (user.role === 'Shop Owner') {
+                fetchUserShops();
+            }
         }
     }, [user, authLoading, router]);
 
@@ -121,12 +130,19 @@ export default function ShopDashboard() {
             }
             setShopSubscription(shop || null);
             setLoading(false);
+
+            // Show any specific backend errors (e.g. missing columns)
+            if (response.data.errors && response.data.errors.length > 0) {
+                console.error("Backend Reports Errors:", response.data.errors);
+                toast.error(`DB Error: ${response.data.errors[0].error}`);
+            }
+
         } catch (error) {
             console.error('Error fetching data:', error);
             if (error.response?.status === 402) {
                 toast.error('Your subscription has expired. Please renew to continue.');
             } else {
-                toast.error('Failed to load dashboard data');
+                toast.error(error.response?.data?.details || 'Failed to load dashboard data');
             }
             setLoading(false);
         }
@@ -138,6 +154,40 @@ export default function ShopDashboard() {
             setInventoryForecast(response.data.forecasts || []);
         } catch (error) {
             console.error('Error fetching forecast:', error);
+        }
+    };
+
+    const fetchUserShops = async () => {
+        try {
+            const response = await api.get('/shop/my-shops');
+            setUserShops(response.data.shops || []);
+        } catch (error) {
+            console.error('Error fetching shops:', error);
+        }
+    };
+
+    const switchShop = async (shopId) => {
+        try {
+            await api.post('/shop/switch', { shopId });
+            toast.success('Switched to shop');
+            window.location.reload();
+        } catch (error) {
+            toast.error('Failed to switch shop');
+        }
+    };
+
+    const handleCreateShop = () => {
+        setShowCreateShop(true);
+    };
+
+    const submitCreateShop = async (e) => {
+        e.preventDefault();
+        try {
+            await api.post('/shop/create', createShopForm);
+            toast.success('Shop created successfully!');
+            window.location.reload();
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to create shop');
         }
     };
 
@@ -229,6 +279,18 @@ export default function ShopDashboard() {
             fetchData();
         } catch (error) {
             toast.error(error.response?.data?.message || 'Failed to update status');
+        }
+    };
+
+    const handleDeleteStaff = async (staffId) => {
+        if (!confirm('Are you sure you want to permanently remove this staff member? This action cannot be undone.')) return;
+
+        try {
+            await api.delete(`/shop/staff/${staffId}`);
+            toast.success('Staff member removed successfully');
+            fetchData();
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to delete staff member');
         }
     };
 
@@ -339,8 +401,53 @@ export default function ShopDashboard() {
                     </div>
 
                     <nav className="space-y-1 flex-1 overflow-y-auto no-scrollbar w-full">
+                        {/* Shop Switcher */}
+                        {user?.role === 'Shop Owner' && (
+                            <div className="mb-6 px-2">
+                                {!isSidebarCollapsed && <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">Your Shops</div>}
+                                <div className="flex flex-col gap-2">
+                                    <button
+                                        onClick={() => setShowShopSwitcher(!showShopSwitcher)}
+                                        className={`w-full flex items-center justify-between p-3 rounded-xl border transition-all ${theme === 'light' ? 'bg-white border-slate-200 hover:bg-slate-50' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}
+                                    >
+                                        <div className="flex items-center gap-3 overflow-hidden">
+                                            <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center text-white font-black shrink-0">
+                                                {shopSubscription?.name?.charAt(0) || 'S'}
+                                            </div>
+                                            {!isSidebarCollapsed && <span className="font-bold text-sm truncate">{shopSubscription?.name}</span>}
+                                        </div>
+                                        {!isSidebarCollapsed && <ChevronDown className={`w-4 h-4 transition-transform ${showShopSwitcher ? 'rotate-180' : ''}`} />}
+                                    </button>
+
+                                    {showShopSwitcher && (
+                                        <div className={`p-2 rounded-xl border mt-1 space-y-1 ${theme === 'light' ? 'bg-white border-slate-200 shadow-xl' : 'bg-slate-900 border-white/10 shadow-2xl'}`}>
+                                            {userShops.map(s => (
+                                                <button
+                                                    key={s.id}
+                                                    onClick={() => switchShop(s.id)}
+                                                    className={`w-full flex items-center gap-3 p-2 rounded-lg text-left transition-all ${s.id === user?.shop_id ? (theme === 'light' ? 'bg-indigo-50 text-indigo-600' : 'bg-indigo-500/20 text-indigo-400') : (theme === 'light' ? 'hover:bg-slate-50' : 'hover:bg-white/5')}`}
+                                                >
+                                                    <div className={`w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-black ${s.id === user?.shop_id ? 'bg-indigo-500 text-white' : 'bg-slate-500/20'}`}>
+                                                        {s.name.charAt(0)}
+                                                    </div>
+                                                    <span className="text-xs font-bold truncate">{s.name}</span>
+                                                </button>
+                                            ))}
+                                            <button
+                                                onClick={handleCreateShop}
+                                                className="w-full flex items-center gap-3 p-2 rounded-lg text-left hover:bg-emerald-500/10 text-emerald-500 transition-all border border-dashed border-emerald-500/30 mt-2"
+                                            >
+                                                <Plus className="w-4 h-4 ml-1" />
+                                                <span className="text-xs font-bold">Add New Shop</span>
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
                         {!isSidebarCollapsed && <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3 px-2">Core Actions</div>}
                         <SidebarLink icon={ShoppingCart} label={t('pos')} onClick={() => router.push('/pos')} active variant="purple" collapsed={isSidebarCollapsed} />
+                        <SidebarLink icon={Plus} label={t('add_product')} onClick={handleOpenAddProduct} variant="indigo" collapsed={isSidebarCollapsed} />
                         <SidebarLink icon={RotateCcw} label="Returns" onClick={() => router.push('/returns')} variant="emerald" collapsed={isSidebarCollapsed} />
                         <SidebarLink icon={FileText} label={t('sales_history')} onClick={() => router.push('/sales')} collapsed={isSidebarCollapsed} />
                         <SidebarLink icon={Megaphone} label="Announcements" onClick={openBroadcasts} hasBadge={hasUnreadBroadcasts} collapsed={isSidebarCollapsed} />
@@ -357,17 +464,17 @@ export default function ShopDashboard() {
                     </nav>
                 </div>
 
-                <div className={`mt-auto p-4 border-t border-white/10 space-y-4 ${isSidebarCollapsed ? 'items-center' : ''}`}>
+                <div className={`p-4 border-t border-white/10 space-y-4 ${isSidebarCollapsed ? 'flex flex-col items-center' : ''}`}>
                     {!isSidebarCollapsed && (
                         <div className="flex items-center justify-between bg-white/5 p-2 rounded-xl border border-white/10">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 w-full">
                                 <button onClick={toggleTheme} className={`p-2 rounded-lg transition-all ${theme === 'dark' ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-400'}`}>
                                     {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
                                 </button>
                                 <select
                                     value={language}
                                     onChange={(e) => changeLanguage(e.target.value)}
-                                    className="bg-transparent text-[10px] font-black focus:outline-none cursor-pointer uppercase text-indigo-300 ml-1"
+                                    className="bg-transparent text-[10px] font-black focus:outline-none cursor-pointer uppercase text-indigo-300 ml-auto"
                                 >
                                     <option value="en" className="bg-slate-900 text-white">EN</option>
                                     <option value="am" className="bg-slate-900 text-white">አማ</option>
@@ -378,17 +485,21 @@ export default function ShopDashboard() {
                         </div>
                     )}
 
-                    <div className={`flex items-center gap-3 p-2 rounded-xl bg-white/5 border border-white/5 group transition-all hover:bg-white/10 ${isSidebarCollapsed ? 'justify-center px-0' : ''}`}>
-                        <div className="h-8 w-8 min-w-[32px] rounded-full bg-indigo-500 flex items-center justify-center font-bold text-xs text-white">
-                            {user?.name?.[0]?.toUpperCase()}
-                        </div>
-                        {!isSidebarCollapsed && (
+                    <div className={`flex items-center gap-3 p-2 rounded-xl bg-white/5 border border-white/5 group transition-all hover:bg-white/10 ${isSidebarCollapsed ? 'w-12 h-12 justify-center p-0' : 'w-full'}`}>
+                        {isSidebarCollapsed ? (
+                            <button onClick={logout} className="p-3 text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all" title="Logout">
+                                <LogOut className="w-5 h-5" />
+                            </button>
+                        ) : (
                             <>
+                                <div className="h-8 w-8 min-w-[32px] rounded-full bg-indigo-500 flex items-center justify-center font-bold text-xs text-white">
+                                    {user?.name?.[0]?.toUpperCase()}
+                                </div>
                                 <div className="flex-1 overflow-hidden">
                                     <p className="text-[11px] font-black truncate">{user?.name}</p>
                                     <p className="text-[9px] text-slate-500 uppercase tracking-tighter">{user?.role}</p>
                                 </div>
-                                <button onClick={logout} className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all">
+                                <button onClick={logout} className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all" title="Logout">
                                     <LogOut className="w-4 h-4" />
                                 </button>
                             </>
@@ -397,80 +508,215 @@ export default function ShopDashboard() {
                 </div>
             </aside>
 
-            {/* Mobile Header (Compact) */}
-            <header className={`fixed top-0 left-0 w-full z-40 lg:hidden backdrop-blur-xl border-b transition-colors duration-300 ${theme === 'light' ? 'bg-white/90 border-slate-200' : 'bg-[#030712]/80 border-white/10'}`}>
-                <div className="px-4 py-4 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        {shopSubscription?.logo_url ? (
-                            <img src={shopSubscription.logo_url} alt="Logo" className="h-8 w-auto rounded-md" />
-                        ) : (
-                            <span className={`text-xl font-black ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>SERA</span>
-                        )}
-                        <span className="text-[10px] font-mono text-indigo-400 font-bold">ID: #{user?.shop_id}</span>
+            {/* Desktop and Mobile Header (Unified Sticky Header) */}
+            <header className={`sticky top-0 z-40 transition-all duration-300 backdrop-blur-xl border-b ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'} ${theme === 'light' ? 'bg-white/80 border-slate-200' : 'bg-[#030712]/80 border-white/10'}`}>
+                <div className="max-w-[1600px] mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                        <button
+                            onClick={() => setShowMobileMenu(!showMobileMenu)}
+                            className={`lg:hidden p-2 rounded-xl border ${theme === 'light' ? 'bg-white border-slate-200 text-slate-900' : 'bg-white/5 border-white/10 text-white'}`}
+                        >
+                            {showMobileMenu ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                        </button>
+
+                        <div className="flex items-center gap-3 overflow-hidden">
+                            {shopSubscription?.logo_url ? (
+                                <img src={shopSubscription.logo_url} alt="Logo" className="h-8 w-auto rounded-md shadow-sm" />
+                            ) : (
+                                <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black shrink-0 shadow-lg">
+                                    {shopSubscription?.name?.charAt(0) || 'S'}
+                                </div>
+                            )}
+                            <div className="hidden sm:block">
+                                <h1 className={`text-sm font-black truncate uppercase tracking-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                                    {shopSubscription?.name}
+                                </h1>
+                                <p className="text-[9px] font-mono text-indigo-400 font-bold leading-none">ID: #{user?.shop_id}</p>
+                            </div>
+                        </div>
                     </div>
-                    <button onClick={() => setShowMobileMenu(!showMobileMenu)} className={theme === 'light' ? 'text-slate-900' : 'text-white'}>
-                        {showMobileMenu ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-                    </button>
+
+                    <div className="flex items-center gap-3">
+                        {/* Quick Theme/Lang Selectors */}
+                        <div className={`hidden md:flex items-center gap-1.5 p-1 rounded-2xl border ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                            <button
+                                onClick={toggleTheme}
+                                className={`p-2 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-white text-slate-600 shadow-sm' : 'hover:bg-white/10 text-indigo-300'}`}
+                                title={theme === 'light' ? 'Dark Mode' : 'Light Mode'}
+                            >
+                                {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                            </button>
+                            <div className={`w-[1px] h-4 ${theme === 'light' ? 'bg-slate-200' : 'bg-white/10'}`}></div>
+                            <div className="flex gap-1 px-1">
+                                {['en', 'am', 'om', 'ti'].map((lang) => (
+                                    <button
+                                        key={lang}
+                                        onClick={() => changeLanguage(lang)}
+                                        className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase transition-all ${language === lang
+                                            ? 'bg-indigo-600 text-white shadow-md'
+                                            : theme === 'light' ? 'text-slate-400 hover:text-slate-600' : 'text-gray-500 hover:text-white'
+                                            }`}
+                                    >
+                                        {lang === 'om' ? 'oro' : lang === 'ti' ? 'ti' : lang}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <Button
+                            variant="danger"
+                            size="sm"
+                            onClick={logout}
+                            className="shadow-lg shadow-rose-500/20 font-black uppercase tracking-widest text-[10px] py-2.5 px-4"
+                        >
+                            <LogOut className="w-3.5 h-3.5 mr-2" />
+                            {t('logout') || 'Sign Out'}
+                        </Button>
+                    </div>
                 </div>
             </header>
 
-            {/* Mobile Drawer - Moved outside header for better accessibility */}
+            {/* Mobile Drawer */}
             {showMobileMenu && (
-                <div className={`fixed inset-0 top-[64px] z-[100] p-4 flex flex-col lg:hidden transition-all duration-300 ${theme === 'light' ? 'bg-white' : 'bg-[#030712]'}`}>
-                    <div className="space-y-6 flex-1 overflow-y-auto no-scrollbar">
-                        <div className="grid grid-cols-2 gap-3">
-                            <MobileActionButton icon={ShoppingCart} label={t('pos')} onClick={() => { router.push('/pos'); setShowMobileMenu(false); }} color="purple" />
-                            <MobileActionButton icon={RotateCcw} label="Returns" onClick={() => { router.push('/returns'); setShowMobileMenu(false); }} color="emerald" />
-                            <MobileActionButton icon={FileText} label="Sales" onClick={() => { router.push('/sales'); setShowMobileMenu(false); }} color="blue" />
-                            <MobileActionButton icon={Megaphone} label="Broadcasts" onClick={() => { openBroadcasts(); setShowMobileMenu(false); }} color="amber" badge={hasUnreadBroadcasts} />
-                        </div>
-
-                        {(user?.role === 'Shop Owner' || user?.role === 'Admin') && (
-                            <div className="space-y-3">
-                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 px-1">Shop Management</p>
-                                <div className="grid grid-cols-1 gap-2">
-                                    <SidebarLink icon={CreditCard} label={t('subscription')} onClick={() => { router.push('/subscription'); setShowMobileMenu(false); }} />
-                                    <SidebarLink icon={Users} label={t('add_staff')} onClick={() => { handleOpenAddStaff(); setShowMobileMenu(false); }} variant="indigo" />
-                                    <SidebarLink icon={Send} label={t('telegram')} onClick={() => { router.push('/settings/telegram'); setShowMobileMenu(false); }} />
-                                    <SidebarLink icon={Edit} label="Receipt Designer" onClick={() => { router.push('/settings/receipt'); setShowMobileMenu(false); }} />
+                <div className={`fixed inset-0 z-[100] lg:hidden animate-in fade-in duration-300`}>
+                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowMobileMenu(false)} />
+                    <div className={`absolute left-0 top-0 bottom-0 w-80 p-6 flex flex-col transition-transform duration-300 ${theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#030712] text-white'}`}>
+                        <div className="flex items-center justify-between mb-8">
+                            <div className="flex items-center gap-3">
+                                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center font-black text-white shadow-xl shadow-indigo-500/20">S</div>
+                                <div>
+                                    <h2 className="text-xl font-black italic">SERA</h2>
+                                    <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest leading-none">Control Center</p>
                                 </div>
                             </div>
-                        )}
-                    </div>
-
-                    <div className="mt-6 p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                            <button onClick={toggleTheme} className="p-2 rounded-lg bg-indigo-500 text-white">
-                                {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                            <button onClick={() => setShowMobileMenu(false)} className={`p-2 rounded-full ${theme === 'light' ? 'bg-slate-100' : 'bg-white/5'}`}>
+                                <X className="w-5 h-5" />
                             </button>
-                            <select
-                                value={language}
-                                onChange={(e) => changeLanguage(e.target.value)}
-                                className={`bg-transparent text-sm font-bold uppercase ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}
-                            >
-                                <option value="en" className="bg-slate-900 text-white">EN</option>
-                                <option value="am" className="bg-slate-900 text-white">አማ</option>
-                                <option value="om" className="bg-slate-900 text-white">ORO</option>
-                                <option value="ti" className="bg-slate-900 text-white">ትግር</option>
-                            </select>
                         </div>
-                        <button onClick={logout} className="px-6 py-2 bg-rose-500 text-white rounded-xl font-black text-xs uppercase tracking-widest">Logout</button>
+
+                        <div className="space-y-6 flex-1 overflow-y-auto no-scrollbar">
+                            {/* Shop Switcher for Mobile */}
+                            {userShops.length > 0 && (
+                                <div className={`p-4 rounded-2xl border border-dashed transition-all ${theme === 'light' ? 'bg-indigo-50/50 border-indigo-200' : 'bg-white/5 border-white/10'}`}>
+                                    <button
+                                        onClick={() => setShowShopSwitcher(!showShopSwitcher)}
+                                        className="w-full flex items-center justify-between mb-1"
+                                    >
+                                        <h3 className={`text-xs font-black uppercase tracking-widest flex items-center gap-2 ${theme === 'light' ? 'text-indigo-900' : 'text-white'}`}>
+                                            <Store className="w-4 h-4 text-indigo-500" />
+                                            My Shops ({userShops.length})
+                                        </h3>
+                                        <ChevronDown className={`w-4 h-4 text-indigo-400 transition-transform ${showShopSwitcher ? 'rotate-180' : ''}`} />
+                                    </button>
+
+                                    {showShopSwitcher && (
+                                        <div className="space-y-2 mt-3 animate-in slide-in-from-top-2 duration-300">
+                                            {userShops.map(shop => (
+                                                <button
+                                                    key={shop.id}
+                                                    onClick={() => { switchShop(shop.id); setShowMobileMenu(false); }}
+                                                    className={`w-full p-3 rounded-xl flex items-center justify-between text-xs font-bold transition-all ${user.shop_id === shop.id
+                                                        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/30'
+                                                        : theme === 'light' ? 'bg-white hover:bg-white/80 text-slate-600' : 'bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white'
+                                                        }`}
+                                                >
+                                                    <span className="truncate">{shop.name}</span>
+                                                    {user.shop_id === shop.id && <Check className="w-3 h-3" />}
+                                                </button>
+                                            ))}
+                                            <button
+                                                onClick={() => { handleCreateShop(); setShowMobileMenu(false); }}
+                                                className={`w-full p-3 rounded-xl border border-dashed flex items-center justify-center gap-2 text-xs font-bold transition-all ${theme === 'light' ? 'border-indigo-200 text-indigo-600 hover:bg-indigo-50' : 'border-white/20 text-indigo-400 hover:bg-white/5'
+                                                    }`}
+                                            >
+                                                <Plus className="w-4 h-4" />
+                                                Create New Shop
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            <div className="grid grid-cols-2 gap-3">
+                                <MobileActionButton icon={ShoppingCart} label={t('pos')} onClick={() => { router.push('/pos'); setShowMobileMenu(false); }} color="purple" />
+                                <MobileActionButton icon={Plus} label={t('add_product')} onClick={() => { handleOpenAddProduct(); setShowMobileMenu(false); }} color="indigo" />
+                                <MobileActionButton icon={RotateCcw} label="Returns" onClick={() => { router.push('/returns'); setShowMobileMenu(false); }} color="emerald" />
+                                <MobileActionButton icon={FileText} label="Sales" onClick={() => { router.push('/sales'); setShowMobileMenu(false); }} color="blue" />
+                                <MobileActionButton icon={Megaphone} label="Broadcasts" onClick={() => { openBroadcasts(); setShowMobileMenu(false); }} color="amber" badge={hasUnreadBroadcasts} />
+                            </div>
+
+                            <div className="space-y-3 pt-4">
+                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 px-1">Settings & Tools</p>
+                                <div className="grid grid-cols-1 gap-1">
+                                    <SidebarLink icon={CreditCard} label={t('subscription')} onClick={() => { router.push('/subscription'); setShowMobileMenu(false); }} />
+                                    <SidebarLink icon={Users} label={t('staff_management')} onClick={() => { handleOpenAddStaff(); setShowMobileMenu(false); }} />
+                                    <SidebarLink icon={Send} label={t('telegram')} onClick={() => { router.push('/settings/telegram'); setShowMobileMenu(false); }} />
+                                    <SidebarLink icon={Edit} label="Receipt Setup" onClick={() => { router.push('/settings/receipt'); setShowMobileMenu(false); }} />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="mt-auto pt-6 border-t border-white/10">
+                            <div className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/5">
+                                <div className="flex items-center gap-3">
+                                    <div className="h-10 w-10 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/20">
+                                        {user?.name?.[0]?.toUpperCase()}
+                                    </div>
+                                    <div className="overflow-hidden">
+                                        <p className="text-sm font-black truncate">{user?.name}</p>
+                                        <p className="text-[10px] font-bold text-slate-500 uppercase">{user?.role}</p>
+                                    </div>
+                                </div>
+                                <button onClick={logout} className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all">
+                                    <LogOut className="w-5 h-5" />
+                                </button>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 mt-4">
+                                <button onClick={toggleTheme} className={`flex items-center justify-center gap-2 p-3 rounded-xl border ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                                    {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                    <span className="text-[10px] font-black uppercase">{theme}</span>
+                                </button>
+                                <div className={`grid grid-cols-4 gap-1 p-1 rounded-xl border ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                                    {['en', 'am', 'om', 'ti'].map((lang) => (
+                                        <button
+                                            key={lang}
+                                            onClick={() => changeLanguage(lang)}
+                                            className={`flex items-center justify-center p-2 rounded-lg text-[10px] font-black uppercase transition-all ${language === lang
+                                                ? 'bg-indigo-600 text-white shadow-md'
+                                                : theme === 'light' ? 'text-slate-400 hover:text-slate-600' : 'text-gray-500 hover:text-white'
+                                                }`}
+                                        >
+                                            {lang === 'om' ? 'oro' : lang === 'ti' ? 'ti' : lang}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
 
-            <main className={`relative ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'} px-4 md:px-8 py-8 mt-16 lg:mt-0 transition-all duration-500 w-full`}>
+            <main className={`relative ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'} px-4 md:px-8 py-8 transition-all duration-500 w-full`}>
                 <div className="max-w-[1600px] mx-auto">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
-                        <div className="flex flex-col">
-                            <h1 className={`text-4xl md:text-5xl font-black tracking-tightest leading-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                                {t('welcome')}, <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-500 animate-gradient">{user?.name}</span>
-                            </h1>
-                            <p className={`text-sm font-bold uppercase tracking-[0.2em] mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-indigo-200/50'}`}>
-                                {user?.role?.toUpperCase() || 'USER'} • {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
-                            </p>
-                        </div>
+                    <div className="mb-12">
+                        <h1 className={`text-4xl md:text-5xl font-black tracking-tightest leading-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                            {t('welcome')}, <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-500 animate-gradient">{user?.name}</span>
+                        </h1>
+                        <p className={`text-sm font-bold uppercase tracking-[0.2em] mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-indigo-200/50'}`}>
+                            {(() => {
+                                if (user?.role === 'Shop Owner' && shopSubscription?.business_type) {
+                                    const type = shopSubscription.business_type;
+                                    if (type === 'hotel') return 'HOTEL MANAGER';
+                                    if (type === 'resort') return 'RESORT MANAGER';
+                                    if (type === 'cafe') return 'CAFE MANAGER';
+                                    if (type === 'wholesaler') return 'WHOLESALE MANAGER';
+                                    return 'SHOP OWNER';
+                                }
+                                return user?.role?.toUpperCase() || 'USER';
+                            })()} • {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+                        </p>
                     </div>
+
 
                     {/* Subscription Warning Banner */}
                     {subscriptionInfo?.showBanner && (
@@ -528,19 +774,21 @@ export default function ShopDashboard() {
                     )}
 
                     {/* Statistics Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 md:grid-cols-4 gap-6 mb-8">
                         <StatCard
                             title={t('total_products')}
                             value={products.length}
                             icon={Package}
                             color="primary"
                         />
-                        <StatCard
-                            title={t('monthly_revenue')}
-                            value={`${parseFloat(stats.monthlyRevenue || 0).toLocaleString()} ${t('etb')}`}
-                            icon={DollarSign}
-                            color="success"
-                        />
+                        {(user.role === 'Shop Owner' || user.role === 'Admin') && (
+                            <StatCard
+                                title={t('monthly_revenue')}
+                                value={`${parseFloat(stats.monthlyRevenue || 0).toLocaleString()} ${t('etb')}`}
+                                icon={DollarSign}
+                                color="success"
+                            />
+                        )}
                         <StatCard
                             title={t('total_sales')}
                             value={stats.totalSales || 0}
@@ -556,51 +804,53 @@ export default function ShopDashboard() {
                     </div>
 
                     {/* Profit Analytics Row */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                        <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
-                            ? 'bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200'
-                            : 'bg-gradient-to-br from-emerald-500/10 to-green-500/10 border-emerald-500/30'
-                            }`}>
-                            <div className="flex items-center justify-between mb-4">
-                                <div>
-                                    <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`}>
-                                        💰 Total Profit (All Time)
-                                    </p>
-                                    <p className={`text-3xl font-black ${theme === 'light' ? 'text-emerald-700' : 'text-emerald-300'}`}>
-                                        {parseFloat(stats.totalProfit || 0).toLocaleString()} {t('etb')}
-                                    </p>
+                    {(user.role === 'Shop Owner' || user.role === 'Admin') && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                            <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
+                                ? 'bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200'
+                                : 'bg-gradient-to-br from-emerald-500/10 to-green-500/10 border-emerald-500/30'
+                                }`}>
+                                <div className="flex items-center justify-between mb-4">
+                                    <div>
+                                        <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`}>
+                                            💰 Total Profit (All Time)
+                                        </p>
+                                        <p className={`text-3xl font-black ${theme === 'light' ? 'text-emerald-700' : 'text-emerald-300'}`}>
+                                            {parseFloat(stats.totalProfit || 0).toLocaleString()} {t('etb')}
+                                        </p>
+                                    </div>
+                                    <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-emerald-100' : 'bg-emerald-500/20'}`}>
+                                        <DollarSign className={`w-8 h-8 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`} />
+                                    </div>
                                 </div>
-                                <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-emerald-100' : 'bg-emerald-500/20'}`}>
-                                    <DollarSign className={`w-8 h-8 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`} />
-                                </div>
+                                <p className={`text-xs ${theme === 'light' ? 'text-emerald-600/70' : 'text-emerald-400/70'}`}>
+                                    Revenue minus cost of goods sold
+                                </p>
                             </div>
-                            <p className={`text-xs ${theme === 'light' ? 'text-emerald-600/70' : 'text-emerald-400/70'}`}>
-                                Revenue minus cost of goods sold
-                            </p>
-                        </div>
 
-                        <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
-                            ? 'bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200'
-                            : 'bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border-blue-500/30'
-                            }`}>
-                            <div className="flex items-center justify-between mb-4">
-                                <div>
-                                    <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`}>
-                                        📊 Monthly Profit
-                                    </p>
-                                    <p className={`text-3xl font-black ${theme === 'light' ? 'text-blue-700' : 'text-blue-300'}`}>
-                                        {parseFloat(stats.monthlyProfit || 0).toLocaleString()} {t('etb')}
-                                    </p>
+                            <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
+                                ? 'bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200'
+                                : 'bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border-blue-500/30'
+                                }`}>
+                                <div className="flex items-center justify-between mb-4">
+                                    <div>
+                                        <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`}>
+                                            📊 Monthly Profit
+                                        </p>
+                                        <p className={`text-3xl font-black ${theme === 'light' ? 'text-blue-700' : 'text-blue-300'}`}>
+                                            {parseFloat(stats.monthlyProfit || 0).toLocaleString()} {t('etb')}
+                                        </p>
+                                    </div>
+                                    <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-blue-100' : 'bg-blue-500/20'}`}>
+                                        <TrendingUp className={`w-8 h-8 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`} />
+                                    </div>
                                 </div>
-                                <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-blue-100' : 'bg-blue-500/20'}`}>
-                                    <TrendingUp className={`w-8 h-8 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`} />
-                                </div>
+                                <p className={`text-xs ${theme === 'light' ? 'text-blue-600/70' : 'text-blue-400/70'}`}>
+                                    Your actual earnings this month
+                                </p>
                             </div>
-                            <p className={`text-xs ${theme === 'light' ? 'text-blue-600/70' : 'text-blue-400/70'}`}>
-                                Your actual earnings this month
-                            </p>
                         </div>
-                    </div>
+                    )}
 
                     {/* Smart Inventory Forecast */}
                     {inventoryForecast.length > 0 && (
@@ -623,8 +873,8 @@ export default function ShopDashboard() {
                                                 : 'bg-green-50 border-green-300 dark:bg-green-500/10 dark:border-green-500/30'
                                             }`}
                                     >
-                                        <div className="flex justify-between items-start mb-2">
-                                            <h4 className={`font-bold ${forecast.alert_level === 'critical'
+                                        <div className="flex justify-between items-start mb-2 gap-2">
+                                            <h4 className={`font-bold break-words flex-1 ${forecast.alert_level === 'critical'
                                                 ? 'text-red-700 dark:text-red-400'
                                                 : forecast.alert_level === 'warning'
                                                     ? 'text-yellow-700 dark:text-yellow-400'
@@ -632,7 +882,7 @@ export default function ShopDashboard() {
                                                 }`}>
                                                 {forecast.product_name}
                                             </h4>
-                                            <span className={`px-2 py-1 rounded-full text-xs font-bold ${forecast.alert_level === 'critical'
+                                            <span className={`px-2 py-1 rounded-full text-xs font-bold whitespace-nowrap ${forecast.alert_level === 'critical'
                                                 ? 'bg-red-200 text-red-800 dark:bg-red-500/30 dark:text-red-300'
                                                 : forecast.alert_level === 'warning'
                                                     ? 'bg-yellow-200 text-yellow-800 dark:bg-yellow-500/30 dark:text-yellow-300'
@@ -659,47 +909,49 @@ export default function ShopDashboard() {
                     )}
 
                     {/* Charts */}
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
-                        <Card title={t('daily_revenue_chart')} icon={TrendingUp}>
-                            <ResponsiveContainer width="100%" height={350}>
-                                <LineChart data={stats.dailyRevenue || []}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#e2e8f0' : '#ffffff10'} vertical={false} />
-                                    <XAxis dataKey="date" stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
-                                    <YAxis stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
-                                    <Tooltip
-                                        contentStyle={{
-                                            backgroundColor: theme === 'light' ? '#ffffff' : '#1e1b4b',
-                                            border: theme === 'light' ? '1px solid #e2e8f0' : '1px solid #312e81',
-                                            borderRadius: '12px',
-                                            color: theme === 'light' ? '#0f172a' : '#ffffff'
-                                        }}
-                                        itemStyle={{ color: theme === 'light' ? '#4f46e5' : '#e0e7ff' }}
-                                    />
-                                    <Line type="monotone" dataKey="revenue" stroke="#6366f1" strokeWidth={4} dot={{ r: 4, fill: '#818cf8' }} activeDot={{ r: 8 }} />
-                                </LineChart>
-                            </ResponsiveContainer>
-                        </Card>
+                    {(user.role === 'Shop Owner' || user.role === 'Admin') && (
+                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
+                            <Card title={t('daily_revenue_chart')} icon={TrendingUp}>
+                                <ResponsiveContainer width="100%" height={350}>
+                                    <LineChart data={stats.dailyRevenue || []}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#e2e8f0' : '#ffffff10'} vertical={false} />
+                                        <XAxis dataKey="date" stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
+                                        <YAxis stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
+                                        <Tooltip
+                                            contentStyle={{
+                                                backgroundColor: theme === 'light' ? '#ffffff' : '#1e1b4b',
+                                                border: theme === 'light' ? '1px solid #e2e8f0' : '1px solid #312e81',
+                                                borderRadius: '12px',
+                                                color: theme === 'light' ? '#0f172a' : '#ffffff'
+                                            }}
+                                            itemStyle={{ color: theme === 'light' ? '#4f46e5' : '#e0e7ff' }}
+                                        />
+                                        <Line type="monotone" dataKey="revenue" stroke="#6366f1" strokeWidth={4} dot={{ r: 4, fill: '#818cf8' }} activeDot={{ r: 8 }} />
+                                    </LineChart>
+                                </ResponsiveContainer>
+                            </Card>
 
-                        <Card title={t('top_products_chart')} icon={Package}>
-                            <ResponsiveContainer width="100%" height={350}>
-                                <BarChart data={stats.topProducts?.slice(0, 5) || []}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#e2e8f0' : '#ffffff10'} vertical={false} />
-                                    <XAxis dataKey="name" stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
-                                    <YAxis stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
-                                    <Tooltip
-                                        contentStyle={{
-                                            backgroundColor: theme === 'light' ? '#ffffff' : '#064e3b',
-                                            border: theme === 'light' ? '1px solid #e2e8f0' : '1px solid #065f46',
-                                            borderRadius: '12px',
-                                            color: theme === 'light' ? '#0f172a' : '#ffffff'
-                                        }}
-                                        itemStyle={{ color: theme === 'light' ? '#059669' : '#ecfdf5' }}
-                                    />
-                                    <Bar dataKey="total_sold" fill="#10b981" radius={[4, 4, 0, 0]} />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </Card>
-                    </div>
+                            <Card title={t('top_products_chart')} icon={Package}>
+                                <ResponsiveContainer width="100%" height={350}>
+                                    <BarChart data={stats.topProducts?.slice(0, 5) || []}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#e2e8f0' : '#ffffff10'} vertical={false} />
+                                        <XAxis dataKey="name" stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
+                                        <YAxis stroke={theme === 'light' ? '#64748b' : '#ffffff40'} style={{ fontSize: '10px' }} />
+                                        <Tooltip
+                                            contentStyle={{
+                                                backgroundColor: theme === 'light' ? '#ffffff' : '#064e3b',
+                                                border: theme === 'light' ? '1px solid #e2e8f0' : '1px solid #065f46',
+                                                borderRadius: '12px',
+                                                color: theme === 'light' ? '#0f172a' : '#ffffff'
+                                            }}
+                                            itemStyle={{ color: theme === 'light' ? '#059669' : '#ecfdf5' }}
+                                        />
+                                        <Bar dataKey="total_sold" fill="#10b981" radius={[4, 4, 0, 0]} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </Card>
+                        </div>
+                    )}
 
                     {/* Low Stock Alerts */}
                     {lowStock.length > 0 && (
@@ -955,14 +1207,26 @@ export default function ShopDashboard() {
                                                         <p className={`text-xs mt-1 uppercase font-bold tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-300/60'}`}>{member.role}</p>
                                                     </div>
                                                 </div>
-                                                <Button
-                                                    size="sm"
-                                                    variant={member.status === 'active' ? 'danger' : 'success'}
-                                                    onClick={() => handleToggleStaffStatus(member.id, member.status)}
-                                                    className="opacity-0 group-hover:opacity-100 transition-opacity"
-                                                >
-                                                    {member.status === 'active' ? 'Ban' : 'Activate'}
-                                                </Button>
+                                                <div className="flex gap-2">
+                                                    <Button
+                                                        size="sm"
+                                                        variant={member.status === 'active' ? 'danger' : 'success'}
+                                                        onClick={() => handleToggleStaffStatus(member.id, member.status)}
+                                                        className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                                    >
+                                                        {member.status === 'active' ? 'Ban' : 'Activate'}
+                                                    </Button>
+                                                    <button
+                                                        onClick={() => handleDeleteStaff(member.id)}
+                                                        className={`p-2 rounded-lg transition-all border opacity-0 group-hover:opacity-100 ${theme === 'light'
+                                                            ? 'bg-rose-50 text-rose-600 border-rose-100 hover:bg-rose-600 hover:text-white'
+                                                            : 'bg-rose-500/10 text-rose-400 border-rose-500/20 hover:bg-rose-500 hover:text-white shadow-lg shadow-rose-500/10'
+                                                            }`}
+                                                        title="Delete Staff"
+                                                    >
+                                                        <Trash2 className="w-4 h-4" />
+                                                    </button>
+                                                </div>
                                             </div>
                                             <div className="flex items-center justify-between">
                                                 <p className={`text-xs font-mono truncate mr-2 ${theme === 'light' ? 'text-slate-500' : 'text-indigo-100/60'}`}>{member.email}</p>
@@ -983,7 +1247,7 @@ export default function ShopDashboard() {
             </main>
 
             {/* Modals with premium dark theme */}
-            < Modal
+            <Modal
                 isOpen={showAddProduct}
                 onClose={() => { setShowAddProduct(false); setEditProduct(null); resetProductForm(); }
                 }
@@ -1093,10 +1357,10 @@ export default function ShopDashboard() {
                         </Button>
                     </div>
                 </form>
-            </Modal >
+            </Modal>
 
             {/* Staff Search/Add Modal */}
-            < Modal
+            <Modal
                 isOpen={showAddStaff}
                 onClose={() => setShowAddStaff(false)}
                 title={t('authorize_operative')}
@@ -1135,7 +1399,9 @@ export default function ShopDashboard() {
                                 }`}
                         >
                             <option value="Cashier" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>{t('cashier')}</option>
+                            <option value="Cashier" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>{t('cashier')}</option>
                             <option value="Inventory Manager" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>{t('inventory_manager')}</option>
+                            <option value="Waiter" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Waiter</option>
                         </select>
                     </div>
 
@@ -1155,10 +1421,10 @@ export default function ShopDashboard() {
                         </Button>
                     </div>
                 </form>
-            </Modal >
+            </Modal>
 
             {/* Upsell / Paywall Modal */}
-            < Modal
+            <Modal
                 isOpen={showUpsell}
                 onClose={() => setShowUpsell(false)}
                 className="bg-[#0b0f1a] text-white border border-white/10 shadow-[0_0_50px_-12px_rgba(99,102,241,0.2)]"
@@ -1189,7 +1455,66 @@ export default function ShopDashboard() {
                         </button>
                     </div>
                 </div>
-            </Modal >
+            </Modal>
+
+            {/* Create Shop Modal */}
+            <Modal
+                isOpen={showCreateShop}
+                onClose={() => setShowCreateShop(false)}
+                title="Create New Shop"
+            >
+                <form onSubmit={submitCreateShop} className="space-y-4">
+                    <div className="space-y-2">
+                        <label className={`block text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>Shop Name</label>
+                        <input
+                            type="text"
+                            value={createShopForm.name}
+                            onChange={(e) => setCreateShopForm({ ...createShopForm, name: e.target.value })}
+                            className={`w-full px-5 py-4 border rounded-2xl outline-none transition-all ${theme === 'light'
+                                ? 'bg-white border-slate-200 focus:border-indigo-500 text-slate-900 placeholder:text-slate-400'
+                                : 'bg-white/5 border-white/10 focus:ring-2 focus:ring-indigo-500/50 text-white placeholder:text-gray-600'
+                                }`}
+                            placeholder="e.g. Downtown Branch"
+                            required
+                        />
+                    </div>
+
+                    <div className="space-y-2">
+                        <label className={`block text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>Business Type</label>
+                        <select
+                            value={createShopForm.business_type}
+                            onChange={(e) => setCreateShopForm({ ...createShopForm, business_type: e.target.value })}
+                            className={`w-full px-5 py-4 border rounded-2xl outline-none transition-all appearance-none cursor-pointer ${theme === 'light'
+                                ? 'bg-white border-slate-200 text-slate-900'
+                                : 'bg-white/5 border-white/10 text-white'
+                                }`}
+                        >
+                            <option value="shop" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Retail Shop</option>
+                            <option value="cafe" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Cafe / Restaurant</option>
+                            <option value="hotel" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Hotel</option>
+                            <option value="resort" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Resort</option>
+                            <option value="wholesaler" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Wholesaler</option>
+                        </select>
+                    </div>
+
+                    <div className="flex gap-4 pt-6">
+                        <Button
+                            variant="secondary"
+                            onClick={() => setShowCreateShop(false)}
+                            className="flex-1"
+                        >
+                            {t('abort')}
+                        </Button>
+                        <Button
+                            type="submit"
+                            className="flex-[2]"
+                        >
+                            Create Shop
+                        </Button>
+                    </div>
+                </form>
+            </Modal>
+
             {/* Broadcasts Modal */}
             <Modal
                 isOpen={showBroadcasts}
@@ -1197,45 +1522,47 @@ export default function ShopDashboard() {
                 title="System Announcements"
                 maxWidth="2xl"
             >
-                <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
-                    {broadcasts.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-20 opacity-40">
-                            <Megaphone className="w-16 h-16 mb-4" />
-                            <p className="font-black italic uppercase tracking-widest text-sm">No Active Announcements</p>
-                        </div>
-                    ) : (
-                        broadcasts.map((bc) => (
-                            <div key={bc.id} className={`p-5 rounded-2xl border-2 transition-all group hover:scale-[1.01] ${bc.type === 'warning'
-                                ? (theme === 'light' ? 'bg-amber-50 border-amber-200' : 'bg-amber-500/10 border-amber-500/50')
-                                : bc.type === 'error'
-                                    ? (theme === 'light' ? 'bg-rose-50 border-rose-200' : 'bg-rose-500/10 border-rose-500/50')
-                                    : (theme === 'light' ? 'bg-indigo-50 border-indigo-200' : 'bg-indigo-500/10 border-indigo-500/50')
-                                }`}>
-                                <div className="flex items-start gap-4">
-                                    <div className={`p-3 rounded-xl ${bc.type === 'warning' ? 'bg-amber-500' : bc.type === 'error' ? 'bg-rose-500' : 'bg-indigo-500'} text-white shadow-lg`}>
-                                        <Megaphone className="w-5 h-5" />
-                                    </div>
-                                    <div className="flex-1">
-                                        <div className="flex items-center justify-between mb-2">
-                                            <span className={`text-[10px] font-black uppercase tracking-widest opacity-60`}>
-                                                Sent {new Date(bc.sent_at).toLocaleDateString()} at {new Date(bc.sent_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                            </span>
+                <div className="w-full">
+                    <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
+                        {broadcasts.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center py-20 opacity-40">
+                                <Megaphone className="w-16 h-16 mb-4" />
+                                <p className="font-black italic uppercase tracking-widest text-sm">No Active Announcements</p>
+                            </div>
+                        ) : (
+                            broadcasts.map((bc) => (
+                                <div key={bc.id} className={`p-5 rounded-2xl border-2 transition-all group hover:scale-[1.01] ${bc.type === 'warning'
+                                    ? (theme === 'light' ? 'bg-amber-50 border-amber-200' : 'bg-amber-500/10 border-amber-500/50')
+                                    : bc.type === 'error'
+                                        ? (theme === 'light' ? 'bg-rose-50 border-rose-200' : 'bg-rose-500/10 border-rose-500/50')
+                                        : (theme === 'light' ? 'bg-indigo-50 border-indigo-200' : 'bg-indigo-500/10 border-indigo-500/50')
+                                    }`}>
+                                    <div className="flex items-start gap-4">
+                                        <div className={`p-3 rounded-xl ${bc.type === 'warning' ? 'bg-amber-500' : bc.type === 'error' ? 'bg-rose-500' : 'bg-indigo-500'} text-white shadow-lg`}>
+                                            <Megaphone className="w-5 h-5" />
                                         </div>
-                                        <p className={`text-base font-bold leading-relaxed`}>
-                                            {bc.message}
-                                        </p>
+                                        <div className="flex-1">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <span className={`text-[10px] font-black uppercase tracking-widest opacity-60`}>
+                                                    Sent {new Date(bc.sent_at).toLocaleDateString()} at {new Date(bc.sent_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                </span>
+                                            </div>
+                                            <p className={`text-base font-bold leading-relaxed`}>
+                                                {bc.message}
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        ))
-                    )}
+                            ))
+                        )}
+                    </div>
+                    <div className="mt-8 flex justify-end">
+                        <Button onClick={() => setShowBroadcasts(false)} variant="secondary" className="px-10 font-black uppercase tracking-widest">
+                            Close
+                        </Button>
+                    </div>
                 </div>
-                <div className="mt-8 flex justify-end">
-                    <Button onClick={() => setShowBroadcasts(false)} variant="secondary" className="px-10 font-black uppercase tracking-widest">
-                        Close
-                    </Button>
-                </div>
-            </Modal>
+            </Modal >
         </div >
     );
 }

@@ -10,11 +10,11 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
-import { ArrowLeft, Search, Calendar, Filter, Download, Eye, ChevronLeft, ChevronRight, X, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Search, Calendar, Filter, Download, Eye, ChevronLeft, ChevronRight, X, RotateCcw, LogOut, Sun, Moon } from 'lucide-react';
 
 export default function SalesHistoryPage({ embedded = false }) {
-    const { user, loading: authLoading } = useAuth();
-    const { t, theme, mounted } = useSettings();
+    const { user, loading: authLoading, logout } = useAuth();
+    const { t, theme, toggleTheme, language, changeLanguage, mounted } = useSettings();
     const router = useRouter();
     const searchParams = useSearchParams();
 
@@ -72,10 +72,10 @@ export default function SalesHistoryPage({ embedded = false }) {
                 setSales(data.sales);
 
                 // Calculate quick stats from visible data
-                const revenue = data.sales.reduce((sum, s) => sum + parseFloat(s.total_amount), 0);
+                const revenue = data.sales.reduce((sum, s) => sum + (parseFloat(s.total_amount) - parseFloat(s.refunded_amount || 0)), 0);
                 setStats({
                     totalRevenue: revenue,
-                    totalOrders: data.sales.length
+                    totalOrders: data.sales.filter(s => s.status !== 'returned').length
                 });
             }
         } catch (error) {
@@ -132,7 +132,7 @@ export default function SalesHistoryPage({ embedded = false }) {
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => router.push(user?.role_name === 'Cashier' ? '/pos' : '/dashboard')}
+                                    onClick={() => window.location.href = (user?.role_name === 'Admin' ? '/admin' : user?.role_name === 'Cashier' ? '/pos' : '/dashboard')}
                                     className={theme === 'light' ? 'hover:bg-slate-100' : 'hover:bg-white/10'}
                                 >
                                     <ArrowLeft className="w-5 h-5" />
@@ -161,6 +161,40 @@ export default function SalesHistoryPage({ embedded = false }) {
                                 <div className={`px-4 py-2 rounded-xl border ${theme === 'light' ? 'bg-indigo-50 border-indigo-100 text-indigo-700' : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400'}`}>
                                     <p className="text-[10px] uppercase font-bold opacity-60">Revenue</p>
                                     <p className="text-lg font-black">{stats.totalRevenue.toLocaleString()} ETB</p>
+                                </div>
+                                <div className="flex items-center gap-4">
+                                    {/* Desktop Settings Shortcuts */}
+                                    <div className={`hidden lg:flex items-center gap-2 p-1.5 rounded-2xl border ${theme === 'light' ? 'bg-white border-slate-200 shadow-sm' : 'bg-white/5 border-white/10'}`}>
+                                        <button
+                                            onClick={toggleTheme}
+                                            className={`p-2.5 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-slate-100 text-slate-600' : 'hover:bg-white/10 text-indigo-300'}`}
+                                        >
+                                            {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+                                        </button>
+                                        <div className={`w-[1px] h-6 ${theme === 'light' ? 'bg-slate-200' : 'bg-white/10'}`}></div>
+                                        <div className="flex gap-1 px-1">
+                                            {['en', 'am', 'om', 'ti'].map((lang) => (
+                                                <button
+                                                    key={lang}
+                                                    onClick={() => changeLanguage(lang)}
+                                                    className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${language === lang
+                                                        ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
+                                                        : theme === 'light' ? 'text-slate-400 hover:text-slate-600' : 'text-gray-500 hover:text-white'
+                                                        }`}
+                                                >
+                                                    {lang === 'om' ? 'oro' : lang === 'ti' ? 'ti' : lang}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <Button
+                                        variant="danger"
+                                        onClick={logout}
+                                        className="px-4 shadow-lg shadow-rose-500/20"
+                                    >
+                                        <LogOut className="w-5 h-5 md:mr-2" />
+                                        <span className="hidden md:inline">Logout</span>
+                                    </Button>
                                 </div>
                             </div>
                         </div>
@@ -230,6 +264,7 @@ export default function SalesHistoryPage({ embedded = false }) {
                                     <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Date</th>
                                     {user.role === 'Admin' && <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Shop</th>}
                                     <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Staff</th>
+                                    <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Status</th>
                                     <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60">Payment</th>
                                     <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60 text-right">Total</th>
                                     <th className="p-4 text-xs font-black uppercase tracking-widest opacity-60 text-right">Action</th>
@@ -267,6 +302,15 @@ export default function SalesHistoryPage({ embedded = false }) {
                                                 {sale.staff_name || 'Unknown'}
                                             </td>
                                             <td className="p-4">
+                                                {sale.status === 'returned' ? (
+                                                    <span className="px-2 py-1 rounded text-[10px] font-black uppercase bg-rose-500/20 text-rose-500">Returned</span>
+                                                ) : (sale.status === 'partially_returned' || parseFloat(sale.refunded_amount) > 0) ? (
+                                                    <span className="px-2 py-1 rounded text-[10px] font-black uppercase bg-amber-500/20 text-amber-500">Partial Return</span>
+                                                ) : (
+                                                    <span className="px-2 py-1 rounded text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-500">Completed</span>
+                                                )}
+                                            </td>
+                                            <td className="p-4">
                                                 <span className={`px-2 py-1 rounded text-[10px] font-black uppercase ${sale.payment_method === 'cash'
                                                     ? (theme === 'light' ? 'bg-emerald-100 text-emerald-700' : 'bg-emerald-500/20 text-emerald-400')
                                                     : (theme === 'light' ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/20 text-blue-400')
@@ -275,7 +319,18 @@ export default function SalesHistoryPage({ embedded = false }) {
                                                 </span>
                                             </td>
                                             <td className="p-4 text-sm font-black text-right">
-                                                {parseFloat(sale.total_amount).toLocaleString()} ETB
+                                                <div className={sale.status === 'returned' ? 'line-through opacity-50' : ''}>
+                                                    {sale.status === 'returned' ? (
+                                                        <span className="text-slate-400">0.00 ETB</span>
+                                                    ) : (
+                                                        `${(parseFloat(sale.total_amount) - parseFloat(sale.refunded_amount || 0)).toLocaleString()} ETB`
+                                                    )}
+                                                </div>
+                                                {parseFloat(sale.refunded_amount) > 0 && (
+                                                    <div className="text-[10px] text-rose-500 mt-1">
+                                                        Refunded: {parseFloat(sale.refunded_amount).toLocaleString()}
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="p-4 text-right">
                                                 <button
@@ -351,21 +406,29 @@ export default function SalesHistoryPage({ embedded = false }) {
                                     <span className="font-bold">-{parseFloat(selectedSale.discount_amount).toLocaleString()} ETB</span>
                                 </div>
                             )}
+                            {parseFloat(selectedSale.refunded_amount) > 0 && (
+                                <div className="flex justify-between text-sm text-rose-500">
+                                    <span>Refunded Amount</span>
+                                    <span className="font-bold">-{parseFloat(selectedSale.refunded_amount).toLocaleString()} ETB</span>
+                                </div>
+                            )}
                             <div className="flex justify-between text-xl font-black mt-2">
-                                <span>Grand Total</span>
-                                <span className="text-indigo-500">{parseFloat(selectedSale.total_amount).toLocaleString()} ETB</span>
+                                <span>Net Total</span>
+                                <span className="text-indigo-500">{(parseFloat(selectedSale.total_amount) - parseFloat(selectedSale.refunded_amount || 0)).toLocaleString()} ETB</span>
                             </div>
                         </div>
 
                         <div className="flex justify-between items-center pt-4">
-                            <Button
-                                variant="outline"
-                                className="text-red-500 hover:bg-red-500/10 border-red-500/30"
-                                onClick={() => router.push(`/returns?saleId=${selectedSale.id}`)}
-                            >
-                                <RotateCcw className="w-4 h-4 mr-2" />
-                                Process Return
-                            </Button>
+                            {selectedSale.status !== 'returned' && (
+                                <Button
+                                    variant="outline"
+                                    className="text-red-500 hover:bg-red-500/10 border-red-500/30"
+                                    onClick={() => router.push(`/returns?saleId=${selectedSale.id}`)}
+                                >
+                                    <RotateCcw className="w-4 h-4 mr-2" />
+                                    Process Return
+                                </Button>
+                            )}
                             <Button onClick={() => setShowDetailModal(false)}>Close</Button>
                         </div>
                     </div>

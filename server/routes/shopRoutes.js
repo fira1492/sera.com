@@ -3,8 +3,16 @@ const router = express.Router();
 const shopController = require('../controllers/shopController');
 const { authenticate, authorize, checkSubscription } = require('../middleware/authMiddleware');
 
-// All routes require authentication and subscription
-router.use(authenticate, checkSubscription);
+// Basic authentication for all shop routes
+router.use(authenticate);
+
+// Shop management - Multi-shop support (Allowed even if current shop is expired)
+router.get('/my-shops', shopController.getUserShops);
+router.post('/create', authorize('Shop Owner', 'Admin'), shopController.createShop);
+router.post('/switch', shopController.switchActiveShop);
+
+// Subscription status required for these routes
+router.use(checkSubscription);
 
 // Shop details
 router.get('/details', shopController.getShopDetails);
@@ -13,9 +21,10 @@ router.get('/details', shopController.getShopDetails);
 router.get('/staff', authorize('Shop Owner', 'Admin'), shopController.getShopStaff);
 router.post('/staff', authorize('Shop Owner', 'Admin'), shopController.addStaff);
 router.put('/staff/:staffId/status', authorize('Shop Owner', 'Admin'), shopController.toggleStaffStatus);
+router.delete('/staff/:staffId', authorize('Shop Owner', 'Admin'), shopController.deleteStaff);
 
-// Subscription
-router.put('/subscription', authorize('Shop Owner', 'Admin'), shopController.updateSubscription);
+// Subscription management (Admin ONLY - Shop Owners use Payment system)
+router.put('/subscription', authorize('Admin'), shopController.updateSubscription);
 
 // Inventory Forecast
 const inventoryForecast = require('../controllers/inventoryForecast');

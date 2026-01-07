@@ -1,0 +1,79 @@
+═══════════════════════════════════════════════════════
+          SECURITY SCAN REPORT
+          2025-12-30T18:11:46.880Z
+═══════════════════════════════════════════════════════
+
+⚠️  Found 16 potential issues:
+
+1. [HIGH] \client\app\admin\revenue\page.js
+   Issue: Possible hardcoded key
+   Snippet: Key="month"
+
+2. [HIGH] \client\app\admin\revenue\page.js
+   Issue: Possible hardcoded key
+   Snippet: Key="revenue"
+
+3. [HIGH] \client\app\admin\revenue\page.js
+   Issue: Possible hardcoded key
+   Snippet: Key="total_revenue"
+
+4. [HIGH] \client\app\admin\revenue\page.js
+   Issue: Possible hardcoded key
+   Snippet: Key="plan_type"
+
+5. [HIGH] \client\app\dashboard\page.js
+   Issue: Possible hardcoded key
+   Snippet: Key="date"
+
+6. [HIGH] \client\app\dashboard\page.js
+   Issue: Possible hardcoded key
+   Snippet: Key="revenue"
+
+7. [HIGH] \client\app\dashboard\page.js
+   Issue: Possible hardcoded key
+   Snippet: Key="name"
+
+8. [HIGH] \client\app\dashboard\page.js
+   Issue: Possible hardcoded key
+   Snippet: Key="total_sold"
+
+9. [CRITICAL] \pre_deploy_scan.js
+   Issue: Use of eval()
+   Snippet: eval(...)
+
+10. [MEDIUM] \pre_deploy_scan.js
+   Issue: Use of innerHTML (potential XSS)
+   Snippet: innerHTML =
+
+11. [CRITICAL] \security_scan.js
+   Issue: Use of eval()
+   Snippet: eval(...)
+
+12. [HIGH] \server\controllers\authController.js
+   Issue: Possible hardcoded key
+   Snippet: key = "agent_system_enabled"
+
+13. [HIGH] \server\generate-hash.js
+   Issue: Possible hardcoded password
+   Snippet: password = 'admin123'
+
+14. [HIGH] \server\routes\authRoutes.js
+   Issue: Possible hardcoded key
+   Snippet: key = 'agent_system_enabled'
+
+15. [HIGH] \server\verify_security.js
+   Issue: Possible hardcoded password
+   Snippet: password: "password123"
+
+16. [HIGH] \server\verify_security.js
+   Issue: Possible hardcoded password
+   Snippet: password: "password"
+
+
+═══════════════════════════════════════════════════════
+RECOMMENDATIONS:
+1. Move all secrets to .env files
+2. Replace innerHTML with textContent or safe alternatives
+3. Remove any hardcoded credentials
+4. Add .env to .gitignore
+═══════════════════════════════════════════════════════

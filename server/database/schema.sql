@@ -28,6 +28,11 @@ CREATE TABLE users (
     role_id INT NOT NULL,
     shop_id INT DEFAULT NULL,
     status ENUM('active', 'inactive', 'banned') DEFAULT 'active',
+    telegram_chat_id VARCHAR(255) DEFAULT NULL,
+    telegram_notifications_enabled BOOLEAN DEFAULT FALSE,
+    otp_code VARCHAR(10) DEFAULT NULL,
+    otp_expiry TIMESTAMP NULL DEFAULT NULL,
+    phone VARCHAR(20) DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (role_id) REFERENCES roles(id)
@@ -40,6 +45,10 @@ CREATE TABLE shops (
     owner_id INT NOT NULL,
     subscription_status ENUM('free', 'trial', 'paid', 'expired') DEFAULT 'free',
     subscription_expiry DATE DEFAULT NULL,
+    logo_url TEXT DEFAULT NULL,
+    receipt_header TEXT DEFAULT NULL,
+    receipt_footer TEXT DEFAULT NULL,
+    last_payment_date DATETIME DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
@@ -58,6 +67,8 @@ CREATE TABLE products (
     barcode VARCHAR(100) DEFAULT NULL,
     image_url VARCHAR(255) DEFAULT NULL,
     description TEXT,
+    purchase_price DECIMAL(10, 2) DEFAULT 0.00,
+    supplier VARCHAR(150) DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (shop_id) REFERENCES shops(id) ON DELETE CASCADE,
@@ -84,6 +95,10 @@ CREATE TABLE sales (
     shop_id INT NOT NULL,
     staff_id INT NOT NULL,
     total_amount DECIMAL(10, 2) NOT NULL,
+    original_total DECIMAL(10, 2) DEFAULT 0.00,
+    discount_amount DECIMAL(10, 2) DEFAULT 0.00,
+    refunded_amount DECIMAL(10, 2) DEFAULT 0.00,
+    status ENUM('completed', 'returned', 'partially_returned') DEFAULT 'completed',
     payment_method ENUM('cash', 'card', 'mobile_money') DEFAULT 'cash',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (shop_id) REFERENCES shops(id) ON DELETE CASCADE,
@@ -99,9 +114,29 @@ CREATE TABLE sale_items (
     product_id INT NOT NULL,
     quantity INT NOT NULL,
     price_at_sale DECIMAL(10, 2) NOT NULL,
+    purchase_price DECIMAL(10, 2) DEFAULT 0.00,
     FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES products(id),
     INDEX idx_sale (sale_id)
+);
+
+-- Transactions Table (Payment History)
+CREATE TABLE transactions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    shop_id INT NOT NULL,
+    tx_ref VARCHAR(255) NOT NULL UNIQUE,
+    amount DECIMAL(10, 2) NOT NULL,
+    currency VARCHAR(10) DEFAULT 'ETB',
+    status ENUM('pending', 'success', 'failed') DEFAULT 'pending',
+    payment_method VARCHAR(50) DEFAULT 'chapa',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (shop_id) REFERENCES shops(id) ON DELETE CASCADE,
+    INDEX idx_tx_ref (tx_ref),
+    INDEX idx_user_shop (user_id, shop_id),
+    INDEX idx_status (status)
 );
 
 -- Broadcasts Table
@@ -109,6 +144,7 @@ CREATE TABLE broadcasts (
     id INT PRIMARY KEY AUTO_INCREMENT,
     message TEXT NOT NULL,
     type ENUM('info', 'warning', 'maintenance') DEFAULT 'info',
+    target_role VARCHAR(50) DEFAULT 'All',
     sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_date (sent_at)
 );

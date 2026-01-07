@@ -40,11 +40,15 @@ exports.initializePayment = async (req, res) => {
             },
         };
 
-        const clientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
-        const serverUrl = process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL || 'http://localhost:5000';
+        const protocol = req.headers['x-forwarded-proto'] || req.protocol;
+        const host = req.get('host');
+
+        // Use environment variables if set, otherwise detect automatically
+        const clientUrl = process.env.CLIENT_URL || `${protocol}://${host.replace('api.', '')}`;
+        const serverUrl = process.env.SERVER_URL || `${protocol}://${host}`;
 
         // DEBUG: Check URLs
-        console.log('🔗 Payment URLs:', {
+        console.log('🔗 Payment URLs detected:', {
             clientUrl,
             serverUrl,
             callback: `${serverUrl}/api/payment/callback`,
@@ -154,14 +158,26 @@ exports.verifyPayment = async (req, res) => {
             if (referrals.length > 0 && referrals[0].referred_by) {
                 const agentId = referrals[0].referred_by;
 
-                // Fixed commission: 100 for monthly, 500 for yearly
-                // Recognizing 4500 as yearly upgrade
-                const commissionAmount = transaction.amount >= 4500 ? 500 : 100;
-
-                await pool.query(
-                    'INSERT INTO commissions (agent_id, referred_shop_id, amount, status) VALUES (?, ?, ?, ?)',
-                    [agentId, transaction.shop_id, commissionAmount, 'pending']
+                // CHECK: Only pay commission for the VERY FIRST successful payment made by this USER (Owner)
+                // If the owner adds a second shop and pays, the agent does NOT get another commission.
+                const [existingCommission] = await pool.query(
+                    `SELECT c.id FROM commissions c 
+                     JOIN shops s ON c.referred_shop_id = s.id 
+                     WHERE s.owner_id = ? LIMIT 1`,
+                    [transaction.user_id]
                 );
+
+                if (existingCommission.length === 0) {
+                    // Fixed commission: 100 for monthly, 500 for yearly
+                    const commissionAmount = transaction.amount >= 4500 ? 500 : 100;
+
+                    await pool.query(
+                        'INSERT INTO commissions (agent_id, referred_shop_id, amount, status) VALUES (?, ?, ?, ?)',
+                        [agentId, transaction.shop_id, commissionAmount, 'pending']
+                    );
+                } else {
+                    console.log(`ℹ️ Commission skipped for owner ${transaction.user_id}: Agent already rewarded for a previous shop/payment.`);
+                }
             }
 
             await logActivity(transaction.user_id, 'PAYMENT_SUCCESS', `Payment verified: ${tx_ref}`, req.ip);

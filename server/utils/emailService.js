@@ -1,5 +1,6 @@
 const nodemailer = require('nodemailer');
 const { Resend } = require('resend');
+const axios = require('axios');
 
 const generateOTPHeader = () => `
     <div style="text-align: center; margin-bottom: 20px;">
@@ -20,9 +21,6 @@ const generateOTPTemplate = (otp) => `
         </div>
     </div>
 `;
-
-const axios = require('axios');
-
 const sendOTP = async (email, otp) => {
     try {
         const html = generateOTPTemplate(otp);

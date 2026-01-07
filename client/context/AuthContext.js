@@ -14,18 +14,16 @@ export function AuthProvider({ children }) {
     const router = useRouter();
 
     useEffect(() => {
-        checkAuth();
-    }, []);
-
-    const checkAuth = () => {
         const token = localStorage.getItem('token');
         const savedUser = localStorage.getItem('user');
 
         if (token && savedUser) {
             setUser(JSON.parse(savedUser));
+            // Sync with backend to get latest shop/subscription status
+            refreshProfile();
         }
         setLoading(false);
-    };
+    }, []);
 
     const login = async (email, password) => {
         try {
@@ -40,6 +38,12 @@ export function AuthProvider({ children }) {
 
                 localStorage.setItem('token', data.token);
                 localStorage.setItem('user', JSON.stringify(data.user));
+
+                // Set cookie for middleware protection
+                if (typeof document !== 'undefined') {
+                    document.cookie = `token=${data.token}; path=/; max-age=86400; SameSite=Lax`;
+                }
+
                 setUser(data.user);
                 toast.success('Login successful!');
 
@@ -64,9 +68,9 @@ export function AuthProvider({ children }) {
         }
     };
 
-    const register = async (name, email, password, role = 'Shop Owner', phone = null, bank_account = null, referral_code = null) => {
+    const register = async (name, email, password, role = 'Shop Owner', phone = null, bank_account = null, referral_code = null, business_type = 'shop') => {
         try {
-            const { data } = await api.post('/auth/register', { name, email, password, role, phone, bank_account, referral_code });
+            const { data } = await api.post('/auth/register', { name, email, password, role, phone, bank_account, referral_code, business_type });
 
             if (data.success) {
                 // Determine if OTP is required immediately
@@ -99,6 +103,12 @@ export function AuthProvider({ children }) {
             if (data.success) {
                 localStorage.setItem('token', data.token);
                 localStorage.setItem('user', JSON.stringify(data.user));
+
+                // Set cookie for middleware protection
+                if (typeof document !== 'undefined') {
+                    document.cookie = `token=${data.token}; path=/; max-age=86400; SameSite=Lax`;
+                }
+
                 localStorage.removeItem('temp_email'); // Clear temp email
                 setUser(data.user);
 
@@ -134,9 +144,42 @@ export function AuthProvider({ children }) {
     const logout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
+
+        // Remove cookie for middleware protection
+        if (typeof document !== 'undefined') {
+            document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+        }
+
         setUser(null);
         toast.success('Logged out successfully');
         router.push('/login');
+    };
+
+    const forgotPassword = async (email) => {
+        try {
+            const { data } = await api.post('/auth/forgot-password', { email });
+            if (data.success) {
+                toast.success('Verification code sent to your email');
+                return true;
+            }
+        } catch (error) {
+            handleApiError(error);
+            return false;
+        }
+    };
+
+    const resetPassword = async (email, otp, newPassword) => {
+        try {
+            const { data } = await api.post('/auth/reset-password', { email, otp, newPassword });
+            if (data.success) {
+                toast.success('Password reset successfully! You can now login.');
+                router.push('/login');
+                return true;
+            }
+        } catch (error) {
+            handleApiError(error);
+            return false;
+        }
     };
 
     const checkSubscription = (user) => {
@@ -169,7 +212,7 @@ export function AuthProvider({ children }) {
     }, [user, router]);
 
     return (
-        <AuthContext.Provider value={{ user, loading, login, register, logout, verifyOTP, refreshProfile }}>
+        <AuthContext.Provider value={{ user, loading, login, register, logout, verifyOTP, refreshProfile, forgotPassword, resetPassword }}>
             {children}
         </AuthContext.Provider>
     );

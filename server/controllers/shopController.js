@@ -43,7 +43,9 @@ exports.getShopStaff = async (req, res) => {
             `SELECT u.id, u.name, u.email, u.status, u.created_at, r.name as role
              FROM users u
              JOIN roles r ON u.role_id = r.id
-             WHERE u.shop_id = ? AND r.name IN ('Cashier', 'Manager')
+             FROM users u
+             JOIN roles r ON u.role_id = r.id
+             WHERE u.shop_id = ? AND r.name IN ('Cashier', 'Manager', 'Waiter')
              ORDER BY u.created_at DESC`,
             [shopId]
         );
@@ -77,16 +79,19 @@ exports.addStaff = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Email already in use' });
         }
 
-        // Get role ID (Cashier or Inventory Manager)
+        // Roles allowed to be added by Shop Owner
         const [roles] = await pool.query('SELECT id FROM roles WHERE name = ?', [role]);
+        const allowedRoles = ['Cashier', 'Inventory Manager', 'Waiter'];
+
+        if (!allowedRoles.includes(role)) {
+            return res.status(400).json({ success: false, message: 'Invalid role selected' });
+        }
+
         if (roles.length === 0) {
-            return res.status(400).json({ success: false, message: 'Invalid role' });
+            return res.status(400).json({ success: false, message: 'Role not found in system' });
         }
 
         const roleId = roles[0].id;
-        if (![3, 4].includes(roleId)) {
-            return res.status(400).json({ success: false, message: 'Can only add Cashier or Inventory Manager' });
-        }
 
         const bcrypt = require('bcryptjs');
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -149,6 +154,162 @@ exports.toggleStaffStatus = async (req, res) => {
         res.json({ success: true, message: `Staff member ${status === 'active' ? 'activated' : 'banned'} successfully` });
     } catch (error) {
         console.error('Toggle staff status error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+// Delete staff member
+exports.deleteStaff = async (req, res) => {
+    try {
+        const { staffId } = req.params;
+        const shopId = req.user.shop_id;
+
+        // Verify staff belongs to shop and is not the owner
+        const [staff] = await pool.query('SELECT * FROM users WHERE id = ? AND shop_id = ?', [staffId, shopId]);
+
+        if (staff.length === 0) {
+            return res.status(404).json({ success: false, message: 'Staff member not found in your shop' });
+        }
+
+        // Check if staffId is the same as the requester (owner shouldn't delete themselves here)
+        if (parseInt(staffId) === req.user.id) {
+            return res.status(400).json({ success: false, message: 'You cannot delete yourself' });
+        }
+
+        // Check if user is actually a staff (role name check preferred, but ID valid too)
+        // Assuming Waiter has a higher ID, we should check against the allowed list query effectively or loose ID
+        const disallowedRoleIds = [1, 2, 5]; // Admin, Shop Owner, Agent (Assuming Agent is 5, Waiter is 6)
+        // Safer: Get their role Name
+        const [roleName] = await pool.query('SELECT name FROM roles WHERE id = ?', [staff[0].role_id]);
+
+        if (!['Cashier', 'Inventory Manager', 'Waiter'].includes(roleName[0].name)) {
+            return res.status(403).json({ success: false, message: 'Only staff members can be removed' });
+        }
+
+        await pool.query('DELETE FROM users WHERE id = ?', [staffId]);
+
+        await logActivity(req.user.id, 'DELETE_STAFF', `Deleted staff: ${staff[0].name}`, req.ip);
+
+        res.json({ success: true, message: 'Staff member removed successfully' });
+    } catch (error) {
+        console.error('Delete staff error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+// Create a new shop for existing owner
+exports.createShop = async (req, res) => {
+    try {
+        const { name } = req.body;
+        const ownerId = req.user.id;
+
+        if (!name) {
+            return res.status(400).json({ success: false, message: 'Shop name is required' });
+        }
+
+        // Check if this is their first shop
+        const [existingShops] = await pool.query('SELECT id FROM shops WHERE owner_id = ? LIMIT 1', [ownerId]);
+        const hasExistingShop = existingShops.length > 0;
+
+        // Set status and expiry: Only first shop gets trial, others start as expired
+        const status = hasExistingShop ? 'expired' : 'trial';
+        const trialExpiryDate = new Date();
+        if (!hasExistingShop) {
+            trialExpiryDate.setDate(trialExpiryDate.getDate() + 14);
+        }
+        const formattedExpiryDate = trialExpiryDate.toISOString().split('T')[0];
+
+        // Valid Business Types
+        const validTypes = ['shop', 'cafe', 'hotel', 'resort', 'wholesaler'];
+        const businessType = validTypes.includes(req.body.business_type) ? req.body.business_type : 'shop';
+
+        // Auto-append suffix if not present
+        const suffixMap = {
+            'shop': 'Shop',
+            'cafe': 'Cafe',
+            'hotel': 'Hotel',
+            'resort': 'Resort',
+            'wholesaler': 'Wholesale'
+        };
+        const suffix = suffixMap[businessType] || 'Shop';
+
+        let finalName = name.trim();
+        // Only append if the name doesn't already end with the suffix (case insensitive)
+        if (!finalName.toLowerCase().endsWith(suffix.toLowerCase())) {
+            finalName = `${finalName} ${suffix}`;
+        }
+
+        const [result] = await pool.query(
+            'INSERT INTO shops (name, owner_id, subscription_status, subscription_expiry, business_type) VALUES (?, ?, ?, ?, ?)',
+            [finalName, ownerId, status, formattedExpiryDate, businessType]
+        );
+
+        const newShopId = result.insertId;
+
+        // Automatically switch user to the new shop
+        await pool.query('UPDATE users SET shop_id = ? WHERE id = ?', [newShopId, ownerId]);
+
+        await logActivity(ownerId, 'CREATE_SHOP', `Created new shop: ${name}`, req.ip);
+
+        res.status(201).json({
+            success: true,
+            message: 'Shop created successfully',
+            shop_id: newShopId
+        });
+    } catch (error) {
+        console.error('Create shop error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+// Get all shops owned by the user
+exports.getUserShops = async (req, res) => {
+    try {
+        const ownerId = req.user.id;
+
+        const [shops] = await pool.query(
+            'SELECT id, name, subscription_status, subscription_expiry, logo_url FROM shops WHERE owner_id = ?',
+            [ownerId]
+        );
+
+        res.json({ success: true, shops });
+    } catch (error) {
+        console.error('Get user shops error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+// Switch active shop
+exports.switchActiveShop = async (req, res) => {
+    try {
+        const { shopId } = req.body;
+        const userId = req.user.id;
+
+        // Verify user owns the shop or is staff in it
+        const [shops] = await pool.query(
+            'SELECT id FROM shops WHERE id = ? AND owner_id = ?',
+            [shopId, userId]
+        );
+
+        if (shops.length === 0) {
+            // Check if user is staff in this shop
+            const [staff] = await pool.query(
+                'SELECT id FROM users WHERE id = ? AND shop_id = ?',
+                [userId, shopId]
+            );
+
+            if (staff.length === 0 && req.user.role !== 'Admin') {
+                return res.status(403).json({ success: false, message: 'Unauthorized access to this shop' });
+            }
+        }
+
+        await pool.query('UPDATE users SET shop_id = ? WHERE id = ?', [shopId, userId]);
+
+        await logActivity(userId, 'SWITCH_SHOP', `Switched active shop to ID: ${shopId}`, req.ip);
+
+        res.json({ success: true, message: 'Shop switched successfully' });
+    } catch (error) {
+        console.error('Switch shop error:', error);
         res.status(500).json({ success: false, message: 'Server error' });
     }
 };

@@ -113,6 +113,15 @@ export default function LoginPage() {
                                 icon={<Lock className="w-5 h-5" />}
                             />
 
+                            <div className="flex justify-end -mt-4">
+                                <Link
+                                    href="/forgot-password"
+                                    className={`text-xs font-bold transition-all ${theme === 'light' ? 'text-indigo-600 hover:text-indigo-800' : 'text-indigo-400 hover:text-indigo-300'}`}
+                                >
+                                    {t('forgot_password')}?
+                                </Link>
+                            </div>
+
                             <Button
                                 type="submit"
                                 fullWidth
@@ -123,6 +132,18 @@ export default function LoginPage() {
                             </Button>
                         </form>
 
+                        {/* Sign Up Link */}
+                        <div className="mt-6 text-center">
+                            <p className={`text-sm ${theme === 'light' ? 'text-slate-600' : 'text-gray-400'}`}>
+                                {t('dont_have_account') || "Don't have an account?"}{' '}
+                                <Link
+                                    href="/register"
+                                    className={`font-bold transition-all ${theme === 'light' ? 'text-indigo-600 hover:text-indigo-800' : 'text-indigo-400 hover:text-indigo-300'}`}
+                                >
+                                    {t('sign_up')}
+                                </Link>
+                            </p>
+                        </div>
 
                     </div>
                 </div>

@@ -140,5 +140,16 @@
     "protocol_hud_signal": "Humna Mallattoo: 100%",
     "protocol_cta_title": "Har'a nageenya kee eeggadhu",
     "protocol_cta_desc": "Madaa daldala adunyaatti dabalami.",
-    "protocol_cta_btn": "Pirootokoolii Jalqabi"
+    "protocol_cta_btn": "Pirootokoolii Jalqabi",
+    "how_it_works_title": "Akkaataa Pirootokoolicha Itti Fayyadaman",
+    "step_1_title": "Hoorii Uumuu",
+    "step_1_desc": "Maqaa bulchiinsaa keessan galmeessaa fi jecha iccitii keessan eeggadhaa.",
+    "step_2_title": "Suuqii Qopheessuu",
+    "step_2_desc": "Haala suuqii keessanii, gosa daldalaa fi sajichoota duraa qindeeffadhaa.",
+    "step_3_title": "Hayyama Hojjettootaa",
+    "step_3_desc": "Miseensota garee keessaniif gahee kennaa fi furtuu seensaa isaanii hayyamaa.",
+    "step_4_title": "Hojii Gabaa",
+    "step_4_desc": "Gurgurtaa raawwachuu fi galmeessuuf POS saffisa guddaa qabu fayyadamaa.",
+    "step_5_title": "Mul'ata Daataa",
+    "step_5_desc": "Galii, bu'aa fi kuusaa keessan HUD yeroo qabatamaatiin hordofaa."
 }
