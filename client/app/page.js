@@ -40,7 +40,9 @@ export default function LandingPage() {
 
   useEffect(() => {
     if (user) {
-      router.push(user.role === 'Admin' ? '/admin' : '/dashboard');
+      if (user.role === 'Admin') router.push('/admin');
+      else if (user.role === 'Agent') router.push('/agent');
+      else router.push('/dashboard');
     }
 
     const handleMouse = (e) => setMousePos({ x: e.clientX, y: e.clientY });
@@ -139,7 +141,7 @@ export default function LandingPage() {
                         : 'bg-indigo-500 text-white hover:bg-indigo-400'
                         } shadow-lg active:scale-95`}
                     >
-                      Dashboard
+                      {t('dashboard')}
                     </button>
                     <button
                       onClick={logout}
@@ -189,7 +191,7 @@ export default function LandingPage() {
                 onClick={() => router.push('/register')}
                 className="group px-8 py-5 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-2xl font-black uppercase tracking-widest hover:shadow-[0_20px_40px_-10px_rgba(6,182,212,0.4)] hover:scale-105 transition-all duration-300 flex items-center gap-3"
               >
-                Initialize System
+                {t('get_started')}
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </button>
               <button
@@ -199,7 +201,7 @@ export default function LandingPage() {
                 }}
                 className="group px-8 py-5 bg-white/5 backdrop-blur-md text-white border-2 border-white/20 rounded-2xl font-black uppercase tracking-widest hover:bg-white/10 hover:border-cyan-500/50 hover:shadow-[0_20px_40px_-10px_rgba(255,255,255,0.1)] transition-all duration-300 flex items-center gap-3"
               >
-                Protocol Overview
+                {t('learn_more')}
                 <BarChart3 className="w-5 h-5" />
               </button>
             </div>

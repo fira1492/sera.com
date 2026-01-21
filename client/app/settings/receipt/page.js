@@ -18,7 +18,9 @@ import {
     CheckCircle,
     LogOut,
     Moon,
-    Sun
+    Sun,
+    Upload,
+    Image as ImageIcon
 } from 'lucide-react';
 
 export default function ReceiptDesignerPage() {
@@ -31,6 +33,7 @@ export default function ReceiptDesignerPage() {
     });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [uploading, setUploading] = useState(false);
 
     useEffect(() => {
         if (!authLoading && (!user || user.role !== 'Shop Owner')) {
@@ -64,6 +67,35 @@ export default function ReceiptDesignerPage() {
             toast.error('Failed to save settings');
         }
         setSaving(false);
+    };
+
+    const handleFileUpload = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        setUploading(true);
+        try {
+            const response = await api.post('/shop/upload', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+            if (response.data.success) {
+                // Prepend backend URL if relative path is returned and needed
+                // But previously I returned absolute URL from backend if I used req.protocol
+                // Wait, I returned absolute URL using req.protocol in backend.
+                // However, client/src/lib/api.js might differ.
+                // The backend returned 'http://localhost:5000/uploads/...' 
+                // Using absolute URL is fine for now.
+                setSettings(prev => ({ ...prev, logo_url: response.data.url }));
+                toast.success('Logo uploaded successfully!');
+            }
+        } catch (error) {
+            toast.error('Failed to upload logo');
+            console.error(error);
+        }
+        setUploading(false);
     };
 
     if (loading || authLoading) {
@@ -189,16 +221,30 @@ export default function ReceiptDesignerPage() {
                                         <span className={`text-xs ${theme === 'light' ? 'text-slate-400' : 'text-slate-500'}`}>Recommended: Black & White</span>
                                     </div>
                                     <div className="flex gap-2">
-                                        <input
-                                            type="text"
-                                            value={settings.logo_url || ''}
-                                            onChange={(e) => setSettings({ ...settings, logo_url: e.target.value })}
-                                            className={`w-full px-5 py-3 rounded-xl border-2 transition-all duration-200 outline-none font-mono text-sm ${theme === 'light'
-                                                ? 'bg-slate-50 border-slate-200 focus:border-indigo-500 focus:bg-white text-slate-800'
-                                                : 'bg-black/20 border-white/10 focus:border-indigo-500/50 focus:bg-black/40 text-slate-200'
-                                                }`}
-                                            placeholder="https://example.com/logo.png"
-                                        />
+                                        <div className="flex-1 relative">
+                                            <input
+                                                type="text"
+                                                value={settings.logo_url || ''}
+                                                onChange={(e) => setSettings({ ...settings, logo_url: e.target.value })}
+                                                className={`w-full pl-10 pr-4 py-3 rounded-xl border-2 transition-all duration-200 outline-none font-mono text-sm ${theme === 'light'
+                                                    ? 'bg-slate-50 border-slate-200 focus:border-indigo-500 focus:bg-white text-slate-800'
+                                                    : 'bg-black/20 border-white/10 focus:border-indigo-500/50 focus:bg-black/40 text-slate-200'
+                                                    }`}
+                                                placeholder="https://example.com/logo.png"
+                                            />
+                                            <ImageIcon className="w-4 h-4 absolute left-3 top-3.5 text-slate-400" />
+                                        </div>
+                                        <label className={`cursor-pointer px-4 flex items-center justify-center rounded-xl border-2 transition-all hover:scale-105 active:scale-95 ${theme === 'light'
+                                            ? 'bg-indigo-50 border-indigo-100 text-indigo-600 hover:bg-indigo-100'
+                                            : 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/30'
+                                            }`}>
+                                            <input type="file" accept="image/*" className="hidden" onChange={handleFileUpload} disabled={uploading} />
+                                            {uploading ? (
+                                                <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                                            ) : (
+                                                <Upload className="w-5 h-5" />
+                                            )}
+                                        </label>
                                     </div>
                                     <p className={`text-xs mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-slate-500'}`}>
                                         💡 Paste a direct link to your logo image.
@@ -275,7 +321,7 @@ export default function ReceiptDesignerPage() {
                                         {/* Logo Preview */}
                                         {settings.logo_url && (
                                             <div className="flex justify-center mb-4">
-                                                <img src={settings.logo_url} alt="Shop Logo" className="max-h-20 max-w-[150px] object-contain grayscale" />
+                                                <img src={settings.logo_url} alt="Shop Logo" className="max-h-32 max-w-[80%] object-contain mx-auto grayscale contrast-125 mix-blend-multiply" />
                                             </div>
                                         )}
 

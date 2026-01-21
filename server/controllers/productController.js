@@ -48,19 +48,26 @@ exports.addProduct = async (req, res) => {
         const shopId = req.user.shop_id;
 
         // Check Subscription Limits
-        const [shops] = await pool.query('SELECT subscription_status FROM shops WHERE id = ?', [shopId]);
+        const [shops] = await pool.query('SELECT subscription_status, subscription_plan FROM shops WHERE id = ?', [shopId]);
         const status = shops[0]?.subscription_status;
+        const plan = shops[0]?.subscription_plan || 'free';
+        const isPaid = status === 'paid' || status === 'trial';
 
-        if (!['paid', 'trial'].includes(status)) {
-            const [countResult] = await pool.query('SELECT COUNT(*) as count FROM products WHERE shop_id = ?', [shopId]);
-            const count = countResult[0].count;
+        const [countResult] = await pool.query('SELECT COUNT(*) as count FROM products WHERE shop_id = ?', [shopId]);
+        const count = countResult[0].count;
 
-            if (count >= 50) {
-                return res.status(403).json({
-                    success: false,
-                    message: 'Trial Limit Reached. Max 50 products allowed. Upgrade to Premium for unlimited products.'
-                });
-            }
+        if (!isPaid && count >= 50) {
+            return res.status(403).json({
+                success: false,
+                message: 'Free limit reached (50 items). Upgrade to Pro or Enterprise for more!'
+            });
+        }
+
+        if (plan === 'pro' && count >= 200) {
+            return res.status(403).json({
+                success: false,
+                message: 'Pro plan limit reached (200 items). Upgrade to Enterprise for unlimited products!'
+            });
         }
 
         // Insert product

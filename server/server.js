@@ -1,7 +1,8 @@
 // Version: 1.0.2 - Trigger Redeploy
-/const express = require('express');
+const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const path = require('path');
 const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
@@ -71,6 +72,10 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
+// Serve static files (Absolute Path for cPanel)
+app.use('/api/uploads', express.static(path.join(__dirname, 'public/uploads')));
+
+
 // API Routes (with /api prefix)
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
@@ -97,6 +102,11 @@ app.use('/returns', returnsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
+    res.json({ success: true, message: 'Server is running', timestamp: new Date() });
+});
+
+// Fallback health check
+app.get('/health', (req, res) => {
     res.json({ success: true, message: 'Server is running', timestamp: new Date() });
 });
 

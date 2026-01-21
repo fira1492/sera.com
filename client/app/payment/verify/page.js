@@ -72,10 +72,15 @@ export default function VerifyPaymentPage() {
                         <p className="text-gray-400 mb-8">{message}</p>
 
                         <Button
-                            onClick={() => router.push('/dashboard')}
+                            onClick={() => {
+                                const user = JSON.parse(localStorage.getItem('user') || '{}');
+                                if (user.role === 'Admin') router.push('/admin');
+                                else if (user.role === 'Agent') router.push('/agent');
+                                else router.push('/dashboard');
+                            }}
                             className="bg-green-600 hover:bg-green-500 w-full"
                         >
-                            Go to Dashboard <ArrowRight className="w-4 h-4 ml-2" />
+                            Continue <ArrowRight className="w-4 h-4 ml-2" />
                         </Button>
                     </div>
                 )}
@@ -97,11 +102,16 @@ export default function VerifyPaymentPage() {
                                 Try Again
                             </Button>
                             <Button
-                                onClick={() => router.push('/dashboard')}
+                                onClick={() => {
+                                    const user = JSON.parse(localStorage.getItem('user') || '{}');
+                                    if (user.role === 'Admin') router.push('/admin');
+                                    else if (user.role === 'Agent') router.push('/agent');
+                                    else router.push('/dashboard');
+                                }}
                                 variant="outline"
                                 className="w-full"
                             >
-                                Back to Dashboard
+                                Back to Main View
                             </Button>
                         </div>
                     </div>

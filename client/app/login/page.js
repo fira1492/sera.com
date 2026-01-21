@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
@@ -16,6 +17,17 @@ export default function LoginPage() {
         password: '',
     });
     const [loading, setLoading] = useState(false);
+
+    const { user } = useAuth();
+    const router = useRouter();
+
+    useEffect(() => {
+        if (mounted && user) {
+            if (user.role === 'Admin') router.push('/admin');
+            else if (user.role === 'Agent') router.push('/agent');
+            else router.push('/dashboard');
+        }
+    }, [user, mounted, router]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();

@@ -43,8 +43,6 @@ exports.getShopStaff = async (req, res) => {
             `SELECT u.id, u.name, u.email, u.status, u.created_at, r.name as role
              FROM users u
              JOIN roles r ON u.role_id = r.id
-             FROM users u
-             JOIN roles r ON u.role_id = r.id
              WHERE u.shop_id = ? AND r.name IN ('Cashier', 'Manager', 'Waiter')
              ORDER BY u.created_at DESC`,
             [shopId]
@@ -64,13 +62,20 @@ exports.addStaff = async (req, res) => {
         const shopId = req.user.shop_id;
 
         // Check subscription limits
-        const [shop] = await pool.query('SELECT subscription_status, owner_id FROM shops WHERE id = ?', [shopId]);
+        const [shop] = await pool.query('SELECT subscription_status, subscription_plan, owner_id FROM shops WHERE id = ?', [shopId]);
+        const plan = shop[0].subscription_plan || 'free';
+        const isPaid = shop[0].subscription_status === 'paid' || shop[0].subscription_status === 'trial';
 
         // Count existing staff (excluding owner)
         const [staffCount] = await pool.query('SELECT COUNT(*) as count FROM users WHERE shop_id = ? AND id != ?', [shopId, shop[0].owner_id]);
+        const currentCount = staffCount[0].count;
 
-        if (!['paid', 'trial'].includes(shop[0].subscription_status) && staffCount[0].count >= 1) {
-            return res.status(403).json({ success: false, message: 'Free limit reached (1 Staff). Upgrade to Premium for unlimited staff!' });
+        if (!isPaid && currentCount >= 1) {
+            return res.status(403).json({ success: false, message: 'Free limit reached (1 Staff). Upgrade to Pro or Enterprise for more!' });
+        }
+
+        if (plan === 'pro' && currentCount >= 2) {
+            return res.status(403).json({ success: false, message: 'Pro plan limit reached (2 Staff). Upgrade to Enterprise for unlimited staff!' });
         }
 
         // Check if email exists
@@ -268,7 +273,7 @@ exports.getUserShops = async (req, res) => {
         const ownerId = req.user.id;
 
         const [shops] = await pool.query(
-            'SELECT id, name, subscription_status, subscription_expiry, logo_url FROM shops WHERE owner_id = ?',
+            'SELECT id, name, subscription_status, subscription_expiry, subscription_plan, logo_url FROM shops WHERE owner_id = ?',
             [ownerId]
         );
 

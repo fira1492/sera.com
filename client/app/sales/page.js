@@ -155,12 +155,12 @@ export default function SalesHistoryPage({ embedded = false }) {
                             {/* Quick Stats */}
                             <div className="flex gap-4">
                                 <div className={`px-4 py-2 rounded-xl border ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/10'}`}>
-                                    <p className="text-[10px] uppercase font-bold opacity-60">Orders</p>
+                                    <p className="text-[10px] uppercase font-bold opacity-60">{t('orders')}</p>
                                     <p className="text-lg font-black">{stats.totalOrders}</p>
                                 </div>
                                 <div className={`px-4 py-2 rounded-xl border ${theme === 'light' ? 'bg-indigo-50 border-indigo-100 text-indigo-700' : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400'}`}>
-                                    <p className="text-[10px] uppercase font-bold opacity-60">Revenue</p>
-                                    <p className="text-lg font-black">{stats.totalRevenue.toLocaleString()} ETB</p>
+                                    <p className="text-[10px] uppercase font-bold opacity-60">{t('revenue')}</p>
+                                    <p className="text-lg font-black">{stats.totalRevenue.toLocaleString()} {t('etb')}</p>
                                 </div>
                                 <div className="flex items-center gap-4">
                                     {/* Desktop Settings Shortcuts */}
@@ -193,7 +193,7 @@ export default function SalesHistoryPage({ embedded = false }) {
                                         className="px-4 shadow-lg shadow-rose-500/20"
                                     >
                                         <LogOut className="w-5 h-5 md:mr-2" />
-                                        <span className="hidden md:inline">Logout</span>
+                                        <span className="hidden md:inline">{t('logout')}</span>
                                     </Button>
                                 </div>
                             </div>
@@ -203,7 +203,7 @@ export default function SalesHistoryPage({ embedded = false }) {
                         <div className={`mt-6 p-4 rounded-xl border flex flex-col md:flex-row gap-4 items-end md:items-center ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/10'}`}>
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 w-full">
                                 <div>
-                                    <label className="text-[10px] uppercase font-bold opacity-60 mb-1 block">Start Date</label>
+                                    <label className="text-[10px] uppercase font-bold opacity-60 mb-1 block">{t('start_date')}</label>
                                     <input
                                         type="date"
                                         value={filters.start_date}
@@ -212,7 +212,7 @@ export default function SalesHistoryPage({ embedded = false }) {
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-[10px] uppercase font-bold opacity-60 mb-1 block">End Date</label>
+                                    <label className="text-[10px] uppercase font-bold opacity-60 mb-1 block">{t('end_date')}</label>
                                     <input
                                         type="date"
                                         value={filters.end_date}
@@ -223,14 +223,14 @@ export default function SalesHistoryPage({ embedded = false }) {
 
                                 {(user.role === 'Shop Owner' || user.role === 'Admin') && (
                                     <div>
-                                        <label className="text-[10px] uppercase font-bold opacity-60 mb-1 block">Filter by Staff</label>
+                                        <label className="text-[10px] uppercase font-bold opacity-60 mb-1 block">{t('filter_by_staff')}</label>
                                         <select
                                             value={filters.staff_id}
                                             onChange={(e) => setFilters({ ...filters, staff_id: e.target.value })}
                                             className={`w-full p-2.5 rounded-lg text-sm font-bold bg-transparent border outline-none cursor-pointer ${theme === 'light' ? 'border-slate-300 text-slate-900' : 'border-white/20 text-white'}`}
                                         >
-                                            <option value="" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>All Staff</option>
-                                            <option value={user.id} className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Me (Owner)</option>
+                                            <option value="" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>{t('all_staff')}</option>
+                                            <option value={user.id} className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>{t('me_owner')}</option>
                                             {staffList.map(s => (
                                                 <option key={s.id} value={s.id} className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>{s.name} ({s.role})</option>
                                             ))}
@@ -245,7 +245,7 @@ export default function SalesHistoryPage({ embedded = false }) {
                                         className="w-full h-[42px]"
                                     >
                                         <X className="w-4 h-4 mr-2" />
-                                        Clear
+                                        {t('clear')}
                                     </Button>
                                 </div>
                             </div>

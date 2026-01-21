@@ -10,6 +10,12 @@ const api = axios.create({
 // Request interceptor to add token
 api.interceptors.request.use(
     (config) => {
+        // Fix for cPanel: If baseURL is '.../api' and url is '/auth/login', Axios strips the '/api'.
+        // We remove the leading slash from the URL to make it relative to the baseURL.
+        if (config.baseURL && config.url && config.url.startsWith('/')) {
+            config.url = config.url.substring(1);
+        }
+
         if (typeof window !== 'undefined') {
             const token = localStorage.getItem('token');
             if (token) {

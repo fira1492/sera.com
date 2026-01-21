@@ -114,8 +114,9 @@ export function AuthProvider({ children }) {
 
                 toast.success('Verification successful!');
 
-                // Check for expired subscription
-                if (data.user.subscription_status === 'expired') {
+                // Check for expired subscription (Only for Shop Owners)
+                const isShopOwner = data.user.role?.toLowerCase() === 'shop owner';
+                if (isShopOwner && data.user.subscription_status === 'expired') {
                     toast.error('Your subscription has expired. Please upgrade to continue.');
                     router.push('/subscription');
                     return true;
@@ -183,10 +184,15 @@ export function AuthProvider({ children }) {
     };
 
     const checkSubscription = (user) => {
-        if (user?.role === 'Shop Owner' && user?.subscription_status === 'expired') {
+        if (!user) return;
+        const role = user.role?.toLowerCase();
+        if (role === 'shop owner' && user.subscription_status === 'expired') {
             // Only redirect if not already on subscription or payment page
-            if (!window.location.pathname.startsWith('/subscription') && !window.location.pathname.startsWith('/payment')) {
-                router.push('/subscription');
+            if (typeof window !== 'undefined') {
+                const path = window.location.pathname;
+                if (!path.startsWith('/subscription') && !path.startsWith('/payment')) {
+                    router.push('/subscription');
+                }
             }
         }
     };

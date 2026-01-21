@@ -178,11 +178,25 @@ async function getAllUsersData() {
 }
 
 async function getBroadcastsData(limit = 10) {
-    const [broadcasts] = await pool.query(
-        'SELECT * FROM broadcasts ORDER BY sent_at DESC LIMIT ?',
-        [limit]
-    );
-    return broadcasts;
+    try {
+        const [broadcasts] = await pool.query(
+            `SELECT b.*, 
+                    COALESCE(b.view_count, 0) as view_count,
+                    (SELECT COUNT(DISTINCT user_id) FROM broadcast_views WHERE broadcast_id = b.id) as unique_views
+             FROM broadcasts b 
+             ORDER BY sent_at DESC 
+             LIMIT ?`,
+            [limit]
+        );
+        return broadcasts;
+    } catch (error) {
+        // Fallback if broadcast_views table doesn't exist
+        const [broadcasts] = await pool.query(
+            'SELECT *, 0 as view_count, 0 as unique_views FROM broadcasts ORDER BY sent_at DESC LIMIT ?',
+            [limit]
+        );
+        return broadcasts;
+    }
 }
 
 async function getActivityLogsData(limit = 50) {

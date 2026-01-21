@@ -52,8 +52,9 @@ const authorize = (...roles) => {
 // Check subscription status for shop owners
 const checkSubscription = async (req, res, next) => {
     try {
-        // Admins bypass subscription check
-        if (req.user.role_name === 'Admin') {
+        // Admins and Agents bypass subscription check
+        const role = req.user.role_name?.toLowerCase();
+        if (role === 'admin' || role === 'agent') {
             return next();
         }
 

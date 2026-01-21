@@ -21,18 +21,31 @@ export default function SubscriptionPage() {
     const now = new Date();
     const daysRemaining = Math.max(0, Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24)));
     const isPaid = user?.subscription_status === 'paid';
+    const isExpired = user?.subscription_status === 'expired';
+
     // Use 60 days as threshold (A monthly user stacking 2 months would have ~60, Yearly has ~365)
-    const isLikelyYearly = isPaid && daysRemaining > 60;
+    // Use 90 days as threshold (Monthly users rarely stack 3+ months, Yearly has ~365)
+    const isLikelyYearly = isPaid && daysRemaining > 90;
     const isLikelyMonthly = isPaid && !isLikelyYearly;
+
+    // True Current Plan Check
+    const isProActive = user?.subscription_plan === 'pro' && !isExpired;
+    const isEnterpriseActive = user?.subscription_plan === 'enterprise' && !isExpired;
+    const isYearlyActive = isEnterpriseActive && isLikelyYearly;
+    const isMonthlyEnterpriseActive = isEnterpriseActive && !isLikelyYearly;
 
     const [userShops, setUserShops] = useState([]);
     const [showShopSwitcher, setShowShopSwitcher] = useState(false);
 
     useEffect(() => {
-        if (user && user.role === 'Shop Owner') {
-            fetchUserShops();
+        if (user) {
+            if (user.role === 'Admin') router.push('/admin');
+            else if (user.role === 'Agent') router.push('/agent');
+            else if (user.role === 'Shop Owner') {
+                fetchUserShops();
+            }
         }
-    }, [user]);
+    }, [user, router]);
 
     const fetchUserShops = async () => {
         try {
@@ -68,23 +81,16 @@ export default function SubscriptionPage() {
 
     if (!mounted) return null;
 
-    const handleUpgrade = async () => {
+    const handleUpgrade = async (planAmount) => {
         try {
             setLoading(true);
-
-            // Plan details based on billing cycle
-            // Upgrade Logic: If they are monthly and want yearly, give it for 4500
-            let amount = billingCycle === 'monthly' ? 500 : 5000;
-            if (isLikelyMonthly && billingCycle === 'yearly') {
-                amount = 4500;
-            }
 
             // Assuming user has name properties or we split the name
             const [firstName, ...lastNameParts] = (user?.name || '').split(' ');
             const lastName = lastNameParts.join(' ') || 'User';
 
             const payload = {
-                amount,
+                amount: planAmount,
                 email: user?.email,
                 first_name: firstName,
                 last_name: lastName,
@@ -108,7 +114,6 @@ export default function SubscriptionPage() {
         }
     };
 
-    const isExpired = user?.subscription_status === 'expired';
     const isYearlySelected = billingCycle === 'yearly';
 
     // Determine if the selected cycle is the user's current one
@@ -219,177 +224,165 @@ export default function SubscriptionPage() {
                 </div>
             </div>
 
-            <div className="max-w-4xl mx-auto p-6 pt-12">
-                <div className="text-center mb-12 animate-fade-in-up">
-                    <div className={`inline-flex items-center justify-center p-3 rounded-2xl mb-6 border ${theme === 'light'
-                        ? 'bg-indigo-50 border-indigo-100'
-                        : 'bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border-white/10'
+            <div className="max-w-6xl mx-auto p-6 pt-12">
+                <div className="text-center mb-16 animate-fade-in-up">
+                    <div className={`inline-flex items-center justify-center p-4 rounded-3xl mb-6 border ${theme === 'light'
+                        ? 'bg-indigo-50 border-indigo-100 shadow-xl shadow-indigo-100/50'
+                        : 'bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border-white/10 shadow-2xl shadow-indigo-900/20'
                         }`}>
-                        <Zap className={`w-8 h-8 ${isExpired ? 'text-red-500' : 'text-indigo-500'}`} />
+                        <Zap className={`w-10 h-10 ${isExpired ? 'text-rose-500' : 'text-indigo-500'}`} />
                     </div>
-                    <h1 className={`text-4xl font-bold mb-4 ${theme === 'light' ? 'text-slate-900' : 'bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400'}`}>
-                        {isExpired ? 'Your Trial Has Ended' : isLikelyMonthly && isYearlySelected ? 'Upgrade to Yearly' : 'Upgrade Your Shop'}
+                    <h1 className={`text-5xl font-black mb-6 tracking-tight ${theme === 'light' ? 'text-slate-900' : 'bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-200 to-gray-400'}`}>
+                        {isExpired ? 'Account Locked' : 'Choose Your Power Level'}
                     </h1>
-                    <p className={`text-lg max-w-2xl mx-auto ${isExpired
-                        ? 'text-red-500 font-medium'
+                    <p className={`text-xl max-w-2xl mx-auto leading-relaxed ${isExpired
+                        ? 'text-rose-500 font-bold'
                         : theme === 'light' ? 'text-slate-600' : 'text-gray-400'
                         }`}>
                         {isExpired
-                            ? 'Your access has been locked. Please upgrade to Premium to restore access to your dashboard and data.'
-                            : isLikelyMonthly && isYearlySelected
-                                ? 'Upgrade to our Yearly Plan for a discounted price and save more in the long run!'
-                                : 'Unlock powerful features to grow your business with our Premium Plan. Scale without limits.'
+                            ? 'Your access has expired. Please select a plan below to unlock your dashboard and continue growing your business.'
+                            : 'Scale your business with surgical precision. Choose the plan that fits your vision.'
                         }
                     </p>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-8 items-start">
-                    {/* Free Plan (Current) */}
-                    <div className={`border rounded-3xl p-8 relative overflow-hidden backdrop-blur-xl ${theme === 'light'
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start mb-20">
+                    {/* Pro Plan */}
+                    <div className={`border rounded-[32px] p-8 relative overflow-hidden backdrop-blur-xl transition-all duration-500 hover:scale-[1.02] ${theme === 'light'
                         ? 'bg-white border-slate-200 shadow-xl shadow-slate-200/50'
-                        : 'bg-white/5 border-white/10'
+                        : 'bg-white/5 border-white/10 hover:border-indigo-500/30'
                         }`}>
-                        <div className="mb-6">
-                            <h3 className={`text-xl font-semibold ${theme === 'light' ? 'text-slate-700' : 'text-gray-300'}`}>Basic Plan</h3>
-                            <div className="flex items-baseline mt-2">
-                                <span className={`text-3xl font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Free</span>
-                                <span className={`ml-2 ${theme === 'light' ? 'text-slate-500' : 'text-gray-500'}`}>/ month</span>
+                        <div className="mb-8">
+                            <h3 className={`text-xs font-black uppercase tracking-[0.2em] mb-4 ${theme === 'light' ? 'text-slate-400' : 'text-indigo-400/60'}`}>Recommended for Growth</h3>
+                            <h2 className={`text-3xl font-black mb-2 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Pro Monthly</h2>
+                            <div className="flex items-baseline mt-4">
+                                <span className={`text-5xl font-black tracking-tighter ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>1,000</span>
+                                <span className={`ml-2 text-sm font-bold opacity-40 uppercase tracking-widest`}>ETB / Mo</span>
                             </div>
-                            <p className={`text-sm mt-2 ${theme === 'light' ? 'text-slate-500' : 'text-gray-500'}`}>Essential features for small shops.</p>
                         </div>
 
-                        <ul className="space-y-4 mb-8">
+                        <ul className="space-y-4 mb-10">
                             {[
-                                'Up to 50 Products',
-                                'Basic Inventory Tracking',
-                                'Simple Sales Reports',
-                                '1 Staff Member'
+                                'Up to 200 Products',
+                                '2 Staff Accounts',
+                                'Standard Analytics',
+                                'Inventory Tracking',
+                                'Digital Receipts',
+                                'Daily Profit Reports'
                             ].map((feature, i) => (
-                                <li key={i} className={`flex items-center text-sm ${theme === 'light' ? 'text-slate-600' : 'text-gray-400'}`}>
-                                    <Check className={`w-5 h-5 mr-3 flex-shrink-0 ${theme === 'light' ? 'text-slate-400' : 'text-gray-600'}`} />
+                                <li key={i} className={`flex items-center text-sm font-bold ${theme === 'light' ? 'text-slate-600' : 'text-indigo-100/70'}`}>
+                                    <Check className="w-5 h-5 mr-3 text-emerald-500" />
                                     {feature}
                                 </li>
                             ))}
                         </ul>
 
                         <Button
-                            disabled
-                            variant="secondary"
+                            onClick={() => handleUpgrade(1000)}
+                            disabled={loading || isProActive || isEnterpriseActive}
                             fullWidth
-                            className={theme === 'light'
-                                ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200 py-3'
-                                : 'bg-white/10 text-gray-400 cursor-not-allowed border border-white/5 py-3'
-                            }
+                            variant={(isProActive || isEnterpriseActive) ? 'secondary' : 'primary'}
+                            className={`py-5 rounded-2xl font-black uppercase tracking-widest transition-all ${(isProActive || isEnterpriseActive) ? 'opacity-50 cursor-default' : 'shadow-xl shadow-indigo-500/30'}`}
                         >
-                            {user?.subscription_status === 'paid' ? 'Basic' : 'Current Plan'}
+                            {loading ? 'Processing...' : isProActive ? 'Current Plan' : isEnterpriseActive ? 'Active Access' : 'Get Started'}
                         </Button>
                     </div>
 
-
-                    {/* Premium Plan */}
-                    <div className={`border rounded-3xl p-8 relative overflow-hidden backdrop-blur-xl transform hover:scale-105 transition-transform duration-300 shadow-2xl ${theme === 'light'
-                        ? 'bg-gradient-to-b from-white to-slate-50 border-indigo-200 shadow-indigo-200/50 ring-4 ring-indigo-500/10'
-                        : 'bg-gradient-to-b from-indigo-900/40 to-black border-indigo-500/30 shadow-indigo-500/10'
+                    {/* Enterprise Pro */}
+                    <div className={`border rounded-[40px] p-8 relative overflow-hidden backdrop-blur-xl transition-all duration-500 hover:scale-[1.05] z-10 ${theme === 'light'
+                        ? 'bg-slate-900 border-slate-800 text-white shadow-[0_32px_64px_-16px_rgba(0,0,0,0.3)]'
+                        : 'bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 border-white/20 shadow-[0_32px_64px_-16px_rgba(79,70,229,0.3)]'
                         }`}>
-                        <div className="absolute top-0 right-0 bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-bl-xl">
-                            RECOMMENDED
+                        <div className="absolute top-0 right-0 bg-white text-slate-900 text-[10px] font-black uppercase tracking-widest px-4 py-2 rounded-bl-2xl">
+                            Elite Choice
                         </div>
 
-                        <div className="mb-6">
-                            <h3 className={`text-xl font-semibold flex items-center gap-2 ${theme === 'light' ? 'text-indigo-700' : 'text-indigo-300'}`}>
-                                <Zap className="w-5 h-5" /> Premium Plan
-                            </h3>
-
-                            {/* Billing Toggle */}
-                            <div className="flex items-center justify-center gap-4 mt-4 mb-4">
-                                <button
-                                    onClick={() => setBillingCycle('monthly')}
-                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${billingCycle === 'monthly'
-                                        ? 'bg-indigo-600 text-white'
-                                        : theme === 'light' ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-white/5 text-indigo-300 hover:bg-white/10'
-                                        }`}
-                                >
-                                    Monthly
-                                </button>
-                                <button
-                                    onClick={() => setBillingCycle('yearly')}
-                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all relative ${billingCycle === 'yearly'
-                                        ? 'bg-indigo-600 text-white'
-                                        : theme === 'light' ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-white/5 text-indigo-300 hover:bg-white/10'
-                                        }`}
-                                >
-                                    Yearly
-                                    <span className="absolute -top-2 -right-2 bg-green-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">
-                                        Save 17%
-                                    </span>
-                                </button>
+                        <div className="mb-8">
+                            <h3 className={`text-xs font-black uppercase tracking-[0.2em] mb-4 text-indigo-200/60`}>Full Power Locked</h3>
+                            <h2 className={`text-3xl font-black mb-2 text-white`}>Enterprise Pro</h2>
+                            <div className="flex items-baseline mt-4">
+                                <span className={`text-5xl font-black tracking-tighter text-white`}>2,500</span>
+                                <span className={`ml-2 text-sm font-bold opacity-60 uppercase tracking-widest`}>ETB / Mo</span>
                             </div>
-
-                            <div className="flex items-baseline justify-center mt-2">
-                                <span className={`text-4xl font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                                    {billingCycle === 'monthly' ? '500' : (isLikelyMonthly ? '4,500' : '5,000')} ETB
-                                </span>
-                                <span className={`ml-2 ${theme === 'light' ? 'text-indigo-600/70' : 'text-indigo-200/60'}`}>/ {billingCycle === 'monthly' ? 'month' : 'year'}</span>
-                            </div>
-                            {billingCycle === 'yearly' && (
-                                <p className={`text-xs text-center mt-2 font-bold ${isLikelyMonthly ? 'text-indigo-400 animate-pulse' : 'text-green-500'}`}>
-                                    {isLikelyMonthly ? '🎁 Monthly Subscriber Offer: Save 500 ETB' : '💰 Save 1,000 ETB compared to monthly'}
-                                </p>
-                            )}
-                            <p className={`text-sm mt-2 text-center ${theme === 'light' ? 'text-slate-500' : 'text-indigo-200/50'}`}>Everything you need to scale.</p>
                         </div>
 
-                        <ul className="space-y-4 mb-8">
+                        <ul className="space-y-4 mb-10">
                             {[
                                 'Unlimited Products',
-                                'Advanced Analytics & Charts',
-                                'Multiple Staff logins',
-                                'Telegram Notifications',
-                                'Priority Support'
+                                'Unlimited Staff Accounts',
+                                'Telegram Smart Alerts',
+                                'Multi-Shop Control',
+                                'Customer Loyalty System',
+                                'Smart Stock Forecast',
+                                '24/7 Priority VIP Support'
                             ].map((feature, i) => (
-                                <li key={i} className={`flex items-center text-sm ${theme === 'light' ? 'text-slate-700' : 'text-indigo-100'}`}>
-                                    <div className={`rounded-full p-1 mr-3 ${theme === 'light' ? 'bg-indigo-100' : 'bg-indigo-500/20'}`}>
-                                        <Check className={`w-3 h-3 flex-shrink-0 ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`} />
-                                    </div>
+                                <li key={i} className={`flex items-center text-sm font-bold text-indigo-50`}>
+                                    <Zap className="w-5 h-5 mr-3 text-amber-400 fill-amber-400" />
+                                    {feature}
+                                </li>
+                            ))}
+                        </ul>
+
+                        <button
+                            onClick={() => handleUpgrade(2500)}
+                            disabled={loading || isEnterpriseActive}
+                            className={`w-full py-6 rounded-2xl font-black uppercase tracking-widest transition-all hover:-translate-y-1 shadow-2xl flex items-center justify-center ${isEnterpriseActive
+                                ? 'bg-white/20 text-white cursor-default'
+                                : 'bg-white text-indigo-600 hover:bg-indigo-50'
+                                }`}
+                        >
+                            {loading ? 'Processing...' : isMonthlyEnterpriseActive ? 'Current Plan' : isYearlyActive ? 'Active Access' : 'Go Enterprise'}
+                        </button>
+                    </div>
+
+                    {/* Enterprise Premium (Yearly) */}
+                    <div className={`border rounded-[32px] p-8 relative overflow-hidden backdrop-blur-xl transition-all duration-500 hover:scale-[1.02] ${theme === 'light'
+                        ? 'bg-white border-slate-200 shadow-xl shadow-slate-200/50'
+                        : 'bg-white/5 border-white/10'
+                        }`}>
+                        <div className="mb-8">
+                            <h3 className={`text-xs font-black uppercase tracking-[0.2em] mb-4 text-emerald-500`}>Maximum Value (Save 50%)</h3>
+                            <h2 className={`text-3xl font-black mb-2 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Enterprise Premium</h2>
+                            <div className="flex items-baseline mt-4">
+                                <span className={`text-5xl font-black tracking-tighter ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>15,000</span>
+                                <span className={`ml-2 text-sm font-bold opacity-40 uppercase tracking-widest`}>ETB / Yr</span>
+                            </div>
+                            <p className="text-[10px] font-bold text-emerald-500 mt-2">Only 1,250 ETB / month effectively!</p>
+                        </div>
+
+                        <ul className="space-y-4 mb-10">
+                            {[
+                                'Everything in Enterprise Pro',
+                                'Full Year Access',
+                                'Brand Customization',
+                                'Advanced Tax Reporting',
+                                'Zero Price Increases',
+                                'Lifetime Analytics Data'
+                            ].map((feature, i) => (
+                                <li key={i} className={`flex items-center text-sm font-bold ${theme === 'light' ? 'text-slate-600' : 'text-indigo-100/70'}`}>
+                                    <Check className="w-5 h-5 mr-3 text-emerald-500" />
                                     {feature}
                                 </li>
                             ))}
                         </ul>
 
                         <Button
-                            onClick={handleUpgrade}
-                            disabled={loading || isCurrentCycle || (isLikelyYearly && !isYearlySelected)}
+                            onClick={() => handleUpgrade(15000)}
+                            disabled={loading || isYearlyActive}
                             fullWidth
-                            className={`font-semibold py-4 rounded-xl shadow-lg ${isCurrentCycle
-                                ? 'bg-indigo-600/50 text-white cursor-default'
-                                : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-indigo-600/20'
-                                }`}
+                            variant="success"
+                            className={`py-5 rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-emerald-500/20 ${isYearlyActive ? 'opacity-50 cursor-default' : ''}`}
                         >
-                            {loading ? 'Processing...' : isCurrentCycle ? (
-                                <span className="flex items-center justify-center gap-2">
-                                    <Check className="w-5 h-5" /> Current Plan ({billingCycle})
-                                </span>
-                            ) : isLikelyMonthly && isYearlySelected ? (
-                                <span className="flex items-center justify-center gap-2">
-                                    Upgrade to Yearly (4,500 ETB) <Zap className="w-4 h-4 text-amber-400" />
-                                </span>
-                            ) : (
-                                <span className="flex items-center justify-center gap-2">
-                                    {isYearlySelected ? 'Get Yearly Premium' : 'Get Monthly Premium'} <CreditCard className="w-4 h-4" />
-                                </span>
-                            )}
+                            {loading ? 'Processing...' : isYearlyActive ? 'Current Plan' : 'Save with Yearly'}
                         </Button>
+                    </div>
+                </div>
 
-                        <div className="mt-8 flex flex-col items-center justify-center gap-3">
-                            <img
-                                src="/chapa-logo.png"
-                                alt="Chapa"
-                                className={`h-8 w-auto object-contain transition-all duration-500 hover:scale-110 ${theme === 'light' ? 'opacity-90' : 'invert opacity-80'}`}
-                            />
-                            <p className={`text-[10px] font-black uppercase tracking-[0.3em] ${theme === 'light' ? 'text-slate-400' : 'text-indigo-300/30'}`}>
-                                SECURED BY CHAPA
-                            </p>
-                        </div>
+                <div className="flex flex-col items-center gap-6 pb-20 border-t border-white/5 pt-12">
+                    <div className="flex items-center gap-8 flex-wrap justify-center opacity-60 grayscale hover:grayscale-0 transition-all duration-700">
+                        <img src="/chapa-logo.png" alt="Chapa" className={`h-10 w-auto ${theme === 'light' ? '' : 'invert'}`} />
+                        <div className={`w-[1px] h-6 bg-slate-500/20`}></div>
+                        <span className="text-xs font-black tracking-[0.5em] uppercase">Secured by Chapa</span>
                     </div>
                 </div>
             </div>

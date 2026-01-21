@@ -24,7 +24,8 @@ import {
     Moon,
     Bell,
     Send,
-    Megaphone
+    Megaphone,
+    Languages
 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 
@@ -152,15 +153,41 @@ export default function AgentDashboard() {
                     <div className="flex items-center justify-between">
                         <div>
                             <h1 className={`text-3xl font-bold ${theme === 'light' ? 'text-slate-900' : 'bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent'}`}>
-                                Agent Dashboard
+                                {t('agent_dashboard')}
                             </h1>
-                            <p className={`${theme === 'light' ? 'text-slate-500' : 'text-indigo-200'} mt-1`}>Happy Referring, {user?.name}!</p>
+                            <p className={`${theme === 'light' ? 'text-slate-500' : 'text-indigo-200'} mt-1`}>{t('happy_referring')}, {user?.name}!</p>
                         </div>
                         <div className="flex items-center gap-4">
+                            {/* Quick Theme/Lang Selectors */}
+                            <div className={`hidden md:flex items-center gap-1.5 p-1 rounded-2xl border ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                                <button
+                                    onClick={toggleTheme}
+                                    className={`p-2 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-white text-slate-600 shadow-sm' : 'hover:bg-white/10 text-indigo-300'}`}
+                                    title={theme === 'light' ? 'Dark Mode' : 'Light Mode'}
+                                >
+                                    {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                </button>
+                                <div className={`w-[1px] h-4 ${theme === 'light' ? 'bg-slate-200' : 'bg-white/10'}`}></div>
+                                <div className="flex gap-1 px-1">
+                                    {['en', 'am', 'om', 'ti'].map((lang) => (
+                                        <button
+                                            key={lang}
+                                            onClick={() => changeLanguage(lang)}
+                                            className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase transition-all ${language === lang
+                                                ? 'bg-indigo-600 text-white shadow-md'
+                                                : theme === 'light' ? 'text-slate-400 hover:text-slate-600' : 'text-gray-500 hover:text-white'
+                                                }`}
+                                        >
+                                            {lang === 'om' ? 'oro' : lang === 'ti' ? 'ti' : lang}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
                             <button
                                 onClick={openBroadcasts}
                                 className={`relative p-2 rounded-xl border transition-all ${theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-500' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white'} shadow-sm`}
-                                title="Anouncements"
+                                title={t('announcements')}
                             >
                                 <Megaphone className="w-5 h-5" />
                                 {hasUnreadBroadcasts && (
@@ -169,9 +196,6 @@ export default function AgentDashboard() {
                                         <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
                                     </span>
                                 )}
-                            </button>
-                            <button onClick={toggleTheme} className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-all border border-white/10">
-                                {theme === 'dark' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
                             </button>
                             <Button variant="danger" size="sm" onClick={logout}>
                                 <LogOut className="w-4 h-4 mr-2" />
@@ -188,7 +212,7 @@ export default function AgentDashboard() {
                 <div className={`p-8 rounded-[32px] border transition-all duration-500 ${theme === 'light' ? 'bg-white border-slate-200 shadow-xl' : 'bg-white/5 border-white/10 backdrop-blur-md'}`}>
                     <div className="flex flex-col md:flex-row items-center justify-between gap-6">
                         <div className="space-y-2 text-center md:text-left">
-                            <h3 className="text-xl font-bold uppercase tracking-tight opacity-70">Your Referral Code</h3>
+                            <h3 className="text-xl font-bold uppercase tracking-tight opacity-70">{t('referral_code_title')}</h3>
                             <div className="flex items-center gap-3">
                                 <p className="text-4xl font-black text-indigo-500 tracking-widest">{user.referral_code}</p>
                                 <button onClick={copyReferralCode} className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Copy Code">
@@ -197,14 +221,14 @@ export default function AgentDashboard() {
                             </div>
                         </div>
                         <div className="flex-1 max-w-xl w-full">
-                            <p className="text-sm font-bold mb-3 opacity-60">Share your link to earn fixed commissions on every shop payment!</p>
+                            <p className="text-sm font-bold mb-3 opacity-60">{t('referral_link_share')}</p>
                             <div className="flex items-center gap-2 p-2 rounded-2xl bg-white/5 border border-white/10">
                                 <span className="flex-1 px-4 py-2 text-sm font-mono truncate text-indigo-300">
                                     {window.location.host}/register?ref={user.referral_code || ''}
                                 </span>
                                 <Button onClick={copyReferralLink} size="sm" className="bg-indigo-600 hover:bg-indigo-700 h-10 px-6 rounded-xl">
                                     <Copy className="w-4 h-4 mr-2" />
-                                    Copy Link
+                                    {t('copy_link')}
                                 </Button>
                             </div>
                         </div>
@@ -219,7 +243,7 @@ export default function AgentDashboard() {
                                 <Send className="w-6 h-6" />
                             </div>
                             <div>
-                                <h3 className="text-lg font-bold">Telegram Notifications</h3>
+                                <h3 className="text-lg font-bold">{t('telegram_notifications')}</h3>
                                 <p className="text-sm opacity-60 max-w-md">
                                     {telegramConnected
                                         ? `Connected to Chat ID: ${telegramChatId}. You will receive commission alerts and announcements directly via Telegram.`
@@ -231,18 +255,18 @@ export default function AgentDashboard() {
                         <div className="flex items-center gap-3 w-full md:w-auto">
                             {telegramConnected ? (
                                 <Button onClick={handleUnlinkTelegram} variant="secondary" disabled={linking} className="w-full md:w-auto">
-                                    {linking ? 'Processing...' : 'Unlink Account'}
+                                    {linking ? t('processing') : t('unlink_account')}
                                 </Button>
                             ) : (
                                 <div className="flex gap-2 w-full md:w-auto">
                                     <Input
                                         value={chatIdInput}
                                         onChange={(e) => setChatIdInput(e.target.value)}
-                                        placeholder="Enter Chat ID (get from Bot)"
+                                        placeholder={t('enter_chat_id')}
                                         className="h-10"
                                     />
                                     <Button onClick={handleLinkTelegram} disabled={linking}>
-                                        {linking ? '...' : 'Link'}
+                                        {linking ? '...' : t('link')}
                                     </Button>
                                 </div>
                             )}
@@ -255,18 +279,19 @@ export default function AgentDashboard() {
                     <div className={`p-6 rounded-2xl border ${theme === 'light' ? 'bg-blue-50 border-blue-100' : 'bg-blue-500/10 border-blue-500/20'}`}>
                         <h4 className="font-bold flex items-center gap-2 mb-2 text-blue-400">
                             <DollarSign className="w-4 h-4" />
-                            Commission Structure
+                            {t('commission_structure')}
                         </h4>
                         <ul className="text-sm space-y-1 opacity-80">
-                            <li>• <strong>100 ETB</strong> for Monthly Shop Subscriptions</li>
-                            <li>• <strong>500 ETB</strong> for Yearly Shop Subscriptions</li>
+                            <li>• <strong>100 ETB</strong> for Pro Monthly (1,000 ETB)</li>
+                            <li>• <strong>250 ETB</strong> for Enterprise Pro (2,500 ETB)</li>
+                            <li>• <strong>1,500 ETB</strong> for Enterprise Premium (15,000 ETB)</li>
                             <li>• Commissions are credited once the shop owner pays.</li>
                         </ul>
                     </div>
                     <div className={`p-6 rounded-2xl border ${theme === 'light' ? 'bg-red-50 border-red-100' : 'bg-red-500/10 border-red-500/20'}`}>
                         <h4 className="font-bold flex items-center gap-2 mb-2 text-red-400">
                             <Bell className="w-4 h-4" />
-                            Anti-Fraud Policy
+                            {t('anti_fraud_policy')}
                         </h4>
                         <p className="text-sm opacity-80">
                             Fraudulent registrations or fake accounts will lead to immediate <strong>cancellation of all pending payments</strong> and a <strong>permanent ban</strong> of your agent account.
@@ -277,34 +302,34 @@ export default function AgentDashboard() {
                 {/* Stats Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <StatCard
-                        title="Total Referrals"
+                        title={t('total_referrals')}
                         value={stats.total_referrals}
                         icon={Users}
-                        description="Successful registrations"
+                        description={t('successful_registrations')}
                         color="indigo"
                     />
                     <StatCard
-                        title="Pending Commission"
+                        title={t('pending_commission')}
                         value={`${parseFloat(stats.pending_commissions).toLocaleString()} ETB`}
                         icon={Clock}
-                        description="Waiting for approval/payout"
+                        description={t('waiting_payout')}
                         color="amber"
                     />
                     <StatCard
-                        title="Earned Commission"
+                        title={t('earned_commission')}
                         value={`${parseFloat(stats.earned_commissions).toLocaleString()} ETB`}
                         icon={DollarSign}
-                        description="Already paid to your account"
+                        description={t('paid_to_account')}
                         color="emerald"
                     />
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {/* Referrals List */}
-                    <Card title="My Referrals" icon={<TrendingUp className="w-5 h-5" />}>
+                    <Card title={t('my_referrals')} icon={<TrendingUp className="w-5 h-5" />}>
                         <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
                             {referrals.length === 0 ? (
-                                <div className="text-center py-12 opacity-40 italic">No referrals yet. Start sharing!</div>
+                                <div className="text-center py-12 opacity-40 italic">{t('no_referrals')}</div>
                             ) : (
                                 referrals.map((ref, idx) => (
                                     <div key={idx} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10">
@@ -326,10 +351,10 @@ export default function AgentDashboard() {
                     </Card>
 
                     {/* Commissions History */}
-                    <Card title="Commission History" icon={<History className="w-5 h-5" />}>
+                    <Card title={t('commission_history')} icon={<History className="w-5 h-5" />}>
                         <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
                             {commissions.length === 0 ? (
-                                <div className="text-center py-12 opacity-40 italic">No commissions earned yet.</div>
+                                <div className="text-center py-12 opacity-40 italic">{t('no_commissions')}</div>
                             ) : (
                                 commissions.map((c, idx) => (
                                     <div key={idx} className={`flex items-center justify-between p-5 rounded-2xl border-2 transition-all ${c.status === 'paid' ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-amber-500/5 border-amber-500/20'
@@ -364,14 +389,14 @@ export default function AgentDashboard() {
             <Modal
                 isOpen={showBroadcasts}
                 onClose={() => setShowBroadcasts(false)}
-                title="System Announcements"
+                title={t('system_announcements')}
                 maxWidth="2xl"
             >
                 <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
                     {!broadcasts || broadcasts.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-20 opacity-40">
                             <Megaphone className="w-16 h-16 mb-4" />
-                            <p className="font-black italic uppercase tracking-widest text-sm">No Active Announcements</p>
+                            <p className="font-black italic uppercase tracking-widest text-sm">{t('no_announcements')}</p>
                         </div>
                     ) : (
                         broadcasts.map((bc) => (
@@ -388,7 +413,7 @@ export default function AgentDashboard() {
                                     <div className="flex-1">
                                         <div className="flex items-center justify-between mb-2">
                                             <span className={`text-[10px] font-black uppercase tracking-widest opacity-60`}>
-                                                Sent {new Date(bc.sent_at).toLocaleDateString()} at {new Date(bc.sent_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                {t('sent')} {new Date(bc.sent_at).toLocaleDateString()} at {new Date(bc.sent_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                             </span>
                                         </div>
                                         <p className={`text-base font-bold leading-relaxed`}>
@@ -402,7 +427,7 @@ export default function AgentDashboard() {
                 </div>
                 <div className="mt-8 flex justify-end">
                     <Button onClick={() => setShowBroadcasts(false)} variant="secondary" className="px-10 font-black uppercase tracking-widest">
-                        Close
+                        {t('close')}
                     </Button>
                 </div>
             </Modal >

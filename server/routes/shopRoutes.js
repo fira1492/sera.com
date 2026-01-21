@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const shopController = require('../controllers/shopController');
 const { authenticate, authorize, checkSubscription } = require('../middleware/authMiddleware');
+const upload = require('../middleware/uploadMiddleware');
 
 // Basic authentication for all shop routes
 router.use(authenticate);
@@ -36,5 +37,14 @@ router.post('/customers', customerLoyalty.upsertCustomer);
 router.get('/customers/:phone', customerLoyalty.getCustomerByPhone);
 router.get('/receipt-settings', customerLoyalty.getReceiptSettings);
 router.put('/receipt-settings', authorize('Shop Owner', 'Admin'), customerLoyalty.updateReceiptSettings);
+
+// File Upload
+router.post('/upload', upload.single('file'), (req, res) => {
+    if (!req.file) {
+        return res.status(400).json({ error: 'No file uploaded' });
+    }
+    const fileUrl = `${req.protocol}://${req.get('host')}/api/uploads/${req.file.filename}`;
+    res.json({ success: true, url: fileUrl });
+});
 
 module.exports = router;

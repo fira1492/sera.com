@@ -21,7 +21,7 @@ export default function StatCard({ title, label, value, icon: Icon, trend, color
             } rounded-3xl p-6`}>
             <div className="flex items-center justify-between">
                 <div className="flex-1">
-                    <p className={`text-sm font-medium uppercase tracking-wider mb-2 ${isLight ? 'text-slate-500' : 'text-indigo-200/70'
+                    <p className={`text-sm font-bold uppercase tracking-wider mb-2 ${isLight ? 'text-slate-600' : 'text-indigo-300'
                         }`}>{displayTitle}</p>
                     <div className="flex items-baseline gap-2">
                         <p className={`text-4xl font-black ${isLight ? 'text-slate-900' : 'text-white'

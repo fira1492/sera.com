@@ -9,7 +9,7 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
-import { Search, Plus, Minus, Trash2, ShoppingCart, LogOut, X, Check, Sun, Moon, TrendingUp, Megaphone, Menu, LayoutDashboard, RotateCcw } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, LogOut, X, Check, Sun, Moon, TrendingUp, Megaphone, Menu, LayoutDashboard, RotateCcw, Languages } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 
 export default function POSPage() {
@@ -518,6 +518,7 @@ export default function POSPage() {
                                 <RotateCcw className="w-4 h-4" />
                                 RETURNS
                             </button>
+
 
                             <div className="flex items-center gap-2 p-1 rounded-xl border border-white/10 bg-white/5 shadow-inner">
                                 <button

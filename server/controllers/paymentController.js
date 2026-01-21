@@ -128,10 +128,23 @@ exports.verifyPayment = async (req, res) => {
             // Update transaction status
             await pool.query("UPDATE transactions SET status = 'success' WHERE id = ?", [transaction.id]);
 
-            // Determine subscription duration based on amount
-            // 500 ETB = Monthly (30 days), 5000 ETB = Yearly (365 days)
-            // Fix: If user pays >= 4500, count as Yearly Upgrade (365 days)
-            const addedDays = transaction.amount >= 4500 ? 365 : 30;
+            // Determine Plan & Duration
+            let plan = 'pro';
+            let addedDays = 30;
+
+            // 1000 = Pro Monthly
+            // 2500 = Enterprise Monthly
+            // 15000 = Enterprise Yearly
+            if (transaction.amount >= 15000) {
+                plan = 'enterprise';
+                addedDays = 365;
+            } else if (transaction.amount >= 2500) {
+                plan = 'enterprise';
+                addedDays = 30;
+            } else {
+                plan = 'pro';
+                addedDays = 30;
+            }
 
             // Get current expiry
             const [shops] = await pool.query('SELECT subscription_expiry FROM shops WHERE id = ?', [transaction.shop_id]);
@@ -145,8 +158,8 @@ exports.verifyPayment = async (req, res) => {
             const newExpiry = currentExpiry.toISOString().split('T')[0];
 
             await pool.query(
-                "UPDATE shops SET subscription_status = 'paid', subscription_expiry = ?, last_payment_date = NOW() WHERE id = ?",
-                [newExpiry, transaction.shop_id]
+                "UPDATE shops SET subscription_status = 'paid', subscription_plan = ?, subscription_expiry = ?, last_payment_date = NOW() WHERE id = ?",
+                [plan, newExpiry, transaction.shop_id]
             );
 
             // Add Commission if referred by an agent
@@ -168,8 +181,8 @@ exports.verifyPayment = async (req, res) => {
                 );
 
                 if (existingCommission.length === 0) {
-                    // Fixed commission: 100 for monthly, 500 for yearly
-                    const commissionAmount = transaction.amount >= 4500 ? 500 : 100;
+                    // Commission: 10% of the payment amount
+                    const commissionAmount = Math.floor(transaction.amount * 0.1);
 
                     await pool.query(
                         'INSERT INTO commissions (agent_id, referred_shop_id, amount, status) VALUES (?, ?, ?, ?)',

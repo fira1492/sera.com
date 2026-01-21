@@ -7,7 +7,7 @@ const nextConfig = {
     },
     env: {
         // FORCE Production URL
-        NEXT_PUBLIC_API_URL: 'https://sera-inventory.com/api',
+        NEXT_PUBLIC_API_URL: 'https://sera-inventory.com/api/',
     },
     trailingSlash: true,
 }

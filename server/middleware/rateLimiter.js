@@ -16,23 +16,20 @@ const apiLimiter = rateLimit({
 // Stricter limiter for auth routes (login/register) - Brute force protection
 const authLimiter = rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hour
-    max: 10, // Limit each IP to 10 login/register attempts per hour
+    max: 30, // Increased to 30
     standardHeaders: true,
     legacyHeaders: false,
     message: {
         success: false,
         message: 'Too many authentication attempts, please try again after an hour'
     },
-    validate: { xForwardedForHeader: false }, // Disable validation,
-    // Track failed attempts could also be done here, but express-rate-limit 
-    // usually tracks all requests unless configured otherwise.
-    // For specific "failed only" logic, we'd need a custom store or complex logic.
+    validate: { xForwardedForHeader: false },
 });
 
 // Limiter for payment initialization
 const paymentLimiter = rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hour
-    max: 5, // Only 5 payment initializations per hour per IP
+    max: 50, // Increased to 50
     standardHeaders: true,
     legacyHeaders: false,
     message: {

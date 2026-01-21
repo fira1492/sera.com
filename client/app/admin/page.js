@@ -27,13 +27,17 @@ import {
     Zap,
     Activity,
     ArrowRight,
-    FileText
+    FileText,
+    Languages,
+    Sun,
+    Moon,
+    LogOut
 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 
 export default function AdminDashboard() {
     const { user, loading: authLoading, logout } = useAuth();
-    const { theme, mounted } = useSettings();
+    const { t, theme, toggleTheme, language, changeLanguage, mounted } = useSettings();
     const router = useRouter();
     const [stats, setStats] = useState(null);
     const [users, setUsers] = useState([]);
@@ -52,6 +56,9 @@ export default function AdminDashboard() {
     const [showUserShopsModal, setShowUserShopsModal] = useState(false);
     const [userShopsDetails, setUserShopsDetails] = useState([]);
     const [selectedUserForShops, setSelectedUserForShops] = useState(null);
+    const [showBroadcastViewersModal, setShowBroadcastViewersModal] = useState(false);
+    const [selectedBroadcastViewers, setSelectedBroadcastViewers] = useState([]);
+    const [selectedBroadcastStats, setSelectedBroadcastStats] = useState(null);
 
     useEffect(() => {
         if (!authLoading) {
@@ -167,6 +174,18 @@ export default function AdminDashboard() {
         }
     };
 
+    const handleViewBroadcastViewers = async (broadcastId) => {
+        try {
+            const response = await api.get(`/dashboard/broadcast/${broadcastId}/stats`);
+            setSelectedBroadcastViewers(response.data.recentViewers || []);
+            setSelectedBroadcastStats(response.data.stats || null);
+            setShowBroadcastViewersModal(true);
+        } catch (error) {
+            toast.error('Failed to load viewer details');
+            console.error(error);
+        }
+    };
+
     if (!mounted || loading) {
         return (
             <div className={`min-h-screen flex items-center justify-center ${theme === 'light' ? 'bg-slate-50' : 'bg-[#030712]'}`}>
@@ -177,23 +196,57 @@ export default function AdminDashboard() {
 
     return (
         <section className="px-4 md:px-8 py-8 w-full max-w-[1600px] mx-auto">
-            <div className="hidden md:flex flex-col mb-12">
-                <h1 className={`text-4xl md:text-5xl font-black tracking-tightest leading-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                    Admin <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 animate-gradient">Dashboard</span>
-                </h1>
-                <div className="flex flex-wrap items-center gap-4 mt-4">
-                    <p className={`text-sm font-bold uppercase tracking-[0.2em] ${theme === 'light' ? 'text-slate-500' : 'text-purple-300/50'}`}>
-                        System Overview • Control Center
-                    </p>
-                    <div className="h-4 w-px bg-white/10 hidden md:block" />
-                    <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => setShowBroadcastModal(true)}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest px-6"
-                    >
-                        <Bell className="w-4 h-4 mr-2" />
-                        Quick Broadcast
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-12 gap-6">
+                <div className="flex flex-col">
+                    <h1 className={`text-4xl md:text-5xl font-black tracking-tightest leading-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                        Admin <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 animate-gradient">Dashboard</span>
+                    </h1>
+                    <div className="flex flex-wrap items-center gap-4 mt-4">
+                        <p className={`text-sm font-bold uppercase tracking-[0.2em] ${theme === 'light' ? 'text-slate-500' : 'text-purple-300/50'}`}>
+                            System Overview • Control Center
+                        </p>
+                        <div className="h-4 w-px bg-white/10 hidden md:block" />
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() => setShowBroadcastModal(true)}
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest px-6"
+                        >
+                            <Bell className="w-4 h-4 mr-2" />
+                            Quick Broadcast
+                        </Button>
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-4">
+                    {/* Quick Theme/Lang Selectors */}
+                    <div className={`hidden md:flex items-center gap-1.5 p-1 rounded-2xl border ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/10'}`}>
+                        <button
+                            onClick={toggleTheme}
+                            className={`p-2 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-white text-slate-600 shadow-sm' : 'hover:bg-white/10 text-indigo-300'}`}
+                            title={theme === 'light' ? 'Dark Mode' : 'Light Mode'}
+                        >
+                            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                        </button>
+                        <div className={`w-[1px] h-4 ${theme === 'light' ? 'bg-slate-200' : 'bg-white/10'}`}></div>
+                        <div className="flex gap-1 px-1">
+                            {['en', 'am', 'om', 'ti'].map((lang) => (
+                                <button
+                                    key={lang}
+                                    onClick={() => changeLanguage(lang)}
+                                    className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase transition-all ${language === lang
+                                        ? 'bg-indigo-600 text-white shadow-md'
+                                        : theme === 'light' ? 'text-slate-400 hover:text-slate-600' : 'text-gray-500 hover:text-white'
+                                        }`}
+                                >
+                                    {lang === 'om' ? 'oro' : lang === 'ti' ? 'ti' : lang}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    <Button variant="danger" size="sm" onClick={logout}>
+                        <LogOut className="w-4 h-4 mr-2" />
+                        {t('logout')}
                     </Button>
                 </div>
             </div>
@@ -203,7 +256,7 @@ export default function AdminDashboard() {
                 <div className={`relative overflow-hidden rounded-2xl backdrop-blur-xl border p-6 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200 shadow-slate-200/50' : 'bg-white/5 border-white/10'}`}>
                     <div className="flex items-center justify-between">
                         <div>
-                            <h3 className={`text-xl font-bold mb-1 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Payment Requirement</h3>
+                            <h3 className={`text-xl font-bold mb-1 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{t('toggle_payment')}</h3>
                             <p className={theme === 'light' ? 'text-slate-500 text-sm font-medium' : 'text-purple-200 text-sm'}>Control if clients need to pay for access</p>
                         </div>
                         <button
@@ -218,7 +271,7 @@ export default function AdminDashboard() {
                 <div className={`relative overflow-hidden rounded-2xl backdrop-blur-xl border p-6 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200 shadow-slate-200/50' : 'bg-white/5 border-white/10'}`}>
                     <div className="flex items-center justify-between">
                         <div>
-                            <h3 className={`text-xl font-bold mb-1 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Agent System</h3>
+                            <h3 className={`text-xl font-bold mb-1 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{t('agent_system')}</h3>
                             <p className={theme === 'light' ? 'text-slate-500 text-sm font-medium' : 'text-purple-200 text-sm'}>Enable/Disable referral and commission system</p>
                         </div>
                         <button
@@ -233,14 +286,14 @@ export default function AdminDashboard() {
 
             {/* Statistics Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                <StatCard label="Total Shops" value={stats?.totalShops || 0} icon={Store} color="blue" />
-                <StatCard label="Total Users" value={stats?.totalUsers || 0} icon={Users} color="emerald" />
-                <StatCard label="Cashiers" value={stats?.totalCashiers || 0} icon={Users} color="indigo" />
-                <StatCard label="Managers" value={stats?.totalManagers || 0} icon={Users} color="amber" />
-                <StatCard label="Agents" value={stats?.totalAgents || 0} icon={Users} color="pink" />
-                <StatCard label="Commissions Paid" value={`${stats?.totalCommissionsPaid || 0} ETB`} icon={DollarSign} color="red" />
+                <StatCard label={t('active_shops')} value={stats?.totalShops || 0} icon={Store} color="blue" />
+                <StatCard label={t('total_users')} value={stats?.totalUsers || 0} icon={Users} color="emerald" />
+                <StatCard label={t('cashier')} value={stats?.totalCashiers || 0} icon={Users} color="indigo" />
+                <StatCard label={t('inventory_manager')} value={stats?.totalManagers || 0} icon={Users} color="amber" />
+                <StatCard label={t('agent')} value={stats?.totalAgents || 0} icon={Users} color="pink" />
+                <StatCard label={t('earned_commission')} value={`${stats?.totalCommissionsPaid || 0} ETB`} icon={DollarSign} color="red" />
                 <StatCard label="Monthly Active" value={stats?.monthlyActiveUsers || 0} icon={Activity} color="cyan" />
-                <StatCard label="Revenue" value={`${revenueData?.totalRevenue?.toLocaleString()} ETB`} icon={DollarSign} color="purple" />
+                <StatCard label={t('daily_revenue')} value={`${revenueData?.totalRevenue?.toLocaleString()} ETB`} icon={DollarSign} color="purple" />
             </div>
 
             {/* Revenue Overview Section */}
@@ -322,27 +375,27 @@ export default function AdminDashboard() {
 
                 {/* Churn Rate */}
                 <div className={`backdrop-blur-xl border rounded-2xl p-6 shadow-2xl flex flex-col items-center justify-center text-center transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
-                    <h3 className={`text-xl font-bold mb-6 uppercase tracking-wider ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Churn Rate</h3>
+                    <h3 className={`text-xl font-bold mb-6 uppercase tracking-wider ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>{t('churn_rate')}</h3>
                     <div className="relative">
                         <div className={`text-6xl font-black mb-2 animate-pulse-subtle ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{stats?.churnRate || '0%'}</div>
                         <div className={`w-full h-1 bg-gradient-to-r from-transparent via-purple-500 to-transparent`}></div>
                     </div>
-                    <p className={`mt-4 font-medium ${theme === 'light' ? 'text-slate-500' : 'text-purple-200'}`}>Last 30 days retention impact</p>
+                    <p className={`mt-4 font-medium ${theme === 'light' ? 'text-slate-500' : 'text-purple-200'}`}>{t('retention_impact')}</p>
                 </div>
             </div>
 
             {/* Commission Management Table */}
             <div className={`backdrop-blur-xl border rounded-2xl p-6 shadow-2xl mb-8 transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
-                <h3 className={`text-xl font-bold mb-6 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Commission Management</h3>
+                <h3 className={`text-xl font-bold mb-6 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{t('commission_management')}</h3>
                 <div className="overflow-x-auto">
                     <table className="w-full">
                         <thead>
                             <tr className={`border-b ${theme === 'light' ? 'border-slate-100' : 'border-white/10'}`}>
-                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Agent</th>
-                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Shop</th>
-                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Amount</th>
-                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Status</th>
-                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest text-right ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>Actions</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>{t('agent')}</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>{t('shop')}</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>{t('price')}</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>{t('status')}</th>
+                                <th className={`text-left py-4 px-4 text-xs font-bold uppercase tracking-widest text-right ${theme === 'light' ? 'text-indigo-600' : 'text-purple-300'}`}>{t('actions')}</th>
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-50' : 'divide-white/5'}`}>
@@ -367,8 +420,8 @@ export default function AdminDashboard() {
                                     <td className="py-4 px-4 text-right space-x-2">
                                         {c.status === 'pending' && (
                                             <>
-                                                <Button size="sm" variant="success" onClick={() => updateCommissionStatus(c.id, 'paid')}>Pay</Button>
-                                                <Button size="sm" variant="danger" onClick={() => updateCommissionStatus(c.id, 'cancelled')}>Cancel</Button>
+                                                <Button size="sm" variant="success" onClick={() => updateCommissionStatus(c.id, 'paid')}>{t('pay')}</Button>
+                                                <Button size="sm" variant="danger" onClick={() => updateCommissionStatus(c.id, 'cancelled')}>{t('cancel')}</Button>
                                             </>
                                         )}
                                     </td>
@@ -376,7 +429,7 @@ export default function AdminDashboard() {
                             ))}
                         </tbody>
                     </table>
-                    {commissions.length === 0 && <div className="text-center py-8 text-purple-300/40 italic">No commission records found</div>}
+                    {commissions.length === 0 && <div className="text-center py-8 text-purple-300/40 italic">{t('no_records')}</div>}
                 </div>
             </div>
 
@@ -387,24 +440,50 @@ export default function AdminDashboard() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <div className={`backdrop-blur-xl border rounded-2xl p-6 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
-                    <h3 className={`text-xl font-bold mb-6 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Recent Broadcasts</h3>
+                    <h3 className={`text-xl font-bold mb-6 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{t('recent_broadcasts')}</h3>
                     <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                         {broadcasts.map((b, idx) => (
                             <div key={idx} className={`p-4 rounded-xl border ${theme === 'light' ? 'bg-slate-50 border-slate-100' : 'bg-white/5 border-white/10'}`}>
                                 <div className="flex items-start justify-between mb-2">
-                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-widest ${b.type === 'info' ? 'bg-blue-500/20 text-blue-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
-                                        {b.type}
-                                    </span>
+                                    <div className="flex items-center gap-2">
+                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-widest ${b.type === 'info' ? 'bg-blue-500/20 text-blue-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
+                                            {b.type}
+                                        </span>
+                                        {b.target_role && b.target_role !== 'All' && (
+                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-widest ${theme === 'light' ? 'bg-indigo-100 text-indigo-600' : 'bg-indigo-500/20 text-indigo-400'}`}>
+                                                {b.target_role}
+                                            </span>
+                                        )}
+                                    </div>
                                     <span className={`text-[10px] font-bold ${theme === 'light' ? 'text-slate-400 underline underline-offset-4 decoration-indigo-200' : 'text-purple-300'}`}>{new Date(b.sent_at).toLocaleDateString()}</span>
                                 </div>
-                                <p className={`text-sm leading-relaxed ${theme === 'light' ? 'text-slate-600 font-medium' : 'text-purple-100'}`}>{b.message}</p>
+                                <p className={`text-sm leading-relaxed mb-3 ${theme === 'light' ? 'text-slate-600 font-medium' : 'text-purple-100'}`}>{b.message}</p>
+                                <div className={`flex items-center justify-between pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-white/10'}`}>
+                                    <button
+                                        onClick={() => handleViewBroadcastViewers(b.id)}
+                                        className={`flex items-center gap-1.5 hover:opacity-75 transition-opacity group`}
+                                        title="View Viewer Details"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                        <span className={`text-[11px] font-bold ${theme === 'light' ? 'text-slate-500' : 'text-emerald-400'} underline decoration-dotted underline-offset-2`}>
+                                            {b.unique_views || b.view_count || 0} views
+                                        </span>
+                                    </button>
+                                    {b.target_role && b.target_role !== 'All' && (
+                                        <span className={`text-[10px] font-medium ${theme === 'light' ? 'text-slate-400' : 'text-purple-400'}`}>
+                                            Sent to: {b.target_role}s
+                                        </span>
+                                    )}
+                                </div>
                             </div>
                         ))}
                     </div>
                 </div>
 
                 <div className={`backdrop-blur-xl border rounded-2xl p-6 shadow-2xl transition-colors duration-300 ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/5 border-white/10'}`}>
-                    <h3 className={`text-xl font-bold mb-6 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>Activity Logs</h3>
+                    <h3 className={`text-xl font-bold mb-6 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{t('activity_logs')}</h3>
                     <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                         {logs.map((l, idx) => (
                             <div key={idx} className={`flex items-start space-x-4 p-3 rounded-xl transition-all ${theme === 'light' ? 'hover:bg-slate-50' : 'hover:bg-white/5'}`}>
@@ -453,6 +532,10 @@ export default function AdminDashboard() {
                             >
                                 <option value="" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>All</option>
                                 <option value="Agent" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Agents</option>
+                                <option value="Shop Owner" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Shop Owners</option>
+                                <option value="Cashier" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Cashiers</option>
+                                <option value="Waiter" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Waiters</option>
+                                <option value="Inventory Manager" className={theme === 'light' ? 'bg-white' : 'bg-slate-900'}>Inventory Managers</option>
                             </select>
                         </div>
                     </div>
@@ -554,6 +637,66 @@ export default function AdminDashboard() {
                 </div>
                 <div className="mt-6 flex justify-end">
                     <Button onClick={() => setShowUserShopsModal(false)} variant="secondary">Close</Button>
+                </div>
+            </Modal>
+
+            {/* Broadcast Viewers Modal */}
+            <Modal
+                isOpen={showBroadcastViewersModal}
+                onClose={() => setShowBroadcastViewersModal(false)}
+                title="Broadcast Reach Analysis"
+                className={`backdrop-blur-2xl border transition-colors duration-300 ${theme === 'light' ? 'bg-white/95 border-slate-200 shadow-slate-200/50 text-slate-900' : 'bg-slate-900/90 border-white/20'}`}
+            >
+                <div className="max-h-[60vh] overflow-y-auto p-2">
+                    {selectedBroadcastStats && (
+                        <div className="grid grid-cols-2 gap-4 mb-6">
+                            <div className={`p-4 rounded-xl border ${theme === 'light' ? 'bg-indigo-50 border-indigo-100' : 'bg-indigo-500/10 border-indigo-500/20'}`}>
+                                <p className={`text-[10px] font-black uppercase tracking-[0.2em] mb-1 ${theme === 'light' ? 'text-indigo-400' : 'text-indigo-300/60'}`}>Total Impressions</p>
+                                <p className={`text-2xl font-black ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`}>{selectedBroadcastStats.total_impressions}</p>
+                            </div>
+                            <div className={`p-4 rounded-xl border ${theme === 'light' ? 'bg-emerald-50 border-emerald-100' : 'bg-emerald-500/10 border-emerald-500/20'}`}>
+                                <p className={`text-[10px] font-black uppercase tracking-[0.2em] mb-1 ${theme === 'light' ? 'text-emerald-400' : 'text-emerald-300/60'}`}>Unique Viewers</p>
+                                <p className={`text-2xl font-black ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`}>{selectedBroadcastStats.unique_views}</p>
+                            </div>
+                        </div>
+                    )}
+
+                    <h4 className={`text-xs font-black uppercase tracking-widest mb-4 ${theme === 'light' ? 'text-slate-400' : 'text-slate-500'}`}>Recent Viewers</h4>
+
+                    {selectedBroadcastViewers.length === 0 ? (
+                        <div className="text-center py-8 opacity-40 italic">No one has viewed this yet</div>
+                    ) : (
+                        <table className="w-full">
+                            <thead>
+                                <tr className={`border-b ${theme === 'light' ? 'border-slate-100' : 'border-white/10'}`}>
+                                    <th className={`text-left py-2 px-3 text-[10px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-400' : 'text-slate-500'}`}>User</th>
+                                    <th className={`text-left py-2 px-3 text-[10px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-400' : 'text-slate-500'}`}>Role</th>
+                                    <th className={`text-right py-2 px-3 text-[10px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-400' : 'text-slate-500'}`}>Viewed</th>
+                                </tr>
+                            </thead>
+                            <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-50' : 'divide-white/5'}`}>
+                                {selectedBroadcastViewers.map((viewer, idx) => (
+                                    <tr key={idx} className={theme === 'light' ? 'hover:bg-slate-50/50' : 'hover:bg-white/5'}>
+                                        <td className="py-2 px-3">
+                                            <div className={`text-xs font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{viewer.name}</div>
+                                            <div className={`text-[9px] ${theme === 'light' ? 'text-slate-400' : 'text-slate-500'}`}>{viewer.email}</div>
+                                        </td>
+                                        <td className="py-2 px-3">
+                                            <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase tracking-widest border ${theme === 'light' ? 'bg-slate-100 border-slate-200 text-slate-500' : 'bg-white/5 border-white/10 text-slate-400'}`}>
+                                                {viewer.role}
+                                            </span>
+                                        </td>
+                                        <td className={`py-2 px-3 text-right text-[10px] font-mono font-bold ${theme === 'light' ? 'text-slate-400' : 'text-slate-500'}`}>
+                                            {new Date(viewer.viewed_at).toLocaleString()}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
+                <div className="mt-6 flex justify-end">
+                    <Button onClick={() => setShowBroadcastViewersModal(false)} variant="secondary">Close</Button>
                 </div>
             </Modal>
         </section>

@@ -123,7 +123,7 @@ exports.login = async (req, res) => {
         let users;
         try {
             [users] = await pool.query(
-                `SELECT u.*, r.name as role_name, s.subscription_status, s.subscription_expiry 
+                `SELECT u.*, r.name as role_name, s.subscription_status, s.subscription_expiry, s.subscription_plan 
                  FROM users u 
                  JOIN roles r ON u.role_id = r.id 
                  LEFT JOIN shops s ON u.shop_id = s.id
@@ -216,7 +216,7 @@ exports.verifyOTP = async (req, res) => {
         const { email, otp } = req.body;
 
         const [users] = await pool.query(
-            `SELECT u.*, r.name as role_name, s.subscription_status, s.subscription_expiry 
+            `SELECT u.*, r.name as role_name, s.subscription_status, s.subscription_expiry, s.subscription_plan 
              FROM users u 
              JOIN roles r ON u.role_id = r.id 
              LEFT JOIN shops s ON u.shop_id = s.id
@@ -262,6 +262,19 @@ exports.verifyOTP = async (req, res) => {
             }
         }
 
+        // Self-Healing Plan: If status is paid/trial but plan is missing, detect it
+        let plan = user.subscription_plan;
+        if (user.role_name === 'Shop Owner' && !plan && (status === 'paid' || status === 'trial')) {
+            const expiry = new Date(user.subscription_expiry);
+            const now = new Date();
+            const daysRemaining = Math.max(0, Math.ceil((expiry - now) / (1000 * 60 * 60 * 24)));
+
+            plan = daysRemaining > 60 ? 'enterprise' : 'pro';
+
+            console.log(`🔧 Self-healing plan for Shop ${user.shop_id}: Detected ${plan} based on ${daysRemaining} days remaining`);
+            await pool.query('UPDATE shops SET subscription_plan = ? WHERE id = ?', [plan, user.shop_id]);
+        }
+
         res.json({
             success: true,
             token,
@@ -274,7 +287,8 @@ exports.verifyOTP = async (req, res) => {
                 phone: user.phone,
                 bank_account: user.bank_account,
                 referral_code: user.referral_code,
-                subscription_status: status // Send updated status
+                subscription_status: status, // Send updated status
+                subscription_plan: plan // Use healed plan
             }
         });
     } catch (error) {
@@ -289,7 +303,7 @@ exports.getProfile = async (req, res) => {
         const [users] = await pool.query(
             `SELECT u.id, u.name, u.email, u.role_id, u.shop_id, u.status, u.created_at,
              u.phone, u.bank_account, u.referral_code,
-             r.name as role_name, r.name as role, s.name as shop_name, s.subscription_status, s.subscription_expiry
+             r.name as role_name, r.name as role, s.name as shop_name, s.subscription_status, s.subscription_expiry, s.subscription_plan
              FROM users u 
              JOIN roles r ON u.role_id = r.id 
              LEFT JOIN shops s ON u.shop_id = s.id 
@@ -298,6 +312,18 @@ exports.getProfile = async (req, res) => {
         );
 
         const user = users[0];
+
+        // Self-Healing Plan: If status is paid/trial but plan is missing, detect it
+        if (user.role_name === 'Shop Owner' && !user.subscription_plan && (user.subscription_status === 'paid' || user.subscription_status === 'trial')) {
+            const expiry = new Date(user.subscription_expiry);
+            const now = new Date();
+            const daysRemaining = Math.max(0, Math.ceil((expiry - now) / (1000 * 60 * 60 * 24)));
+
+            const detectedPlan = daysRemaining > 60 ? 'enterprise' : 'pro';
+            console.log(`🔧 getProfile healed plan for Shop ${user.shop_id}: Detected ${detectedPlan}`);
+            await pool.query('UPDATE shops SET subscription_plan = ? WHERE id = ?', [detectedPlan, user.shop_id]);
+            user.subscription_plan = detectedPlan;
+        }
 
         // Self-Healing: Generate referral code if missing for Agents
         if (user.role_name === 'Agent' && !user.referral_code) {

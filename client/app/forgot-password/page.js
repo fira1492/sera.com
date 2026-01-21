@@ -36,6 +36,20 @@ export default function ForgotPasswordPage() {
         setLoading(false);
     };
 
+    const getPasswordStrength = (password) => {
+        if (!password) return 0;
+        let score = 0;
+        if (password.length > 7) score++;
+        if (/[A-Z]/.test(password)) score++;
+        if (/[0-9]/.test(password)) score++;
+        if (/[^A-Za-z0-9]/.test(password)) score++;
+        return score;
+    };
+
+    const strength = getPasswordStrength(newPassword);
+    const strengthColor = ['bg-slate-200', 'bg-rose-500', 'bg-amber-500', 'bg-emerald-400', 'bg-emerald-600'][strength];
+    const strengthLabel = ['', t('very_weak'), t('weak'), t('strong'), t('very_strong')][strength];
+
     if (!mounted) return null;
 
     return (
@@ -100,15 +114,35 @@ export default function ForgotPasswordPage() {
                                 icon={<Key className="w-5 h-5" />}
                             />
 
-                            <Input
-                                label="New Password"
-                                type="password"
-                                value={newPassword}
-                                onChange={(e) => setNewPassword(e.target.value)}
-                                placeholder="••••••••"
-                                required
-                                icon={<Lock className="w-5 h-5" />}
-                            />
+                            <div className="space-y-2">
+                                <Input
+                                    label="New Password"
+                                    type="password"
+                                    value={newPassword}
+                                    onChange={(e) => setNewPassword(e.target.value)}
+                                    placeholder="••••••••"
+                                    required
+                                    icon={<Lock className="w-5 h-5" />}
+                                    className="mb-1"
+                                />
+                                {newPassword && (
+                                    <div className="px-1 animate-fade-in">
+                                        <div className="flex justify-between items-center mb-1.5">
+                                            <span className={`text-[10px] font-black uppercase tracking-widest ${strength <= 1 ? 'text-rose-500' : strength === 2 ? 'text-amber-500' : 'text-emerald-500'
+                                                }`}>
+                                                {strengthLabel}
+                                            </span>
+                                            <span className="text-[10px] opacity-40 font-bold">{strength * 25}%</span>
+                                        </div>
+                                        <div className={`h-1.5 w-full rounded-full overflow-hidden ${theme === 'light' ? 'bg-slate-100' : 'bg-white/5'}`}>
+                                            <div
+                                                className={`h-full transition-all duration-500 ease-out ${strengthColor}`}
+                                                style={{ width: `${strength * 25}%` }}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
 
                             <Button type="submit" fullWidth disabled={loading} size="lg">
                                 {loading ? t('processing') : 'Reset Password'}

@@ -45,7 +45,7 @@ export default function ShopDashboard() {
     const { user, loading: authLoading, logout } = useAuth();
     const { t, theme, toggleTheme, language, changeLanguage, mounted } = useSettings();
     const router = useRouter();
-    const [stats, setStats] = useState({ dailyRevenue: [], monthlyRevenue: 0, topProducts: [], totalSales: 0 });
+    const [stats, setStats] = useState({ dailyRevenue: [], monthlyRevenue: 0, topProducts: [], totalSales: 0, todayRevenue: 0, todayOrders: 0, todayProfit: 0 });
     const [products, setProducts] = useState([]);
     const [lowStock, setLowStock] = useState([]);
     const [expiredStock, setExpiredStock] = useState([]);
@@ -97,6 +97,17 @@ export default function ShopDashboard() {
                 router.push('/login');
                 return;
             }
+
+            // Redirect Admins and Agents to their respective dashboards if they land here
+            if (user.role === 'Admin') {
+                router.push('/admin');
+                return;
+            }
+            if (user.role === 'Agent') {
+                router.push('/agent');
+                return;
+            }
+
             fetchData();
             fetchInventoryForecast();
             if (user.role === 'Shop Owner') {
@@ -114,7 +125,7 @@ export default function ShopDashboard() {
             setProducts(products || []);
             setLowStock(lowStock || []);
             setExpiredStock(expiredStock || []);
-            setStats(analytics || { dailyRevenue: [], monthlyRevenue: 0, topProducts: [], totalSales: 0 });
+            setStats(analytics || { dailyRevenue: [], monthlyRevenue: 0, topProducts: [], totalSales: 0, todayRevenue: 0, todayOrders: 0, todayProfit: 0 });
             setBroadcasts(broadcasts || []);
 
             // Check if there are new broadcasts
@@ -139,9 +150,9 @@ export default function ShopDashboard() {
 
         } catch (error) {
             console.error('Error fetching data:', error);
-            if (error.response?.status === 402) {
+            if (error.response?.status === 402 && user?.role === 'Shop Owner') {
                 toast.error('Your subscription has expired. Please renew to continue.');
-            } else {
+            } else if (error.response?.status !== 402) {
                 toast.error(error.response?.data?.details || 'Failed to load dashboard data');
             }
             setLoading(false);
@@ -163,6 +174,22 @@ export default function ShopDashboard() {
             setUserShops(response.data.shops || []);
         } catch (error) {
             console.error('Error fetching shops:', error);
+        }
+    };
+
+    // Record broadcast views when modal opens
+    const recordBroadcastViews = async (broadcastList) => {
+        if (!broadcastList || broadcastList.length === 0) return;
+
+        // Record view for each broadcast (will be ignored if already viewed)
+        for (const bc of broadcastList) {
+            try {
+                console.log(`Recording view for broadcast: ${bc.id}`);
+                await api.post(`/dashboard/broadcast/${bc.id}/view`);
+                console.log('View recorded successfully');
+            } catch (error) {
+                console.warn('Failed to record view:', error.message); // Warn instead of silent
+            }
         }
     };
 
@@ -196,6 +223,7 @@ export default function ShopDashboard() {
         setHasUnreadBroadcasts(false);
         if (broadcasts.length > 0) {
             localStorage.setItem('last_seen_broadcast_id', broadcasts[0].id.toString());
+            recordBroadcastViews(broadcasts);
         }
     };
 
@@ -203,9 +231,19 @@ export default function ShopDashboard() {
     const [upsellMessage, setUpsellMessage] = useState('');
 
     const handleOpenAddProduct = () => {
-        // Upsell check
-        if (shopSubscription?.subscription_status !== 'paid' && products.length >= 50) {
-            setUpsellMessage('You have reached the free limit of 50 products. Upgrade to Premium for unlimted products!');
+        const isPaid = shopSubscription?.subscription_status === 'paid' || shopSubscription?.subscription_status === 'trial';
+        const plan = shopSubscription?.subscription_plan || 'free';
+
+        // Free check
+        if (!isPaid && products.length >= 50) {
+            setUpsellMessage('You have reached the Free limit of 50 products. Upgrade to Pro or Enterprise for more!');
+            setShowUpsell(true);
+            return;
+        }
+
+        // Pro check
+        if (plan === 'pro' && products.length >= 200) {
+            setUpsellMessage('You have reached the Pro limit of 200 products. Upgrade to Enterprise for unlimited access!');
             setShowUpsell(true);
             return;
         }
@@ -216,12 +254,23 @@ export default function ShopDashboard() {
     };
 
     const handleOpenAddStaff = () => {
-        // Upsell check
-        if (shopSubscription?.subscription_status !== 'paid' && staff.length >= 1) {
-            setUpsellMessage('You have reached the free limit of 1 staff member. Upgrade to Premium for unlimited staff accounts!');
+        const isPaid = shopSubscription?.subscription_status === 'paid' || shopSubscription?.subscription_status === 'trial';
+        const plan = shopSubscription?.subscription_plan || 'free';
+
+        // Free check
+        if (!isPaid && staff.length >= 1) {
+            setUpsellMessage('You have reached the Free limit of 1 staff member. Upgrade to Pro or Enterprise for more!');
             setShowUpsell(true);
             return;
         }
+
+        // Pro check
+        if (plan === 'pro' && staff.length >= 2) {
+            setUpsellMessage('You have reached the Pro limit of 2 staff members. Upgrade to Enterprise for unlimited access!');
+            setShowUpsell(true);
+            return;
+        }
+
         setShowAddStaff(true);
     };
 
@@ -450,6 +499,7 @@ export default function ShopDashboard() {
                         <SidebarLink icon={Plus} label={t('add_product')} onClick={handleOpenAddProduct} variant="indigo" collapsed={isSidebarCollapsed} />
                         <SidebarLink icon={RotateCcw} label="Returns" onClick={() => router.push('/returns')} variant="emerald" collapsed={isSidebarCollapsed} />
                         <SidebarLink icon={FileText} label={t('sales_history')} onClick={() => router.push('/sales')} collapsed={isSidebarCollapsed} />
+                        <SidebarLink icon={TrendingUp} label="Profit Analytics" onClick={() => router.push('/analytics')} variant="indigo" collapsed={isSidebarCollapsed} />
                         <SidebarLink icon={Megaphone} label="Announcements" onClick={openBroadcasts} hasBadge={hasUnreadBroadcasts} collapsed={isSidebarCollapsed} />
 
                         {(user?.role === 'Shop Owner' || user?.role === 'Admin') && (
@@ -630,7 +680,7 @@ export default function ShopDashboard() {
                                                     }`}
                                             >
                                                 <Plus className="w-4 h-4" />
-                                                Create New Shop
+                                                {t('create_new_shop')}
                                             </button>
                                         </div>
                                     )}
@@ -640,9 +690,10 @@ export default function ShopDashboard() {
                             <div className="grid grid-cols-2 gap-3">
                                 <MobileActionButton icon={ShoppingCart} label={t('pos')} onClick={() => { router.push('/pos'); setShowMobileMenu(false); }} color="purple" />
                                 <MobileActionButton icon={Plus} label={t('add_product')} onClick={() => { handleOpenAddProduct(); setShowMobileMenu(false); }} color="indigo" />
-                                <MobileActionButton icon={RotateCcw} label="Returns" onClick={() => { router.push('/returns'); setShowMobileMenu(false); }} color="emerald" />
-                                <MobileActionButton icon={FileText} label="Sales" onClick={() => { router.push('/sales'); setShowMobileMenu(false); }} color="blue" />
-                                <MobileActionButton icon={Megaphone} label="Broadcasts" onClick={() => { openBroadcasts(); setShowMobileMenu(false); }} color="amber" badge={hasUnreadBroadcasts} />
+                                <MobileActionButton icon={RotateCcw} label={t('returns')} onClick={() => { router.push('/returns'); setShowMobileMenu(false); }} color="emerald" />
+                                <MobileActionButton icon={FileText} label={t('sales_history')} onClick={() => { router.push('/sales'); setShowMobileMenu(false); }} color="blue" />
+                                <MobileActionButton icon={TrendingUp} label="Profit Analytics" onClick={() => { router.push('/analytics'); setShowMobileMenu(false); }} color="indigo" />
+                                <MobileActionButton icon={Megaphone} label={t('announcements')} onClick={() => { openBroadcasts(); setShowMobileMenu(false); }} color="amber" badge={hasUnreadBroadcasts} />
                             </div>
 
                             <div className="space-y-3 pt-4">
@@ -651,7 +702,7 @@ export default function ShopDashboard() {
                                     <SidebarLink icon={CreditCard} label={t('subscription')} onClick={() => { router.push('/subscription'); setShowMobileMenu(false); }} />
                                     <SidebarLink icon={Users} label={t('staff_management')} onClick={() => { handleOpenAddStaff(); setShowMobileMenu(false); }} />
                                     <SidebarLink icon={Send} label={t('telegram')} onClick={() => { router.push('/settings/telegram'); setShowMobileMenu(false); }} />
-                                    <SidebarLink icon={Edit} label="Receipt Setup" onClick={() => { router.push('/settings/receipt'); setShowMobileMenu(false); }} />
+                                    <SidebarLink icon={Edit} label={t('receipt_setup')} onClick={() => { router.push('/settings/receipt'); setShowMobileMenu(false); }} />
                                 </div>
                             </div>
                         </div>
@@ -773,28 +824,68 @@ export default function ShopDashboard() {
                         </div>
                     )}
 
-                    {/* Statistics Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 md:grid-cols-4 gap-6 mb-8">
+                    {/* Statistics Cards - Quick Overview */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-8">
                         <StatCard
                             title={t('total_products')}
                             value={products.length}
                             icon={Package}
                             color="primary"
                         />
+                        <StatCard
+                            title={t('today_sales')}
+                            value={stats.todayOrders || 0}
+                            icon={ShoppingCart}
+                            color="amber"
+                        />
+                        <StatCard
+                            title={t('today_revenue')}
+                            value={`${parseFloat(stats.todayRevenue || 0).toLocaleString()} ${t('etb')}`}
+                            icon={DollarSign}
+                            color="success"
+                        />
                         {(user.role === 'Shop Owner' || user.role === 'Admin') && (
+                            <StatCard
+                                title={`${t('today_profit')} (Est.)`}
+                                value={`${parseFloat(stats.todayProfit || 0).toLocaleString()} ${t('etb')}`}
+                                icon={TrendingUp}
+                                color="emerald"
+                            />
+                        )}
+                    </div>
+
+                    {/* Profit & Detailed Stats - Compact Grid for Mobile */}
+                    {(user.role === 'Shop Owner' || user.role === 'Admin') && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-8">
+                            <StatCard
+                                title={t('total_sales_count')}
+                                value={stats.totalSales || 0}
+                                icon={TrendingUp}
+                                color="purple"
+                            />
                             <StatCard
                                 title={t('monthly_revenue')}
                                 value={`${parseFloat(stats.monthlyRevenue || 0).toLocaleString()} ${t('etb')}`}
                                 icon={DollarSign}
                                 color="success"
                             />
-                        )}
-                        <StatCard
-                            title={t('total_sales')}
-                            value={stats.totalSales || 0}
-                            icon={TrendingUp}
-                            color="purple"
-                        />
+                            <StatCard
+                                title={t('total_profit')}
+                                value={`${parseFloat(stats.totalProfit || 0).toLocaleString()} ${t('etb')}`}
+                                icon={DollarSign}
+                                color="emerald"
+                                trend={stats.totalProfit > 0 ? { positive: true, value: t('growth') } : null}
+                            />
+                            <StatCard
+                                title={t('monthly_profit')}
+                                value={`${parseFloat(stats.monthlyProfit || 0).toLocaleString()} ${t('etb')}`}
+                                icon={TrendingUp}
+                                color="primary"
+                            />
+                        </div>
+                    )}
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                         <StatCard
                             title={t('low_stock')}
                             value={`${lowStock.length} ${t('items')}`}
@@ -802,55 +893,6 @@ export default function ShopDashboard() {
                             color="danger"
                         />
                     </div>
-
-                    {/* Profit Analytics Row */}
-                    {(user.role === 'Shop Owner' || user.role === 'Admin') && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                            <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
-                                ? 'bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200'
-                                : 'bg-gradient-to-br from-emerald-500/10 to-green-500/10 border-emerald-500/30'
-                                }`}>
-                                <div className="flex items-center justify-between mb-4">
-                                    <div>
-                                        <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`}>
-                                            💰 Total Profit (All Time)
-                                        </p>
-                                        <p className={`text-3xl font-black ${theme === 'light' ? 'text-emerald-700' : 'text-emerald-300'}`}>
-                                            {parseFloat(stats.totalProfit || 0).toLocaleString()} {t('etb')}
-                                        </p>
-                                    </div>
-                                    <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-emerald-100' : 'bg-emerald-500/20'}`}>
-                                        <DollarSign className={`w-8 h-8 ${theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'}`} />
-                                    </div>
-                                </div>
-                                <p className={`text-xs ${theme === 'light' ? 'text-emerald-600/70' : 'text-emerald-400/70'}`}>
-                                    Revenue minus cost of goods sold
-                                </p>
-                            </div>
-
-                            <div className={`p-6 rounded-2xl border backdrop-blur-xl shadow-lg ${theme === 'light'
-                                ? 'bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200'
-                                : 'bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border-blue-500/30'
-                                }`}>
-                                <div className="flex items-center justify-between mb-4">
-                                    <div>
-                                        <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`}>
-                                            📊 Monthly Profit
-                                        </p>
-                                        <p className={`text-3xl font-black ${theme === 'light' ? 'text-blue-700' : 'text-blue-300'}`}>
-                                            {parseFloat(stats.monthlyProfit || 0).toLocaleString()} {t('etb')}
-                                        </p>
-                                    </div>
-                                    <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-blue-100' : 'bg-blue-500/20'}`}>
-                                        <TrendingUp className={`w-8 h-8 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`} />
-                                    </div>
-                                </div>
-                                <p className={`text-xs ${theme === 'light' ? 'text-blue-600/70' : 'text-blue-400/70'}`}>
-                                    Your actual earnings this month
-                                </p>
-                            </div>
-                        </div>
-                    )}
 
                     {/* Smart Inventory Forecast */}
                     {inventoryForecast.length > 0 && (
@@ -867,34 +909,34 @@ export default function ShopDashboard() {
                                     <div
                                         key={forecast.product_id}
                                         className={`p-4 rounded-xl border transition-all ${forecast.alert_level === 'critical'
-                                            ? 'bg-red-50 border-red-300 dark:bg-red-500/10 dark:border-red-500/30'
+                                            ? (theme === 'light' ? 'bg-red-50 border-red-300' : 'bg-red-500/20 border-red-500/40 shadow-[0_0_15px_rgba(239,68,68,0.1)]')
                                             : forecast.alert_level === 'warning'
-                                                ? 'bg-yellow-50 border-yellow-300 dark:bg-yellow-500/10 dark:border-yellow-500/30'
-                                                : 'bg-green-50 border-green-300 dark:bg-green-500/10 dark:border-green-500/30'
+                                                ? (theme === 'light' ? 'bg-yellow-50 border-yellow-300' : 'bg-yellow-500/20 border-yellow-500/40 shadow-[0_0_15px_rgba(234,179,8,0.1)]')
+                                                : (theme === 'light' ? 'bg-green-50 border-green-300' : 'bg-green-500/20 border-green-500/40 shadow-[0_0_15px_rgba(34,197,94,0.1)]')
                                             }`}
                                     >
                                         <div className="flex justify-between items-start mb-2 gap-2">
                                             <h4 className={`font-bold break-words flex-1 ${forecast.alert_level === 'critical'
-                                                ? 'text-red-700 dark:text-red-400'
+                                                ? (theme === 'light' ? 'text-red-700' : 'text-red-300')
                                                 : forecast.alert_level === 'warning'
-                                                    ? 'text-yellow-700 dark:text-yellow-400'
-                                                    : 'text-green-700 dark:text-green-400'
+                                                    ? (theme === 'light' ? 'text-yellow-700' : 'text-yellow-300')
+                                                    : (theme === 'light' ? 'text-green-700' : 'text-green-300')
                                                 }`}>
                                                 {forecast.product_name}
                                             </h4>
                                             <span className={`px-2 py-1 rounded-full text-xs font-bold whitespace-nowrap ${forecast.alert_level === 'critical'
-                                                ? 'bg-red-200 text-red-800 dark:bg-red-500/30 dark:text-red-300'
+                                                ? (theme === 'light' ? 'bg-red-200 text-red-800' : 'bg-red-500/40 text-red-100')
                                                 : forecast.alert_level === 'warning'
-                                                    ? 'bg-yellow-200 text-yellow-800 dark:bg-yellow-500/30 dark:text-yellow-300'
-                                                    : 'bg-green-200 text-green-800 dark:bg-green-500/30 dark:text-green-300'
+                                                    ? (theme === 'light' ? 'bg-yellow-200 text-yellow-800' : 'bg-yellow-500/40 text-yellow-100')
+                                                    : (theme === 'light' ? 'bg-green-200 text-green-800' : 'bg-green-500/40 text-green-100')
                                                 }`}>
                                                 {forecast.current_stock}
                                             </span>
                                         </div>
-                                        <p className={`text-sm font-semibold mb-1 ${theme === 'light' ? 'text-slate-700' : 'text-white/80'}`}>
+                                        <p className={`text-sm font-bold mb-1 ${theme === 'light' ? 'text-slate-700' : 'text-white'}`}>
                                             {forecast.message}
                                         </p>
-                                        <p className={`text-xs ${theme === 'light' ? 'text-slate-500' : 'text-white/50'}`}>
+                                        <p className={`text-xs font-semibold ${theme === 'light' ? 'text-slate-500' : 'text-white/70'}`}>
                                             Avg: {forecast.daily_average}/day
                                         </p>
                                     </div>
@@ -1019,7 +1061,7 @@ export default function ShopDashboard() {
                                 {stats.topProducts?.slice(0, 3).map((p, i) => (
                                     <div key={i} className={`flex justify-between items-center ${theme === 'light' ? 'bg-white shadow-sm' : 'bg-white/5'} p-3 rounded-xl`}>
                                         <span className={`text-xs font-bold truncate max-w-[120px] ${theme === 'light' ? 'text-indigo-900' : 'text-white'}`}>{p.name}</span>
-                                        <span className={`text-xs font-black ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`}>{p.total_sold} items</span>
+                                        <span className={`text-xs font-black ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`}>{p.total_sold} {t('items')}</span>
                                     </div>
                                 ))}
                             </div>
@@ -1036,7 +1078,7 @@ export default function ShopDashboard() {
                                 {products.filter(p => !stats.topProducts?.find(tp => tp.name === p.name)).slice(0, 3).map((p, i) => (
                                     <div key={i} className={`flex justify-between items-center ${theme === 'light' ? 'bg-white shadow-sm' : 'bg-white/5'} p-3 rounded-xl border border-rose-500/10`}>
                                         <span className={`text-xs font-bold truncate max-w-[120px] ${theme === 'light' ? 'text-rose-900' : 'text-white'}`}>{p.name}</span>
-                                        <span className={`text-xs font-black ${theme === 'light' ? 'text-rose-600' : 'text-rose-400'}`}>0 sales</span>
+                                        <span className={`text-xs font-black ${theme === 'light' ? 'text-rose-600' : 'text-rose-400'}`}>0 {t('sales')}</span>
                                     </div>
                                 ))}
                             </div>
@@ -1057,7 +1099,7 @@ export default function ShopDashboard() {
                             className={`p-4 rounded-2xl border bg-transparent font-bold text-xs focus:ring-2 ring-indigo-500 transition-all ${theme === 'light' ? 'border-slate-200 text-slate-900' : 'border-white/10 text-white'}`}
                             onChange={(e) => setFilters(prev => ({ ...prev, category: e.target.value }))}
                         >
-                            <option value="">{t('category')}: ALL</option>
+                            <option value="">{t('all_categories')}</option>
                             {Array.from(new Set(products.map(p => p.category))).map(cat => (
                                 <option key={cat} value={cat} className="bg-[#030712]">{cat}</option>
                             ))}
@@ -1067,9 +1109,9 @@ export default function ShopDashboard() {
                             className={`p-4 rounded-2xl border bg-transparent font-bold text-xs focus:ring-2 ring-indigo-500 transition-all ${theme === 'light' ? 'border-slate-200 text-slate-900' : 'border-white/10 text-white'}`}
                             onChange={(e) => setFilters(prev => ({ ...prev, stock: e.target.value }))}
                         >
-                            <option value="all">STOCK: ALL</option>
-                            <option value="low" className="bg-[#030712]">LOW STOCK</option>
-                            <option value="out" className="bg-[#030712]">OUT OF STOCK</option>
+                            <option value="all">{t('all_stock')}</option>
+                            <option value="low" className="bg-[#030712]">{t('low_stock_status')}</option>
+                            <option value="out" className="bg-[#030712]">{t('out_of_stock')}</option>
                         </select>
 
                         <div className={`p-4 rounded-2xl border flex items-center justify-between transition-all ${theme === 'light' ? 'border-slate-200' : 'border-white/10'}`}>
@@ -1113,6 +1155,7 @@ export default function ShopDashboard() {
                                         <th className={`text-left py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('product_name')}</th>
                                         <th className={`text-left py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('category')}</th>
                                         <th className={`text-left py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('price')}</th>
+                                        <th className={`text-left py-5 px-6 text-xs font-black uppercase tracking-widest hidden md:table-cell ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('unit_profit')}</th>
                                         <th className={`text-center py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('stock')}</th>
                                         <th className={`text-right py-5 px-6 text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-300'}`}>{t('actions')}</th>
                                     </tr>
@@ -1145,6 +1188,11 @@ export default function ShopDashboard() {
                                                 <td className="py-5 px-6">
                                                     <p className={`text-sm font-black ${theme === 'light' ? 'text-indigo-600' : 'text-emerald-400'}`}>
                                                         {parseFloat(product.price).toLocaleString()} <span className="text-[10px]">{t('etb')}</span>
+                                                    </p>
+                                                </td>
+                                                <td className="py-5 px-6 hidden md:table-cell">
+                                                    <p className={`text-sm font-black text-emerald-500`}>
+                                                        +{(parseFloat(product.price) - parseFloat(product.purchase_price || 0)).toLocaleString()} <span className="text-[10px]">{t('etb')}</span>
                                                     </p>
                                                 </td>
                                                 <td className="py-5 px-6 text-center">
@@ -1289,6 +1337,7 @@ export default function ShopDashboard() {
                             required
                         />
                     </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-slide-up delay-100">
                         <Input
                             label={t('supplier')}
@@ -1585,7 +1634,11 @@ function SidebarLink({ icon: Icon, label, onClick, active, variant, hasBadge, co
 
     return (
         <button
-            onClick={onClick}
+            type="button"
+            onClick={(e) => {
+                e.stopPropagation();
+                if (onClick) onClick();
+            }}
             title={collapsed ? label : ''}
             className={`w-full flex items-center relative ${collapsed ? 'justify-center p-3' : 'justify-between p-3'} rounded-xl transition-all group ${colors[variant] || colors.default} ${activeStyles}`}
         >
