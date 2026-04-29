@@ -90,19 +90,23 @@ const sendOTP = async (email, otp) => {
         }
 
         // 3. Fallback to Nodemailer SMTP
-        console.log('Attempting to send via SMTP...');
+        console.log(`Attempting to send via SMTP (${process.env.SMTP_HOST || 'localhost'})...`);
         const smtpPort = parseInt(process.env.SMTP_PORT) || 587;
         const transporter = nodemailer.createTransport({
-            host: process.env.SMTP_HOST || 'sandbox.smtp.mailtrap.io',
+            host: process.env.SMTP_HOST || 'localhost',
             port: smtpPort,
             secure: smtpPort === 465,
             auth: {
                 user: process.env.SMTP_USER,
                 pass: process.env.SMTP_PASS
             },
-            connectionTimeout: 5000, // 5 seconds
-            greetingTimeout: 5000,
-            socketTimeout: 5000
+            tls: {
+                // Do not fail on invalid certs (common on shared hosting/localhost)
+                rejectUnauthorized: false
+            },
+            connectionTimeout: 10000, // Increased to 10s
+            greetingTimeout: 10000,
+            socketTimeout: 10000
         });
 
         const mailOptions = {
@@ -113,7 +117,7 @@ const sendOTP = async (email, otp) => {
         };
 
         const info = await transporter.sendMail(mailOptions);
-        console.log('SMTP: Message sent: %s', info.messageId);
+        console.log('✅ SMTP: Message sent: %s', info.messageId);
         return true;
     } catch (error) {
         console.error('All Email Services Failed:', error);

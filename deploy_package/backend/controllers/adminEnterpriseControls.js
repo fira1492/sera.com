@@ -4,36 +4,37 @@ const { logActivity } = require('../utils/logger');
 // Manual Subscription Override (God Mode)
 exports.grantFreeAccess = async (req, res) => {
     try {
-        const { shopId, days } = req.body;
+        const { shopId, days, plan } = req.body;
 
         if (!shopId || !days) {
             return res.status(400).json({ success: false, message: 'Shop ID and days required' });
         }
 
-        // Get current expiry
-        const [shops] = await pool.query('SELECT subscription_expiry, subscription_status, name FROM shops WHERE id = ?', [shopId]);
+        // Get current shop info
+        const [shops] = await pool.query('SELECT subscription_expiry, subscription_status, name, subscription_plan FROM shops WHERE id = ?', [shopId]);
         if (shops.length === 0) {
             return res.status(404).json({ success: false, message: 'Shop not found' });
         }
 
         let currentExpiry = new Date(shops[0].subscription_expiry);
-        if (currentExpiry < new Date()) {
-            currentExpiry = new Date(); // If expired, start from today
+        if (isNaN(currentExpiry.getTime()) || currentExpiry < new Date()) {
+            currentExpiry = new Date(); // If expired or invalid, start from today
         }
 
         currentExpiry.setDate(currentExpiry.getDate() + parseInt(days));
         const newExpiry = currentExpiry.toISOString().split('T')[0];
+        const newPlan = plan || shops[0].subscription_plan || 'pro';
 
         await pool.query(
-            "UPDATE shops SET subscription_status = 'paid', subscription_expiry = ? WHERE id = ?",
-            [newExpiry, shopId]
+            "UPDATE shops SET subscription_status = 'paid', subscription_expiry = ?, subscription_plan = ? WHERE id = ?",
+            [newExpiry, newPlan, shopId]
         );
 
-        await logActivity(req.user.id, 'ADMIN_GRANT_ACCESS', `Granted ${days} days free access to ${shops[0].name} (ID: ${shopId})`, req.ip);
+        await logActivity(req.user.id, 'ADMIN_GRANT_ACCESS', `Granted ${days} days ${newPlan.toUpperCase()} access to ${shops[0].name} (ID: ${shopId})`, req.ip);
 
         res.json({
             success: true,
-            message: `Successfully granted ${days} days of Pro access to ${shops[0].name}`,
+            message: `Successfully granted ${days} days of ${newPlan.toUpperCase()} access to ${shops[0].name}`,
             newExpiry
         });
     } catch (error) {

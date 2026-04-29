@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import {
   ShoppingCart,
@@ -27,7 +28,8 @@ import {
   Palmtree,
   Bed,
   Building2,
-  ChevronRight
+  ChevronRight,
+  Search
 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 
@@ -107,6 +109,15 @@ export default function LandingPage() {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-6">
+              {/* Search Products Link */}
+              <Link
+                href="/search"
+                className={`hidden sm:flex items-center gap-2 px-4 py-2 rounded-full border transition-all hover:scale-105 ${theme === 'light' ? 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-cyan-50 hover:border-cyan-300' : 'bg-white/5 border-white/10 text-white/70 hover:bg-cyan-500/10 hover:border-cyan-500/30'}`}
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span className="text-[10px] font-black uppercase tracking-widest">Search</span>
+              </Link>
+
               {/* Language Selector - 2070 Style */}
               <div className={`flex items-center gap-1 p-1 rounded-full border transition-all ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-white/5 border-white/10'}`}>
                 <div className="p-1.5 rounded-full bg-cyan-500/10 text-cyan-500">
@@ -132,6 +143,15 @@ export default function LandingPage() {
               </button>
 
               <div className="flex items-center gap-1 sm:gap-3">
+                {/* Mobile Search Button */}
+                <Link
+                  href="/search"
+                  className={`sm:hidden p-2 rounded-full border transition-all hover:scale-110 ${theme === 'light' ? 'bg-slate-100 border-slate-200 text-slate-600' : 'bg-white/5 border-white/10 text-white/70'}`}
+                  title="Search Products"
+                >
+                  <Search className="w-3.5 h-3.5" />
+                </Link>
+
                 {user ? (
                   <>
                     <button
@@ -557,12 +577,14 @@ function IndustryCard({ icon: Icon, title, tagline, color, image, features }) {
             ))}
           </div>
 
-          <button className={`mt-auto w-full py-4 rounded-xl font-black uppercase text-[10px] tracking-[0.2em] transition-all duration-500 flex items-center justify-center gap-2 border ${isLight
+          <Link
+            href="/protocol"
+            className={`mt-auto w-full py-4 rounded-xl font-black uppercase text-[10px] tracking-[0.2em] transition-all duration-500 flex items-center justify-center gap-2 border ${isLight
             ? 'bg-slate-50 border-slate-200 hover:bg-slate-900 hover:text-white'
             : 'bg-white/5 border-white/10 hover:bg-white hover:text-black'
             }`}>
             Explore Protocol <ChevronRight className="w-4 h-4" />
-          </button>
+          </Link>
         </div>
       </div>
     </div>

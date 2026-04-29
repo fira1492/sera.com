@@ -177,7 +177,7 @@ export default function ProtocolOverview() {
                                         <div className="h-1 lg:h-2 w-full bg-white/5 rounded-full overflow-hidden">
                                             <div className="h-full bg-cyan-500 animate-[loading_2s_infinite]" />
                                         </div>
-                                        <div className="flex justify-between items-center text-[8px] font-black uppercase tracking-[0.3em] opacity-30">
+                                        <div className="flex justify-between items-center text-[10px] lg:text-xs font-black uppercase tracking-wider opacity-50">
                                             <span>{t('protocol_hud_processing')}</span>
                                             <span>{t('protocol_hud_signal')}</span>
                                         </div>

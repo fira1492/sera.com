@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Backend API</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #4F46E5;
+            padding-bottom: 10px;
+        }
+        button {
+            background: #4F46E5;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #4338CA;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-left: 4px solid #4F46E5;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .success {
+            border-left-color: #10B981;
+            background: #ECFDF5;
+        }
+        .error {
+            border-left-color: #EF4444;
+            background: #FEF2F2;
+        }
+        .info {
+            background: #EFF6FF;
+            border-left-color: #3B82F6;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        .check {
+            display: inline-block;
+            margin-right: 10px;
+        }
+        .check.yes { color: #10B981; }
+        .check.no { color: #EF4444; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Backend API Tester</h1>
+        
+        <div class="info">
+            <strong>Purpose:</strong> Test if backend returns <code>like_count</code> and <code>shop_logo_url</code> fields
+        </div>
+
+        <h2>Test Public Search API</h2>
+        <button onclick="testPublicSearch()">Test /api/public/search</button>
+        <div id="searchResult" class="result" style="display:none;"></div>
+
+        <h2>Test Public Shops API</h2>
+        <button onclick="testPublicShops()">Test /api/public/shops</button>
+        <div id="shopsResult" class="result" style="display:none;"></div>
+
+        <h2>Test Shop Products API</h2>
+        <input type="number" id="shopId" placeholder="Enter Shop ID" style="padding: 10px; margin-right: 10px; border: 2px solid #ddd; border-radius: 6px;">
+        <button onclick="testShopProducts()">Test /api/public/shops/:id/products</button>
+        <div id="shopProductsResult" class="result" style="display:none;"></div>
+    </div>
+
+    <script>
+        const API_URL = 'https://sera-inventory.com/api';
+
+        async function testPublicSearch() {
+            const resultDiv = document.getElementById('searchResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result';
+            resultDiv.textContent = 'Testing...';
+
+            try {
+                const response = await fetch(`${API_URL}/public/search?query=phone`);
+                const data = await response.json();
+
+                let result = `Status: ${response.status}\n\n`;
+                result += `Response:\n${JSON.stringify(data, null, 2)}\n\n`;
+
+                // Check for required fields
+                result += `\n=== VERIFICATION ===\n`;
+                if (data.success && data.products && data.products.length > 0) {
+                    const product = data.products[0];
+                    
+                    const hasLikeCount = 'like_count' in product;
+                    const hasShopLogoUrl = 'shop_logo_url' in product;
+                    
+                    result += `\n<span class="check ${hasLikeCount ? 'yes' : 'no'}">${hasLikeCount ? '✅' : '❌'}</span> like_count field: ${hasLikeCount ? 'EXISTS' : 'MISSING'}`;
+                    result += `\n<span class="check ${hasShopLogoUrl ? 'yes' : 'no'}">${hasShopLogoUrl ? '✅' : '❌'}</span> shop_logo_url field: ${hasShopLogoUrl ? 'EXISTS' : 'MISSING'}`;
+                    
+                    if (hasLikeCount) {
+                        result += `\n   Value: ${product.like_count}`;
+                    }
+                    if (hasShopLogoUrl) {
+                        result += `\n   Value: ${product.shop_logo_url || 'NULL'}`;
+                    }
+
+                    resultDiv.className = hasLikeCount && hasShopLogoUrl ? 'result success' : 'result error';
+                } else {
+                    result += '\n❌ No products returned';
+                    resultDiv.className = 'result error';
+                }
+
+                resultDiv.innerHTML = result;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `Error: ${error.message}`;
+            }
+        }
+
+        async function testPublicShops() {
+            const resultDiv = document.getElementById('shopsResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result';
+            resultDiv.textContent = 'Testing...';
+
+            try {
+                const response = await fetch(`${API_URL}/public/shops`);
+                const data = await response.json();
+
+                let result = `Status: ${response.status}\n\n`;
+                result += `Response:\n${JSON.stringify(data, null, 2)}\n\n`;
+
+                // Check for required fields
+                result += `\n=== VERIFICATION ===\n`;
+                if (data.success && data.shops && data.shops.length > 0) {
+                    const shop = data.shops[0];
+                    
+                    const hasLogoUrl = 'logo_url' in shop;
+                    
+                    result += `\n<span class="check ${hasLogoUrl ? 'yes' : 'no'}">${hasLogoUrl ? '✅' : '❌'}</span> logo_url field: ${hasLogoUrl ? 'EXISTS' : 'MISSING'}`;
+                    
+                    if (hasLogoUrl) {
+                        result += `\n   Value: ${shop.logo_url || 'NULL'}`;
+                    }
+
+                    resultDiv.className = hasLogoUrl ? 'result success' : 'result error';
+                } else {
+                    result += '\n❌ No shops returned';
+                    resultDiv.className = 'result error';
+                }
+
+                resultDiv.innerHTML = result;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `Error: ${error.message}`;
+            }
+        }
+
+        async function testShopProducts() {
+            const shopId = document.getElementById('shopId').value;
+            if (!shopId) {
+                alert('Please enter a Shop ID');
+                return;
+            }
+
+            const resultDiv = document.getElementById('shopProductsResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result';
+            resultDiv.textContent = 'Testing...';
+
+            try {
+                const response = await fetch(`${API_URL}/public/shops/${shopId}/products`);
+                const data = await response.json();
+
+                let result = `Status: ${response.status}\n\n`;
+                result += `Response:\n${JSON.stringify(data, null, 2)}\n\n`;
+
+                // Check for required fields
+                result += `\n=== VERIFICATION ===\n`;
+                if (data.success && data.products && data.products.length > 0) {
+                    const product = data.products[0];
+                    
+                    const hasLikeCount = 'like_count' in product;
+                    const hasShopLogoUrl = 'shop_logo_url' in product;
+                    
+                    result += `\n<span class="check ${hasLikeCount ? 'yes' : 'no'}">${hasLikeCount ? '✅' : '❌'}</span> like_count field: ${hasLikeCount ? 'EXISTS' : 'MISSING'}`;
+                    result += `\n<span class="check ${hasShopLogoUrl ? 'yes' : 'no'}">${hasShopLogoUrl ? '✅' : '❌'}</span> shop_logo_url field: ${hasShopLogoUrl ? 'EXISTS' : 'MISSING'}`;
+                    
+                    if (hasLikeCount) {
+                        result += `\n   Value: ${product.like_count}`;
+                    }
+                    if (hasShopLogoUrl) {
+                        result += `\n   Value: ${product.shop_logo_url || 'NULL'}`;
+                    }
+
+                    resultDiv.className = hasLikeCount && hasShopLogoUrl ? 'result success' : 'result error';
+                } else {
+                    result += '\n❌ No products returned';
+                    resultDiv.className = 'result error';
+                }
+
+                resultDiv.innerHTML = result;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `Error: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>

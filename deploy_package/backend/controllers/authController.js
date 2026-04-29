@@ -11,10 +11,29 @@ const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString()
 exports.register = async (req, res) => {
     try {
         // Validation handled by middleware
-        const { name, email, password, role, phone, bank_account, referral_code } = req.body;
+        const { name, email, password, role, phone, bank_account, referral_code, business_type } = req.body;
 
         if (!phone) {
             return res.status(400).json({ success: false, message: 'Phone number is required for all accounts' });
+        }
+
+        // Validate password strength
+        if (password.length < 8) {
+            return res.status(400).json({ 
+                success: false, 
+                message: 'Password must be at least 8 characters long' 
+            });
+        }
+
+        const hasUpperCase = /[A-Z]/.test(password);
+        const hasLowerCase = /[a-z]/.test(password);
+        const hasNumber = /[0-9]/.test(password);
+
+        if (!hasUpperCase || !hasLowerCase || !hasNumber) {
+            return res.status(400).json({ 
+                success: false, 
+                message: 'Password must contain uppercase, lowercase, and numbers' 
+            });
         }
 
         // Check availability
@@ -68,14 +87,28 @@ exports.register = async (req, res) => {
 
         // If Shop Owner, create a shop with 14-day free trial
         if (roleName === 'Shop Owner') {
-            const shopName = `${name}'s Shop`;
+            const validTypes = ['shop', 'cafe', 'hotel', 'resort', 'wholesaler'];
+            const bType = validTypes.includes(business_type) ? business_type : 'shop';
+
+            // Generate dynamic shop name based on business type
+            const suffixMap = {
+                'shop': 'Shop',
+                'cafe': 'Cafe',
+                'hotel': 'Hotel',
+                'resort': 'Resort',
+                'wholesaler': 'Wholesale'
+            };
+            const suffix = suffixMap[bType] || 'Shop';
+            const shopName = `${name}'s ${suffix}`;
+
             const trialExpiryDate = new Date();
             trialExpiryDate.setDate(trialExpiryDate.getDate() + 14);
             const formattedExpiryDate = trialExpiryDate.toISOString().split('T')[0];
 
+            // Create shop with phone number from registration
             await pool.query(
-                'INSERT INTO shops (name, owner_id, subscription_status, subscription_expiry) VALUES (?, ?, ?, ?)',
-                [shopName, userId, 'trial', formattedExpiryDate]
+                'INSERT INTO shops (name, owner_id, subscription_status, subscription_expiry, business_type, phone) VALUES (?, ?, ?, ?, ?, ?)',
+                [shopName, userId, 'trial', formattedExpiryDate, bType, phone || null]
             );
 
             const [shops] = await pool.query('SELECT id FROM shops WHERE owner_id = ?', [userId]);
@@ -110,7 +143,7 @@ exports.login = async (req, res) => {
         let users;
         try {
             [users] = await pool.query(
-                `SELECT u.*, r.name as role_name, s.subscription_status, s.subscription_expiry 
+                `SELECT u.*, r.name as role_name, s.subscription_status, s.subscription_expiry, s.subscription_plan 
                  FROM users u 
                  JOIN roles r ON u.role_id = r.id 
                  LEFT JOIN shops s ON u.shop_id = s.id
@@ -136,8 +169,12 @@ exports.login = async (req, res) => {
             return res.status(403).json({ success: false, message: `Account is ${user.status}` });
         }
 
-        // Step 3: Verify password
-        console.log('Step 3: Verifying password...');
+        if (user.status === 'banned') {
+            return res.status(403).json({ success: false, message: 'Your account has been blocked. Please contact support.' });
+        }
+
+        // Step 3: Check Password
+        console.log('Step 3: Comparing passwords...');
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
             console.log('❌ Login failed: Incorrect password');
@@ -199,7 +236,7 @@ exports.verifyOTP = async (req, res) => {
         const { email, otp } = req.body;
 
         const [users] = await pool.query(
-            `SELECT u.*, r.name as role_name, s.subscription_status, s.subscription_expiry 
+            `SELECT u.*, r.name as role_name, s.subscription_status, s.subscription_expiry, s.subscription_plan 
              FROM users u 
              JOIN roles r ON u.role_id = r.id 
              LEFT JOIN shops s ON u.shop_id = s.id
@@ -229,9 +266,15 @@ exports.verifyOTP = async (req, res) => {
         );
 
         // Generate token
+        const jwtSecret = process.env.JWT_SECRET;
+        if (!jwtSecret) {
+            console.error('CRITICAL: JWT_SECRET is not configured');
+            return res.status(500).json({ success: false, message: 'Server configuration error' });
+        }
+
         const token = jwt.sign(
-            { id: user.id, email: user.email, role: user.role_name },
-            process.env.JWT_SECRET || 'sera_secret_key_2024',
+            { id: user.id, email: user.email, role: user.role_name, shop_id: user.shop_id },
+            jwtSecret,
             { expiresIn: process.env.JWT_EXPIRE || '7d' }
         );
 
@@ -243,6 +286,19 @@ exports.verifyOTP = async (req, res) => {
             if (new Date(user.subscription_expiry) < new Date()) {
                 status = 'expired';
             }
+        }
+
+        // Self-Healing Plan: If status is paid/trial but plan is missing, detect it
+        let plan = user.subscription_plan;
+        if (user.role_name === 'Shop Owner' && !plan && (status === 'paid' || status === 'trial')) {
+            const expiry = new Date(user.subscription_expiry);
+            const now = new Date();
+            const daysRemaining = Math.max(0, Math.ceil((expiry - now) / (1000 * 60 * 60 * 24)));
+
+            plan = daysRemaining > 60 ? 'enterprise' : 'pro';
+
+            console.log(`🔧 Self-healing plan for Shop ${user.shop_id}: Detected ${plan} based on ${daysRemaining} days remaining`);
+            await pool.query('UPDATE shops SET subscription_plan = ? WHERE id = ?', [plan, user.shop_id]);
         }
 
         res.json({
@@ -257,7 +313,8 @@ exports.verifyOTP = async (req, res) => {
                 phone: user.phone,
                 bank_account: user.bank_account,
                 referral_code: user.referral_code,
-                subscription_status: status // Send updated status
+                subscription_status: status, // Send updated status
+                subscription_plan: plan // Use healed plan
             }
         });
     } catch (error) {
@@ -272,7 +329,7 @@ exports.getProfile = async (req, res) => {
         const [users] = await pool.query(
             `SELECT u.id, u.name, u.email, u.role_id, u.shop_id, u.status, u.created_at,
              u.phone, u.bank_account, u.referral_code,
-             r.name as role_name, r.name as role, s.name as shop_name, s.subscription_status, s.subscription_expiry
+             r.name as role_name, r.name as role, s.name as shop_name, s.subscription_status, s.subscription_expiry, s.subscription_plan
              FROM users u 
              JOIN roles r ON u.role_id = r.id 
              LEFT JOIN shops s ON u.shop_id = s.id 
@@ -281,6 +338,18 @@ exports.getProfile = async (req, res) => {
         );
 
         const user = users[0];
+
+        // Self-Healing Plan: If status is paid/trial but plan is missing, detect it
+        if (user.role_name === 'Shop Owner' && !user.subscription_plan && (user.subscription_status === 'paid' || user.subscription_status === 'trial')) {
+            const expiry = new Date(user.subscription_expiry);
+            const now = new Date();
+            const daysRemaining = Math.max(0, Math.ceil((expiry - now) / (1000 * 60 * 60 * 24)));
+
+            const detectedPlan = daysRemaining > 60 ? 'enterprise' : 'pro';
+            console.log(`🔧 getProfile healed plan for Shop ${user.shop_id}: Detected ${detectedPlan}`);
+            await pool.query('UPDATE shops SET subscription_plan = ? WHERE id = ?', [detectedPlan, user.shop_id]);
+            user.subscription_plan = detectedPlan;
+        }
 
         // Self-Healing: Generate referral code if missing for Agents
         if (user.role_name === 'Agent' && !user.referral_code) {
@@ -330,6 +399,85 @@ exports.resendOTP = async (req, res) => {
         res.json({ success: true, message: 'New OTP sent to your email' });
     } catch (error) {
         console.error('Resend OTP error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+// Forgot Password - Request Reset OTP
+exports.forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+        if (!email) return res.status(400).json({ success: false, message: 'Email is required' });
+
+        const [users] = await pool.query('SELECT id, email, status FROM users WHERE email = ?', [email]);
+        if (users.length === 0) {
+            return res.status(404).json({ success: false, message: 'No account found with this email' });
+        }
+
+        const user = users[0];
+        if (user.status === 'banned') {
+            return res.status(403).json({ success: false, message: 'Account is blocked' });
+        }
+
+        const otp = generateOTP();
+        const otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+
+        await pool.query('UPDATE users SET otp_code = ?, otp_expiry = ? WHERE id = ?', [otp, otpExpiry, user.id]);
+
+        await sendOTP(email, otp);
+        await logActivity(user.id, 'FORGOT_PASSWORD_REQUEST', `Password reset OTP sent to ${email}`, req.ip);
+
+        res.json({ success: true, message: 'Password reset code sent to your email' });
+    } catch (error) {
+        console.error('Forgot password error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+// Reset Password - Verify OTP and Save New Password
+exports.resetPassword = async (req, res) => {
+    try {
+        const { email, otp, newPassword } = req.body;
+        if (!email || !otp || !newPassword) {
+            return res.status(400).json({ success: false, message: 'All fields are required' });
+        }
+
+        // Validate new password strength
+        if (newPassword.length < 8) {
+            return res.status(400).json({ 
+                success: false, 
+                message: 'Password must be at least 8 characters long' 
+            });
+        }
+
+        const hasUpperCase = /[A-Z]/.test(newPassword);
+        const hasLowerCase = /[a-z]/.test(newPassword);
+        const hasNumber = /[0-9]/.test(newPassword);
+
+        if (!hasUpperCase || !hasLowerCase || !hasNumber) {
+            return res.status(400).json({ 
+                success: false, 
+                message: 'Password must contain uppercase, lowercase, and numbers' 
+            });
+        }
+
+        const [users] = await pool.query('SELECT id, otp_code, otp_expiry FROM users WHERE email = ?', [email]);
+        if (users.length === 0) return res.status(404).json({ success: false, message: 'User not found' });
+
+        const user = users[0];
+
+        if (user.otp_code !== otp || new Date() > new Date(user.otp_expiry)) {
+            return res.status(400).json({ success: false, message: 'Invalid or expired code' });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        await pool.query('UPDATE users SET password = ?, otp_code = NULL, otp_expiry = NULL WHERE id = ?', [hashedPassword, user.id]);
+
+        await logActivity(user.id, 'PASSWORD_RESET_SUCCESS', `Password successfully changed via OTP`, req.ip);
+
+        res.json({ success: true, message: 'Password reset successful. You can now login.' });
+    } catch (error) {
+        console.error('Reset password error:', error);
         res.status(500).json({ success: false, message: 'Server error' });
     }
 };

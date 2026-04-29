@@ -88,14 +88,16 @@ async function getDashboardStatsData() {
             [mauResult],
             [subscriptionStats],
             [revenueResult],
-            [churnResult]
+            [churnResult],
+            [roleCounts],
+            [commissionResult]
         ] = await Promise.all([
             pool.query('SELECT COUNT(*) as total FROM shops'),
             pool.query('SELECT COUNT(*) as total FROM users WHERE role_id != 1'),
             pool.query(
                 `SELECT COUNT(DISTINCT user_id) as mau 
                 FROM activity_logs 
-                WHERE action = 'LOGIN' AND created_at >= NOW() - INTERVAL '30 days'`
+                WHERE action = 'LOGIN' AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`
             ),
             pool.query(
                 `SELECT 
@@ -105,13 +107,22 @@ async function getDashboardStatsData() {
                 GROUP BY subscription_status`
             ),
             pool.query(
-                `SELECT COUNT(*) * 29.99 as revenue FROM shops WHERE subscription_status = 'paid'`
+                `SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success'`
             ),
             pool.query(
                 `SELECT COUNT(*) as churned 
                 FROM shops 
                 WHERE subscription_status = 'expired' 
-                AND subscription_expiry >= DATE_SUB(NOW(), INTERVAL 30 DAY)`
+                AND subscription_expiry >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)`
+            ),
+            pool.query(
+                `SELECT r.name, COUNT(u.id) as count 
+                 FROM roles r 
+                 LEFT JOIN users u ON r.id = u.role_id 
+                 GROUP BY r.name`
+            ),
+            pool.query(
+                `SELECT COALESCE(SUM(amount), 0) as total FROM commissions WHERE status = 'paid'`
             )
         ]);
 
@@ -126,18 +137,22 @@ async function getDashboardStatsData() {
         return {
             totalShops: shopCount[0].total,
             totalUsers: userCount[0].total,
+            totalCashiers: roleCounts.find(r => r.name === 'Cashier')?.count || 0,
+            totalManagers: roleCounts.find(r => r.name === 'Inventory Manager')?.count || 0,
+            totalAgents: roleCounts.find(r => r.name === 'Agent')?.count || 0,
             monthlyActiveUsers: mauResult[0].mau,
             revenue: parseFloat(revenueResult[0].revenue || 0).toFixed(2),
+            totalCommissionsPaid: parseFloat(commissionResult[0].total || 0).toFixed(2),
             subscriptionBreakdown: subscriptionStats.filter(s => s.subscription_status !== 'free'),
             churnRate: `${churnRate}%`
         };
     } catch (error) {
-        console.warn('Failed to fetch dashboard stats:', error.message);
+        console.warn('Admin Dashboard Stats Error:', error.message);
         return {
             totalShops: 0,
             totalUsers: 0,
             monthlyActiveUsers: 0,
-            revenue: 0,
+            revenue: "0.00",
             subscriptionBreakdown: [],
             churnRate: '0%'
         };
@@ -147,7 +162,12 @@ async function getDashboardStatsData() {
 async function getAllUsersData() {
     const [users] = await pool.query(
         `SELECT u.id, u.name, u.email, u.status, u.created_at, u.shop_id,
-         r.name as role, s.name as shop_name, s.subscription_status
+         r.name as role, 
+         s.name as shop_name, 
+         s.subscription_status,
+         s.business_type,
+         (SELECT COUNT(*) FROM shops WHERE owner_id = u.id) as total_shops,
+         (SELECT COUNT(*) FROM shops WHERE owner_id = u.id AND subscription_status = 'paid') as paid_shops
          FROM users u
          JOIN roles r ON u.role_id = r.id
          LEFT JOIN shops s ON u.shop_id = s.id
@@ -158,11 +178,25 @@ async function getAllUsersData() {
 }
 
 async function getBroadcastsData(limit = 10) {
-    const [broadcasts] = await pool.query(
-        'SELECT * FROM broadcasts ORDER BY sent_at DESC LIMIT ?',
-        [limit]
-    );
-    return broadcasts;
+    try {
+        const [broadcasts] = await pool.query(
+            `SELECT b.*, 
+                    COALESCE(b.view_count, 0) as view_count,
+                    (SELECT COUNT(DISTINCT user_id) FROM broadcast_views WHERE broadcast_id = b.id) as unique_views
+             FROM broadcasts b 
+             ORDER BY sent_at DESC 
+             LIMIT ?`,
+            [limit]
+        );
+        return broadcasts;
+    } catch (error) {
+        // Fallback if broadcast_views table doesn't exist
+        const [broadcasts] = await pool.query(
+            'SELECT *, 0 as view_count, 0 as unique_views FROM broadcasts ORDER BY sent_at DESC LIMIT ?',
+            [limit]
+        );
+        return broadcasts;
+    }
 }
 
 async function getActivityLogsData(limit = 50) {
@@ -201,11 +235,11 @@ async function getRevenueAnalyticsData() {
         ] = await Promise.all([
             pool.query(`SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE status = 'success'`),
             pool.query(`SELECT COUNT(DISTINCT id) as count FROM shops WHERE subscription_status = 'paid' AND subscription_expiry >= CURRENT_DATE`),
-            pool.query(`SELECT TO_CHAR(created_at, 'Mon YYYY') as month, COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND created_at >= CURRENT_DATE - INTERVAL '12 months' GROUP BY month`),
-            pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND EXTRACT(MONTH FROM created_at) = EXTRACT(MONTH FROM CURRENT_DATE) AND EXTRACT(YEAR FROM created_at) = EXTRACT(YEAR FROM CURRENT_DATE)`),
-            pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND EXTRACT(MONTH FROM created_at) = EXTRACT(MONTH FROM CURRENT_DATE - INTERVAL '1 month') AND EXTRACT(YEAR FROM created_at) = EXTRACT(YEAR FROM CURRENT_DATE - INTERVAL '1 month')`),
+            pool.query(`SELECT DATE_FORMAT(created_at, '%b %Y') as month_label, COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND created_at >= DATE_SUB(CURRENT_DATE, INTERVAL 12 MONTH) GROUP BY month_label`),
+            pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND MONTH(created_at) = MONTH(CURRENT_DATE) AND YEAR(created_at) = YEAR(CURRENT_DATE)`),
+            pool.query(`SELECT COALESCE(SUM(amount), 0) as revenue FROM transactions WHERE status = 'success' AND MONTH(created_at) = MONTH(DATE_SUB(CURRENT_DATE, INTERVAL 1 MONTH)) AND YEAR(created_at) = YEAR(DATE_SUB(CURRENT_DATE, INTERVAL 1 MONTH))`),
             pool.query(`SELECT COUNT(*) as total, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) as successful, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed FROM transactions`),
-            pool.query(`SELECT CASE WHEN amount >= 5000 THEN 'Yearly' ELSE 'Monthly' END as plan_type, COALESCE(SUM(amount), 0) as total_revenue FROM transactions WHERE status = 'success' GROUP BY plan_type`),
+            pool.query(`SELECT CASE WHEN amount >= 5000 THEN 'Yearly' ELSE 'Monthly' END as plan_type, COALESCE(SUM(amount), 0) as total_revenue FROM transactions WHERE status = 'success' GROUP BY CASE WHEN amount >= 5000 THEN 'Yearly' ELSE 'Monthly' END`),
             pool.query(`SELECT s.name as shop_name, u.name as owner_name, COALESCE(SUM(t.amount), 0) as total_paid, COUNT(t.id) as payment_count FROM transactions t LEFT JOIN shops s ON t.shop_id = s.id LEFT JOIN users u ON s.owner_id = u.id WHERE t.status = 'success' GROUP BY t.shop_id, s.name, u.name ORDER BY total_paid DESC LIMIT 5`),
             pool.query(`SELECT u.name, u.email, COALESCE(SUM(c.amount), 0) as total_earned, COUNT(c.id) as referral_count FROM users u JOIN commissions c ON u.id = c.agent_id WHERE c.status = 'paid' GROUP BY u.id, u.name, u.email ORDER BY total_earned DESC LIMIT 5`),
             pool.query(`SELECT s.created_at, sh.name as shop_name, s.total_amount FROM sales s JOIN shops sh ON s.shop_id = sh.id ORDER BY s.created_at DESC LIMIT 10`)
@@ -222,7 +256,7 @@ async function getRevenueAnalyticsData() {
         }
 
         const revenueByMonth = months.map(m => {
-            const found = actualRevenue.find(r => r.month === m);
+            const found = actualRevenue.find(r => r.month_label === m);
             return {
                 month: m,
                 revenue: found ? parseFloat(found.revenue) : 0
@@ -443,6 +477,76 @@ exports.toggleUserStatus = async (req, res) => {
         res.json({ success: true, message: 'User status updated' });
     } catch (error) {
         console.error('Toggle user status error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+exports.getUserShops = async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const [shops] = await pool.query(
+            `SELECT id, name, subscription_status, subscription_expiry, created_at, logo_url, business_type 
+             FROM shops 
+             WHERE owner_id = ? 
+             ORDER BY created_at DESC`,
+            [userId]
+        );
+        res.json({ success: true, shops });
+    } catch (error) {
+        console.error('Get user shops error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+exports.deleteUser = async (req, res) => {
+    try {
+        const { userId } = req.params;
+
+        // Don't allow deleting self
+        if (userId == req.user.id) {
+            return res.status(400).json({ success: false, message: 'Cannot delete your own account' });
+        }
+
+        // Start transaction for clean deletion
+        const connection = await pool.getConnection();
+        await connection.beginTransaction();
+
+        try {
+            // Delete associated data first or set null depending on schema
+            // For now, simple delete of user. 
+            // In a real system, you might want to soft-delete or transfer ownership.
+            await connection.query('DELETE FROM users WHERE id = ?', [userId]);
+
+            await connection.commit();
+            await logActivity(req.user.id, 'USER_DELETED', `Deleted user ${userId}`, req.ip);
+            res.json({ success: true, message: 'User deleted successfully' });
+        } catch (err) {
+            await connection.rollback();
+            throw err;
+        } finally {
+            connection.release();
+        }
+    } catch (error) {
+        console.error('Delete user error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+exports.getShopsByStatus = async (req, res) => {
+    try {
+        const { status } = req.params;
+        const [shops] = await pool.query(
+            `SELECT s.id, s.name, s.subscription_status, s.subscription_expiry, s.created_at, s.business_type,
+                    u.name as owner_name, u.email as owner_email
+             FROM shops s
+             JOIN users u ON s.owner_id = u.id
+             WHERE s.subscription_status = ?
+             ORDER BY s.created_at DESC`,
+            [status]
+        );
+        res.json({ success: true, shops });
+    } catch (error) {
+        console.error('Get shops by status error:', error);
         res.status(500).json({ success: false, message: 'Server error' });
     }
 };

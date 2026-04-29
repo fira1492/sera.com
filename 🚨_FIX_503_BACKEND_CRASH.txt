@@ -1,0 +1,71 @@
+🚨 BACKEND CRASHED - 503 ERROR
+==============================
+
+PROBLEM:
+--------
+Backend is down (503 Service Unavailable)
+Likely caused by securityMonitor middleware
+
+IMMEDIATE FIX:
+--------------
+1. Go to cPanel → File Manager
+2. Open: /public_html/backend/server.js
+3. Find this line (around line 30):
+   app.use(securityMonitor);
+4. Comment it out:
+   // app.use(securityMonitor);
+5. Save file
+6. Restart backend in cPanel
+
+THEN:
+-----
+1. Check if security_events table exists in database
+2. If not, create it (see below)
+3. Uncomment the line in server.js
+4. Restart backend again
+
+SQL TO CREATE TABLE:
+--------------------
+CREATE TABLE IF NOT EXISTS security_events (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    ip_address VARCHAR(45) NOT NULL,
+    user_id INT NULL,
+    event_type VARCHAR(50) NOT NULL,
+    endpoint VARCHAR(500),
+    method VARCHAR(10),
+    user_agent TEXT,
+    request_body_size INT,
+    status_code INT,
+    details TEXT,
+    risk_score INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_ip (ip_address),
+    INDEX idx_event_type (event_type),
+    INDEX idx_created (created_at),
+    INDEX idx_risk (risk_score)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTERNATIVE:
+------------
+If you want to skip security monitoring for now:
+1. Keep the line commented out
+2. Backend will work normally
+3. No attack detection (but site works)
+
+QUICK FIX STEPS:
+----------------
+□ cPanel → File Manager
+□ Edit: /public_html/backend/server.js
+□ Comment out: // app.use(securityMonitor);
+□ Save
+□ cPanel → Setup Node.js App → Restart
+□ Test: Site should work now
+
+THEN CREATE TABLE:
+------------------
+□ phpMyAdmin → SQL tab
+□ Paste SQL above
+□ Click "Go"
+□ Uncomment line in server.js
+□ Restart backend
+□ Done!

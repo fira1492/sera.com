@@ -1,15 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-    reactStrictMode: true,
     output: 'export',
+    reactStrictMode: true,
     images: {
         unoptimized: true
     },
     env: {
-        // FORCE Production URL
-        NEXT_PUBLIC_API_URL: 'https://sera-inventory.com/api/',
+        // Read from .env.local or use production as default
+        NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'https://sera-inventory.com/api',
     },
-    trailingSlash: true,
 }
 
 module.exports = nextConfig

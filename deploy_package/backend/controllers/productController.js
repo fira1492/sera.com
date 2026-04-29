@@ -8,7 +8,9 @@ exports.getProducts = async (req, res) => {
         const { category, search } = req.query;
 
         let query = `
-            SELECT p.*, i.quantity, i.low_stock_threshold, i.expiry_date
+            SELECT p.*, i.quantity, i.low_stock_threshold, i.expiry_date, 
+                   COALESCE(p.like_count, 0) as like_count,
+                   COALESCE(p.is_public, 1) as is_public
             FROM products p
             LEFT JOIN inventory i ON p.id = i.product_id
             WHERE p.shop_id = ?
@@ -21,8 +23,10 @@ exports.getProducts = async (req, res) => {
         }
 
         if (search) {
+            // Escape special characters for LIKE queries
+            const escapedSearch = search.replace(/[%_\\]/g, '\\$&');
             query += ' AND (p.name LIKE ? OR p.barcode LIKE ?)';
-            params.push(`%${search}%`, `%${search}%`);
+            params.push(`%${escapedSearch}%`, `%${escapedSearch}%`);
         }
 
         query += ' ORDER BY p.created_at DESC';
@@ -44,29 +48,36 @@ exports.getProducts = async (req, res) => {
 // Add product
 exports.addProduct = async (req, res) => {
     try {
-        const { name, category, price, purchase_price, supplier, barcode, description, quantity, low_stock_threshold, expiry_date } = req.body;
+        const { name, category, price, purchase_price, supplier, barcode, description, quantity, low_stock_threshold, expiry_date, image_url, is_public } = req.body;
         const shopId = req.user.shop_id;
 
         // Check Subscription Limits
-        const [shops] = await pool.query('SELECT subscription_status FROM shops WHERE id = ?', [shopId]);
+        const [shops] = await pool.query('SELECT subscription_status, subscription_plan FROM shops WHERE id = ?', [shopId]);
         const status = shops[0]?.subscription_status;
+        const plan = shops[0]?.subscription_plan || 'free';
+        const isPaid = status === 'paid' || status === 'trial';
 
-        if (!['paid', 'trial'].includes(status)) {
-            const [countResult] = await pool.query('SELECT COUNT(*) as count FROM products WHERE shop_id = ?', [shopId]);
-            const count = countResult[0].count;
+        const [countResult] = await pool.query('SELECT COUNT(*) as count FROM products WHERE shop_id = ?', [shopId]);
+        const count = countResult[0].count;
 
-            if (count >= 50) {
-                return res.status(403).json({
-                    success: false,
-                    message: 'Trial Limit Reached. Max 50 products allowed. Upgrade to Premium for unlimited products.'
-                });
-            }
+        if (!isPaid && count >= 50) {
+            return res.status(403).json({
+                success: false,
+                message: 'Free limit reached (50 items). Upgrade to Pro or Enterprise for more!'
+            });
+        }
+
+        if (plan === 'pro' && count >= 200) {
+            return res.status(403).json({
+                success: false,
+                message: 'Pro plan limit reached (200 items). Upgrade to Enterprise for unlimited products!'
+            });
         }
 
         // Insert product
         const [result] = await pool.query(
-            'INSERT INTO products (shop_id, name, category, price, purchase_price, supplier, barcode, description, expiry_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [shopId, name, category, parseFloat(price) || 0, parseFloat(purchase_price) || 0, supplier || null, String(barcode || '').trim() || null, description || null, expiry_date === '' ? null : (expiry_date || null)]
+            'INSERT INTO products (shop_id, name, category, price, purchase_price, supplier, barcode, description, expiry_date, image_url, is_public) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [shopId, name, category, parseFloat(price) || 0, parseFloat(purchase_price) || 0, supplier || null, String(barcode || '').trim() || null, description || null, expiry_date === '' ? null : (expiry_date || null), image_url || null, is_public !== undefined ? (is_public ? 1 : 0) : 1]
         );
 
         // Robust ID retrieval for both MySQL and Postgres wrapper
@@ -100,7 +111,7 @@ exports.addProduct = async (req, res) => {
 exports.updateProduct = async (req, res) => {
     try {
         const { id } = req.params;
-        const { name, category, price, purchase_price, supplier, barcode, description, quantity, low_stock_threshold, expiry_date } = req.body;
+        const { name, category, price, purchase_price, supplier, barcode, description, quantity, low_stock_threshold, expiry_date, image_url, is_public } = req.body;
         const shopId = req.user.shop_id;
 
         // Verify product belongs to shop
@@ -111,8 +122,8 @@ exports.updateProduct = async (req, res) => {
 
         // Update product
         await pool.query(
-            'UPDATE products SET name = ?, category = ?, price = ?, purchase_price = ?, supplier = ?, barcode = ?, description = ?, expiry_date = ? WHERE id = ?',
-            [name, category, parseFloat(price) || 0, parseFloat(purchase_price) || 0, supplier || null, barcode || null, description || null, expiry_date === '' ? null : (expiry_date || null), id]
+            'UPDATE products SET name = ?, category = ?, price = ?, purchase_price = ?, supplier = ?, barcode = ?, description = ?, expiry_date = ?, image_url = ?, is_public = ? WHERE id = ?',
+            [name, category, parseFloat(price) || 0, parseFloat(purchase_price) || 0, supplier || null, barcode || null, description || null, expiry_date === '' ? null : (expiry_date || null), image_url || null, is_public !== undefined ? (is_public ? 1 : 0) : 1, id]
         );
 
         // Update inventory (handle empty date string for Postgres)

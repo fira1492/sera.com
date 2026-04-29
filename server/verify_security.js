@@ -1,12 +1,12 @@
-const https = require('http');
+const https = require('https');
 
 // Helper to make requests
 const request = (path, method, body) => {
     return new Promise((resolve, reject) => {
         const data = JSON.stringify(body);
         const options = {
-            hostname: 'localhost',
-            port: 5000,
+            hostname: 'sera-inventory.com',
+            port: 443,
             path: path,
             method: method,
             headers: {

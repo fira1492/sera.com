@@ -276,4 +276,72 @@ router.get('/analytics/products', authenticate, async (req, res) => {
     }
 });
 
+// Get broadcast view statistics (Admin only)
+router.get('/broadcast/:id/stats', authenticate, async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Check if user is Admin (case-insensitive)
+        if (req.user.role_name?.toLowerCase() !== 'admin') {
+            return res.status(403).json({ success: false, message: 'Unauthorized' });
+        }
+
+        const [statsRows] = await pool.query(`
+            SELECT 
+                COALESCE(SUM(1), 0) as total_impressions,
+                COUNT(DISTINCT user_id) as unique_views
+            FROM broadcast_views 
+            WHERE broadcast_id = ?
+        `, [id]);
+
+        const [recentViewers] = await pool.query(`
+            SELECT 
+                u.name, 
+                u.email, 
+                r.name as role,
+                bv.viewed_at
+            FROM broadcast_views bv
+            JOIN users u ON bv.user_id = u.id
+            JOIN roles r ON u.role_id = r.id
+            WHERE bv.broadcast_id = ?
+            ORDER BY bv.viewed_at DESC
+            LIMIT 50
+        `, [id]);
+
+        res.json({
+            success: true,
+            stats: statsRows[0] || { total_impressions: 0, unique_views: 0 },
+            recentViewers
+        });
+    } catch (error) {
+        console.error('Broadcast stats error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+});
+
+// Mark broadcast as viewed (Client side)
+router.post('/broadcast/:id/view', authenticate, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const userId = req.user.id;
+
+        // Insert view record (ignore if already viewed because of UNIQUE KEY)
+        await pool.query(
+            'INSERT IGNORE INTO broadcast_views (broadcast_id, user_id) VALUES (?, ?)',
+            [id, userId]
+        );
+
+        // Increment de-normalized view count
+        await pool.query(
+            'UPDATE broadcasts SET view_count = view_count + 1 WHERE id = ?',
+            [id]
+        );
+
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Record broadcast view error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+});
+
 module.exports = router;

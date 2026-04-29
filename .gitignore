@@ -17,5 +17,13 @@ server/uploads/*
 
 # Root/Misc
 .env
-v0-smart-inventory-website-main.zip
+*.zip
+out_2_extracted/
+node-escpos-3/
+tray-master/
+downloads/
+deploy_package/frontend/
+deploy_package/backend/backend.zip
+deploy_package/frontend.zip
 temp_3d_site/
+v0-smart-inventory-website-main.zip

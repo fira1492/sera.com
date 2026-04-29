@@ -1,0 +1,112 @@
+========================================
+  FIX: Still Connecting to localhost:5000
+========================================
+
+PROBLEM:
+Your frontend is still trying to connect to:
+  http://localhost:5000/api ❌
+
+Should connect to:
+  https://sera-inventory.com/api ✅
+
+========================================
+WHY THIS HAPPENS:
+========================================
+
+The "out" folder contains OLD built files with
+localhost:5000 hardcoded in them.
+
+Next.js is serving these old files instead of
+reading the new .env.local configuration.
+
+========================================
+SOLUTION: Delete Cache & Restart
+========================================
+
+STEP 1: Run the Fix Script
+---------------------------
+Double-click: FORCE_FIX_API.bat
+
+This will:
+✅ Stop all Node processes
+✅ Delete .next folder (cache)
+✅ Delete out folder (old build)
+✅ Update .env.local
+✅ Start fresh server
+
+STEP 2: Clear Browser Cache
+----------------------------
+1. Press: Ctrl + Shift + Delete
+2. Select: "Cached images and files"
+3. Click: "Clear data"
+
+OR use Incognito/Private window
+
+STEP 3: Test
+------------
+1. Go to: http://localhost:3000
+2. Open DevTools (F12)
+3. Go to Network tab
+4. Try to login
+5. Check API calls go to: sera-inventory.com
+
+========================================
+MANUAL FIX (If script doesn't work):
+========================================
+
+1. Stop the server (Ctrl+C in terminal)
+
+2. Delete folders:
+   cd client
+   rmdir /s /q .next
+   rmdir /s /q out
+
+3. Verify .env.local:
+   type .env.local
+   
+   Should show:
+   NEXT_PUBLIC_API_URL=https://sera-inventory.com/api
+
+4. Start server:
+   npm run dev
+
+5. Clear browser cache
+
+6. Test in NEW incognito window
+
+========================================
+VERIFY IT'S FIXED:
+========================================
+
+Open browser console and run:
+  console.log(process.env.NEXT_PUBLIC_API_URL)
+
+Should show:
+  https://sera-inventory.com/api
+
+NOT:
+  http://localhost:5000/api
+
+========================================
+STILL NOT WORKING?
+========================================
+
+Try these:
+
+1. Hard refresh: Ctrl + Shift + R
+
+2. Disable cache in DevTools:
+   - Open DevTools (F12)
+   - Go to Network tab
+   - Check "Disable cache"
+
+3. Use different browser
+
+4. Check backend is running:
+   https://sera-inventory.com/api/health
+
+========================================
+
+Run: FORCE_FIX_API.bat
+
+========================================

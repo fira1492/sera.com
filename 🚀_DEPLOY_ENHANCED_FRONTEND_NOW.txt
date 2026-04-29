@@ -1,0 +1,92 @@
+🚀 DEPLOY ENHANCED SECURITY FRONTEND
+====================================
+
+YOU WANT: Live Attackers View + Attack Timeline
+CURRENT: Basic scanner only
+
+STEPS TO DEPLOY:
+----------------
+
+STEP 1: Rename File
+--------------------
+Location: client/app/admin/security/
+
+Action:
+1. Backup old version:
+   page.js → page_OLD.js
+
+2. Use enhanced version:
+   page_ENHANCED.js → page.js
+
+STEP 2: Build Frontend
+-----------------------
+Open terminal in client folder:
+
+cd client
+npm run build
+
+Wait for "Export successful" message.
+
+STEP 3: Upload to cPanel
+-------------------------
+Upload entire folder:
+client/out/*
+
+To:
+/public_html/
+
+Replace all files when asked.
+
+STEP 4: Test
+------------
+Visit: https://sera-inventory.com/admin/security
+
+You'll now see:
+✅ 3 tabs at the top
+✅ Scanner tab (what you have now)
+✅ Live Attackers tab (NEW!)
+✅ Attack Timeline tab (NEW!)
+
+WHAT YOU'LL GET:
+----------------
+
+TAB 1: Scanner
+- Security score
+- Grade (A-F)
+- Issues list
+- Recommendations
+
+TAB 2: Live Attackers 👈 THIS!
+- Blocked IPs count
+- High risk IPs count
+- Medium risk IPs count
+- List of all blocked IPs with:
+  • IP address
+  • Risk score (0-100)
+  • Risk level (Critical/High/Medium/Low)
+  • Why they were blocked
+  • When they were blocked
+  • Attack reasons
+- Auto-refresh every 10 seconds
+
+TAB 3: Attack Timeline
+- 24-hour attack graph
+- Hourly breakdown
+- Attack type visualization:
+  • Brute force attempts
+  • SQL/XSS attempts
+  • Request flooding
+  • Other attacks
+- Visual progress bars
+
+DO THIS NOW:
+------------
+□ cd client/app/admin/security
+□ mv page.js page_OLD.js
+□ mv page_ENHANCED.js page.js
+□ cd ../../..
+□ npm run build
+□ Upload client/out/* to /public_html/
+□ Visit site and see 3 tabs!
+
+THAT'S IT! 🎉

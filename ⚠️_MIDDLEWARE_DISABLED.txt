@@ -1,0 +1,77 @@
+========================================
+   MIDDLEWARE DISABLED FOR STATIC EXPORT
+========================================
+
+WHAT HAPPENED:
+- Added output: 'export' to next.config.js
+- Renamed middleware.js to middleware.js.disabled
+- This allows static export to work
+
+WHY:
+Next.js middleware requires a server and cannot work 
+with static export (output: 'export').
+
+IMPACT:
+❌ No automatic redirect to /login for protected routes
+❌ Authentication checks happen client-side only
+
+PROTECTED ROUTES (No longer auto-protected):
+- /dashboard
+- /admin
+- /agent
+- /pos
+- /settings
+- /returns
+- /sales
+- /subscription
+- /payment
+
+WORKAROUND:
+Each protected page should check authentication:
+
+```javascript
+'use client';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+
+export default function ProtectedPage() {
+    const router = useRouter();
+    
+    useEffect(() => {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            router.push('/login');
+        }
+    }, [router]);
+    
+    // Rest of component...
+}
+```
+
+ALTERNATIVE SOLUTIONS:
+
+1. Keep middleware (Remove output: 'export'):
+   - Requires Node.js server
+   - Better security
+   - Server-side routing
+
+2. Use static export (Current):
+   - No server needed
+   - Client-side auth checks
+   - Easier deployment
+
+TO RE-ENABLE MIDDLEWARE:
+1. Remove output: 'export' from next.config.js
+2. Rename middleware.js.disabled back to middleware.js
+3. Restart dev server
+
+========================================
+CURRENT CONFIGURATION: STATIC EXPORT
+========================================
+
+✅ output: 'export' enabled
+✅ Middleware disabled
+✅ Static files will be in /out folder
+✅ Can deploy to any static host
+
+========================================

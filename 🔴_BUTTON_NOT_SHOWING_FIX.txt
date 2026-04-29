@@ -1,0 +1,193 @@
+================================================================================
+                    BUTTON NOT SHOWING - FIX NOW
+================================================================================
+
+PROBLEM:
+--------
+"View Shop & More Products" button is not appearing on product cards.
+
+CAUSE:
+------
+The old search page file is still being used.
+The new enhanced page (page_NEW.js) was not deployed.
+
+SOLUTION:
+---------
+Replace the old file with the new one and rebuild.
+
+================================================================================
+                        STEP-BY-STEP FIX
+================================================================================
+
+STEP 1: Replace the Search Page File (1 min)
+---------------------------------------------
+On your computer:
+
+1. Navigate to: client/app/search/
+2. You should see TWO files:
+   - page.js (OLD - currently deployed)
+   - page_NEW.js (NEW - has the button)
+
+3. Delete page.js
+4. Rename page_NEW.js to page.js
+
+OR use command:
+cd client/app/search
+del page.js
+ren page_NEW.js page.js
+
+STEP 2: Rebuild Frontend (2 min)
+---------------------------------
+cd client
+npm run build
+
+This creates: client/out/ folder with the new page
+
+STEP 3: Upload to cPanel (5 min)
+---------------------------------
+1. Open cPanel → File Manager
+2. Navigate to: public_html/
+3. Delete ALL files in public_html/
+4. Upload ALL files from: client/out/
+5. Make sure to upload the CONTENTS of out/, not the out/ folder itself
+
+STEP 4: Clear Browser Cache (1 min)
+------------------------------------
+1. Press Ctrl + Shift + Delete
+2. Select "All time"
+3. Check "Cached images and files"
+4. Click "Clear data"
+
+OR use Incognito mode:
+Ctrl + Shift + N
+
+STEP 5: Test (1 min)
+--------------------
+1. Go to: https://sera-inventory.com/search
+2. Search for products
+3. Look at any product card
+4. You should now see "View Shop & More Products" button
+5. It should be above the "Get Directions" button
+
+================================================================================
+                        VERIFICATION
+================================================================================
+
+The button should appear like this:
+
+Product Card:
+┌─────────────────────────────┐
+│ [Product Image]             │
+├─────────────────────────────┤
+│ Product Name                │
+│ Category                    │
+│ 1000 ETB                    │
+│ In Stock                    │
+├─────────────────────────────┤
+│ 🏪 Shop Name                │
+│ 📍 Address                  │
+│ 📞 Phone                    │
+│ 🕐 Hours                    │
+├─────────────────────────────┤
+│ [View Shop & More Products] │ ← NEW BUTTON HERE
+│ [Get Directions]            │
+└─────────────────────────────┘
+
+================================================================================
+                        IF STILL NOT SHOWING
+================================================================================
+
+Check 1: Did you replace the file?
+-----------------------------------
+Open: client/app/search/page.js
+Search for: "View Shop & More Products"
+Should find it in the code
+
+If NOT found:
+- You didn't replace the file
+- Go back to STEP 1
+
+Check 2: Did you rebuild?
+--------------------------
+Check if: client/out/ folder exists
+Check if: client/out/ has recent timestamp
+
+If NOT:
+- Run: npm run build
+- Wait for it to complete
+
+Check 3: Did you upload correctly?
+-----------------------------------
+In cPanel File Manager:
+- Navigate to: public_html/search/
+- Check file timestamps
+- Should be recent (today's date)
+
+If NOT:
+- Re-upload client/out/ contents
+- Make sure to upload CONTENTS, not the folder
+
+Check 4: Browser cache?
+------------------------
+- Use Incognito mode (Ctrl + Shift + N)
+- Or clear cache completely
+- Hard refresh (Ctrl + F5)
+
+================================================================================
+                        QUICK TEST
+================================================================================
+
+To verify the NEW file is being used:
+
+1. Open browser console (F12)
+2. Go to: https://sera-inventory.com/search
+3. In console, type:
+   document.body.innerHTML.includes("View Shop")
+4. Should return: true
+
+If returns false:
+- Old file still deployed
+- Repeat STEP 3 (upload)
+
+================================================================================
+                        ALTERNATIVE METHOD
+================================================================================
+
+If above doesn't work, try this:
+
+1. Open: client/app/search/page_NEW.js
+2. Copy ALL the content (Ctrl+A, Ctrl+C)
+3. Open: client/app/search/page.js
+4. Delete ALL content
+5. Paste the new content (Ctrl+V)
+6. Save
+7. Run: npm run build
+8. Upload client/out/ to public_html/
+
+================================================================================
+                        SUMMARY
+================================================================================
+
+The button is in page_NEW.js but you're still using page.js
+
+Fix:
+1. Replace page.js with page_NEW.js
+2. Rebuild (npm run build)
+3. Upload client/out/ to public_html/
+4. Clear cache
+5. Test
+
+Time: 10 minutes
+
+================================================================================
+
+DO THIS NOW:
+1. cd client/app/search
+2. del page.js
+3. ren page_NEW.js page.js
+4. cd ../..
+5. npm run build
+6. Upload client/out/ to cPanel
+7. Clear cache and test
+
+================================================================================

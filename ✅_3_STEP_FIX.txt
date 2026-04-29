@@ -1,0 +1,36 @@
+✅ 3-STEP FIX FOR USER ACTIVITY TRACKING
+=========================================
+
+STEP 1: CREATE TABLE
+--------------------
+□ Open phpMyAdmin
+□ Select your database (serainve_sera_inventory)
+□ Click "SQL" tab
+□ Copy SQL from: 🔧_CREATE_USER_ACTIVITY_TABLE_FIXED.sql
+□ Click "Go"
+□ Should see: "User activity table created successfully!"
+
+STEP 2: UPLOAD FILE
+-------------------
+□ Open cPanel File Manager
+□ Go to: /public_html/backend/middleware/
+□ Upload: deploy_package/backend/middleware/rateLimiter.js
+□ REPLACE the existing file when asked
+
+STEP 3: RESTART BACKEND
+-----------------------
+□ Go to cPanel → Setup Node.js App
+□ Find your backend app
+□ Click "Restart"
+□ Wait for "Running" status
+
+DONE! 🎉
+--------
+Now test:
+1. Clear browser cache (Ctrl+Shift+Delete)
+2. Log in to your account
+3. Visit some pages
+4. Go to Admin → Analytics → Registered Users tab
+5. You should see your activity!
+
+NO MORE 429 ERRORS! ✅

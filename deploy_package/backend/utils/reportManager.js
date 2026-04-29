@@ -38,11 +38,10 @@ const getShopStats = async (shopId, days) => {
         // 1. Revenue & Orders
         const [revenueData] = await db.pool.query(
             `SELECT
-                (COALESCE(SUM(total_amount), 0) -
-                COALESCE((SELECT SUM(refund_amount) FROM returns WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND sale_id IS NULL AND created_at >= ?), 0)) as revenue,
-                COUNT(*) as orders 
+                (COALESCE(SUM(total_amount - refunded_amount), 0)) as revenue,
+                (SELECT COUNT(*) FROM sales WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND status != 'returned' AND created_at >= ?) as orders 
              FROM sales 
-             WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND created_at >= ? `,
+             WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND status != 'returned' AND created_at >= ? `,
             complexParams
         );
 
@@ -50,10 +49,10 @@ const getShopStats = async (shopId, days) => {
         const [itemData] = await db.pool.query(
             `SELECT
                 (COALESCE(SUM(si.quantity), 0) -
-                COALESCE((SELECT SUM(quantity) FROM returns WHERE ${shopId ? 'shop_id = ?' : '1=1'} AND sale_id IS NULL AND created_at >= ?), 0)) as itemsSold
+                COALESCE((SELECT SUM(quantity) FROM returns r JOIN sales s ON r.sale_id = s.id WHERE ${shopId ? 'r.shop_id = ?' : '1=1'} AND s.status != 'returned' AND r.created_at >= ?), 0)) as itemsSold
              FROM sale_items si
              JOIN sales s ON si.sale_id = s.id
-             WHERE ${shopId ? 's.shop_id = ?' : '1=1'} AND s.created_at >= ? `,
+             WHERE ${shopId ? 's.shop_id = ?' : '1=1'} AND s.status != 'returned' AND s.created_at >= ? `,
             complexParams
         );
 
@@ -78,16 +77,28 @@ const getShopStats = async (shopId, days) => {
         let expiringSoonCount = 0;
         let expiredItems = [];
         let expiringItems = [];
+        let shopName = 'Global System';
 
         if (shopId) {
+            // Get Shop Name
+            const [shopInfo] = await db.pool.query('SELECT name FROM shops WHERE id = ?', [shopId]);
+            shopName = shopInfo[0] ? shopInfo[0].name : 'Unknown Shop';
+
             // Total Profit (All Time)
             const [profitData] = await db.pool.query(
                 `SELECT 
-                    (COALESCE(SUM(si.quantity * (si.price_at_sale - COALESCE(si.purchase_price, 0))), 0) - 
-                     COALESCE((SELECT SUM(refund_amount) FROM returns WHERE shop_id = ? AND sale_id IS NULL), 0)) as totalProfit
-                 FROM sales s 
-                 LEFT JOIN sale_items si ON s.id = si.sale_id 
-                 WHERE s.shop_id = ?`,
+                    (
+                        (SELECT COALESCE(SUM(si.quantity * (si.price_at_sale - COALESCE(si.purchase_price, 0))), 0)
+                         FROM sale_items si
+                         JOIN sales s ON si.sale_id = s.id
+                         WHERE s.shop_id = ? AND s.status != 'returned')
+                        -
+                        (SELECT COALESCE(SUM(r.quantity * (si.price_at_sale - COALESCE(si.purchase_price, 0))), 0)
+                         FROM returns r
+                         JOIN sale_items si ON r.sale_id = si.sale_id AND r.product_id = si.product_id
+                         JOIN sales s ON r.sale_id = s.id
+                         WHERE r.shop_id = ? AND s.status != 'returned')
+                    ) as totalProfit`,
                 [shopId, shopId]
             );
             totalProfit = parseFloat(getVal(profitData[0], 'totalProfit'));
@@ -137,6 +148,7 @@ const getShopStats = async (shopId, days) => {
         }
 
         return {
+            shopName,
             revenue: parseFloat(getVal(revenueData[0], 'revenue')),
             orders: getVal(revenueData[0], 'orders'),
             itemsSold: parseFloat(getVal(itemData[0], 'itemsSold')),
@@ -157,58 +169,83 @@ const getShopStats = async (shopId, days) => {
 };
 
 const scheduleReports = () => {
-    // 1. Daily Report at 3:00 PM (15:00)
-    cron.schedule('0 15 * * *', async () => {
-        console.log('⏰ Running Daily Reports...');
-        const [shops] = await db.pool.query(
-            'SELECT u.shop_id, u.telegram_chat_id FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND u.telegram_notifications = 1 AND r.name IN ("Shop Owner", "Admin")'
-        );
+    // Helper query to find ALL shops for owners with Telegram enabled
+    // This ensures owners of multiple shops get reports for EACH shop, not just their active login shop
+    const getReportReceiversQuery = `
+        SELECT s.id as shop_id, s.name as shop_name, u.telegram_chat_id, u.name as owner_name 
+        FROM shops s 
+        JOIN users u ON s.owner_id = u.id 
+        WHERE u.telegram_chat_id IS NOT NULL 
+        AND u.telegram_notifications = 1 
+        AND s.subscription_status IN ('active', 'trial', 'paid') 
+    `;
 
-        for (const shop of shops) {
-            const stats = await getShopStats(shop.shop_id, 1);
-            if (stats) {
-                await sendDailySalesReport(shop.telegram_chat_id, stats);
+    // 1. Daily Report at 8:30 PM (20:30)
+    cron.schedule('30 20 * * *', async () => {
+        console.log('⏰ Running Daily Reports...');
+        try {
+            const [shops] = await db.pool.query(getReportReceiversQuery);
+
+            for (const shop of shops) {
+                const stats = await getShopStats(shop.shop_id, 1);
+                if (stats) {
+                    await sendDailySalesReport(shop.telegram_chat_id, stats);
+                }
             }
+        } catch (error) {
+            console.error('Error running daily reports:', error);
         }
+    }, {
+        scheduled: true,
+        timezone: "Africa/Addis_Ababa"
     });
 
-    // 2. Weekly Report every Sunday at 2:00 PM (14:00)
-    cron.schedule('0 14 * * 0', async () => {
+    // 2. Weekly Report every Sunday at 4:30 PM (16:30)
+    cron.schedule('30 16 * * 0', async () => {
         console.log('⏰ Running Weekly Reports...');
-        const [shops] = await db.pool.query(
-            'SELECT u.shop_id, u.telegram_chat_id FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND u.telegram_notifications = 1 AND r.name IN ("Shop Owner", "Admin")'
-        );
+        try {
+            const [shops] = await db.pool.query(getReportReceiversQuery);
 
-        for (const shop of shops) {
-            const stats = await getShopStats(shop.shop_id, 7);
-            if (stats) {
-                await sendWeeklySalesReport(shop.telegram_chat_id, stats);
+            for (const shop of shops) {
+                const stats = await getShopStats(shop.shop_id, 7);
+                if (stats) {
+                    await sendWeeklySalesReport(shop.telegram_chat_id, stats);
+                }
             }
+        } catch (error) {
+            console.error('Error running weekly reports:', error);
         }
+    }, {
+        scheduled: true,
+        timezone: "Africa/Addis_Ababa"
     });
 
     // 3. Monthly Report on the 1st of every month at 3:00 PM (15:00)
     cron.schedule('0 15 1 * *', async () => {
         console.log('⏰ Running Monthly Reports...');
-        const [shops] = await db.pool.query(
-            'SELECT u.shop_id, u.telegram_chat_id FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND u.telegram_notifications = 1 AND r.name IN ("Shop Owner", "Admin")'
-        );
+        try {
+            const [shops] = await db.pool.query(getReportReceiversQuery);
 
-        for (const shop of shops) {
-            const stats = await getShopStats(shop.shop_id, 30);
-            if (stats) {
-                await sendMonthlySalesReport(shop.telegram_chat_id, stats);
+            for (const shop of shops) {
+                const stats = await getShopStats(shop.shop_id, 30);
+                if (stats) {
+                    await sendMonthlySalesReport(shop.telegram_chat_id, stats);
+                }
             }
+        } catch (error) {
+            console.error('Error running monthly reports:', error);
         }
+    }, {
+        scheduled: true,
+        timezone: "Africa/Addis_Ababa"
     });
 
-    // 4. Expiration Alerts at 08:30 AM (Keeping separate more frequent check)
+    // 4. Expiration Alerts at 08:30 AM
     cron.schedule('30 8 * * *', async () => {
         console.log('⏰ Running Expiration Checks...');
         try {
-            const [users] = await db.pool.query(
-                'SELECT u.shop_id, u.telegram_chat_id, u.name FROM users u JOIN roles r ON u.role_id = r.id WHERE u.telegram_chat_id IS NOT NULL AND u.telegram_notifications = 1 AND r.name IN ("Shop Owner", "Admin")'
-            );
+            // Using the same query pattern to ensure we check every shop
+            const [shops] = await db.pool.query(getReportReceiversQuery);
 
             // Calculate dates
             const today = new Date();
@@ -218,7 +255,7 @@ const scheduleReports = () => {
             const formattedToday = today.toISOString().split('T')[0];
             const formattedFuture = future.toISOString().split('T')[0];
 
-            for (const user of users) {
+            for (const shop of shops) {
                 const [expiringProducts] = await db.pool.query(
                     `SELECT p.name, i.quantity, i.expiry_date 
                      FROM products p 
@@ -227,11 +264,11 @@ const scheduleReports = () => {
                      AND i.expiry_date IS NOT NULL 
                      AND i.expiry_date <= ? 
                      AND i.expiry_date >= ?`,
-                    [user.shop_id, formattedFuture, formattedToday]
+                    [shop.shop_id, formattedFuture, formattedToday]
                 );
 
                 if (expiringProducts.length > 0) {
-                    let message = `⚠️ *Expiration Alert* ⚠️\n\nHi ${user.name}, the following items are expiring soon (next 7 days):\n\n`;
+                    let message = `⚠️ *EXPIRATION ALERT - ${shop.shop_name.toUpperCase()}* ⚠️\n\nHi ${shop.owner_name}, the following items are expiring soon (next 7 days):\n\n`;
 
                     expiringProducts.forEach(p => {
                         const date = new Date(p.expiry_date).toLocaleDateString();
@@ -240,12 +277,15 @@ const scheduleReports = () => {
 
                     message += `Please check your dashboard for details.`;
 
-                    await sendCustomNotification(user.telegram_chat_id, message);
+                    await sendCustomNotification(shop.telegram_chat_id, message);
                 }
             }
         } catch (error) {
             console.error('Error running expiration checks:', error);
         }
+    }, {
+        scheduled: true,
+        timezone: "Africa/Addis_Ababa"
     });
 
     console.log('📅 Telegram Report Schedules Initialized');

@@ -29,10 +29,44 @@ exports.createReturn = async (req, res) => {
 
         const productName = products[0].name;
 
-        // 2. Insert return record
+        // 2. If it's linked to a sale, check original quantity and previous returns
+        if (sale_id) {
+            // Get original quantity sold
+            const [saleItems] = await connection.query(
+                'SELECT quantity FROM sale_items WHERE sale_id = ? AND product_id = ?',
+                [sale_id, product_id]
+            );
+
+            if (saleItems.length === 0) {
+                await connection.rollback();
+                return res.status(400).json({ success: false, message: 'This product was not part of the original sale' });
+            }
+
+            const originalQty = saleItems[0].quantity;
+
+            // Get total already returned for this specific item in this sale
+            const [alreadyReturned] = await connection.query(
+                'SELECT SUM(quantity) as total_returned FROM returns WHERE sale_id = ? AND product_id = ?',
+                [sale_id, product_id]
+            );
+
+            const returnedQty = parseFloat(alreadyReturned[0].total_returned || 0);
+            const remainingQty = originalQty - returnedQty;
+
+            if (remainingQty <= 0) {
+                await connection.rollback();
+                return res.status(400).json({ success: false, message: 'This product has already been fully returned for this sale.' });
+            }
+
+            if (quantity > remainingQty) {
+                await connection.rollback();
+                return res.status(400).json({ success: false, message: `Only ${remainingQty} items remaining to return. You cannot return ${quantity}.` });
+            }
+        }
+
+        // 3. Insert return record
         const [returnResult] = await connection.query(
-            `INSERT INTO returns (shop_id, sale_id, product_id, quantity, refund_amount, reason, "condition", processed_by) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            "INSERT INTO returns (shop_id, sale_id, product_id, quantity, refund_amount, reason, `condition`, processed_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             [shopId, sale_id || null, product_id, quantity, refund_amount || 0, reason || 'No reason provided', condition || 'restockable', userId]
         );
 
@@ -40,17 +74,35 @@ exports.createReturn = async (req, res) => {
 
         // 3. Update Original Sale (Financial Adjustment)
         if (sale_id) {
-            // Subtract refund amount from total revenue
-            await connection.query(
-                'UPDATE sales SET total_amount = total_amount - ? WHERE id = ? AND shop_id = ?',
-                [refund_amount || 0, sale_id, shopId]
+            // Get original sale details to determine new status
+            const [sales] = await connection.query(
+                'SELECT total_amount, refunded_amount FROM sales WHERE id = ?',
+                [sale_id]
             );
 
-            // Reduce items sold count in the sale items table (for profit/volume analytics)
-            await connection.query(
-                'UPDATE sale_items SET quantity = quantity - ? WHERE sale_id = ? AND product_id = ?',
-                [quantity, sale_id, product_id]
-            );
+            if (sales.length > 0) {
+                const sale = sales[0];
+                const newRefundedAmount = parseFloat(sale.refunded_amount || 0) + parseFloat(refund_amount || 0);
+                let newStatus = 'partially_returned';
+
+                // If total refunded is >= original total, mark as fully returned
+                if (newRefundedAmount >= (sale.total_amount - 0.01)) {
+                    newStatus = 'returned';
+                } else {
+                    newStatus = 'partially_returned';
+                }
+
+                // Update sale status and refunded amount
+                await connection.query(
+                    'UPDATE sales SET refunded_amount = ?, status = ? WHERE id = ? AND shop_id = ?',
+                    [newRefundedAmount, newStatus, sale_id, shopId]
+                );
+            }
+
+            // Note: We used to subtract quantity from sale_items, 
+            // but for history/reporting it's better to keep original sale items 
+            // and just track the return in the returns table and sale.status.
+            // Dashboard queries will now handle the subtraction.
         }
 
         // 4. Update Inventory if restockable

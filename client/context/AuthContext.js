@@ -14,15 +14,26 @@ export function AuthProvider({ children }) {
     const router = useRouter();
 
     useEffect(() => {
-        const token = localStorage.getItem('token');
-        const savedUser = localStorage.getItem('user');
+        const checkAuth = async () => {
+            const token = localStorage.getItem('token');
+            const savedUser = localStorage.getItem('user');
 
-        if (token && savedUser) {
-            setUser(JSON.parse(savedUser));
-            // Sync with backend to get latest shop/subscription status
-            refreshProfile();
-        }
-        setLoading(false);
+            if (token && savedUser) {
+                try {
+                    setUser(JSON.parse(savedUser));
+                    // Sync with backend to get latest shop/subscription status
+                    await refreshProfile();
+                } catch (error) {
+                    console.error('Auth check failed:', error);
+                    // Clear invalid data
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                }
+            }
+            setLoading(false);
+        };
+
+        checkAuth();
     }, []);
 
     const login = async (email, password) => {
@@ -122,18 +133,17 @@ export function AuthProvider({ children }) {
                     return true;
                 }
 
-                // Redirect based on role (Forcing Hard Redirect to bypass soft-routing 404s)
-                if (typeof window !== 'undefined') {
-                    if (data.user.role === 'Admin') {
-                        window.location.href = '/admin';
-                    } else if (data.user.role === 'Agent') {
-                        window.location.href = '/agent';
-                    } else if (data.user.role === 'Shop Owner') {
-                        window.location.href = '/dashboard';
-                    } else {
-                        window.location.href = '/pos';
-                    }
+                // Redirect based on role using router.push (no page reload)
+                if (data.user.role === 'Admin') {
+                    router.push('/admin');
+                } else if (data.user.role === 'Agent') {
+                    router.push('/agent');
+                } else if (data.user.role === 'Shop Owner') {
+                    router.push('/dashboard');
+                } else {
+                    router.push('/pos');
                 }
+                
                 return true;
             }
         } catch (error) {
@@ -207,6 +217,15 @@ export function AuthProvider({ children }) {
             }
         } catch (error) {
             console.error('Failed to refresh profile', error);
+            // If token is invalid, clear auth and redirect to login
+            if (error.response?.status === 401) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                setUser(null);
+                if (typeof document !== 'undefined') {
+                    document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+                }
+            }
         }
         return null;
     };

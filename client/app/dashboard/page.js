@@ -36,7 +36,8 @@ import {
     Clock,
     RotateCcw,
     Store,
-    Check
+    Check,
+    Settings
 } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useSettings } from '@/context/SettingsContext';
@@ -74,6 +75,7 @@ export default function ShopDashboard() {
         quantity: '',
         low_stock_threshold: '10',
         expiry_date: '',
+        image_url: ''
     });
     const [staffForm, setStaffForm] = useState({
         name: '',
@@ -131,9 +133,15 @@ export default function ShopDashboard() {
             // Check if there are new broadcasts
             if (broadcasts && broadcasts.length > 0) {
                 const lastSeenId = localStorage.getItem('last_seen_broadcast_id');
-                if (lastSeenId !== broadcasts[0].id.toString()) {
+                const latestBroadcastId = broadcasts[0].id.toString();
+                // Only show badge if there's a NEW broadcast (higher ID than last seen)
+                if (!lastSeenId || parseInt(latestBroadcastId) > parseInt(lastSeenId)) {
                     setHasUnreadBroadcasts(true);
+                } else {
+                    setHasUnreadBroadcasts(false);
                 }
+            } else {
+                setHasUnreadBroadcasts(false);
             }
 
             if (user.role === 'Shop Owner' || user.role === 'Admin') {
@@ -363,6 +371,7 @@ export default function ShopDashboard() {
             quantity: product.quantity || 0,
             low_stock_threshold: product.low_stock_threshold || 10,
             expiry_date: formattedExpiry,
+            image_url: product.image_url || ''
         });
         setShowAddProduct(true);
     };
@@ -379,6 +388,7 @@ export default function ShopDashboard() {
             quantity: '',
             low_stock_threshold: '10',
             expiry_date: '',
+            image_url: ''
         });
     };
 
@@ -449,7 +459,7 @@ export default function ShopDashboard() {
                         </button>
                     </div>
 
-                    <nav className="space-y-1 flex-1 overflow-y-auto no-scrollbar w-full">
+                    <nav className="space-y-1 flex-1 overflow-y-auto pr-2 w-full" style={{scrollbarWidth: 'thin', scrollbarColor: theme === 'light' ? '#cbd5e1 #f1f5f9' : '#4b5563 #1e293b'}}>
                         {/* Shop Switcher */}
                         {user?.role === 'Shop Owner' && (
                             <div className="mb-6 px-2">
@@ -509,6 +519,9 @@ export default function ShopDashboard() {
                                 <SidebarLink icon={Users} label={t('add_staff')} onClick={handleOpenAddStaff} variant="indigo" collapsed={isSidebarCollapsed} />
                                 <SidebarLink icon={Send} label={t('telegram')} onClick={() => router.push('/settings/telegram')} collapsed={isSidebarCollapsed} />
                                 <SidebarLink icon={Edit} label="Receipt Designer" onClick={() => router.push('/settings/receipt')} collapsed={isSidebarCollapsed} />
+                                
+                                {!isSidebarCollapsed && <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mt-8 mb-3 px-2">Settings</div>}
+                                <SidebarLink icon={Settings} label="Shop Settings" onClick={() => router.push('/settings/shop')} variant="emerald" collapsed={isSidebarCollapsed} />
                             </>
                         )}
                     </nav>
@@ -703,6 +716,7 @@ export default function ShopDashboard() {
                                     <SidebarLink icon={Users} label={t('staff_management')} onClick={() => { handleOpenAddStaff(); setShowMobileMenu(false); }} />
                                     <SidebarLink icon={Send} label={t('telegram')} onClick={() => { router.push('/settings/telegram'); setShowMobileMenu(false); }} />
                                     <SidebarLink icon={Edit} label={t('receipt_setup')} onClick={() => { router.push('/settings/receipt'); setShowMobileMenu(false); }} />
+                                    <SidebarLink icon={Settings} label="Shop Settings" onClick={() => { router.push('/settings/shop'); setShowMobileMenu(false); }} variant="emerald" />
                                 </div>
                             </div>
                         </div>
@@ -1163,44 +1177,47 @@ export default function ShopDashboard() {
                                 <tbody className={`divide-y ${theme === 'light' ? 'divide-slate-100' : 'divide-white/5'}`}>
                                     {products
                                         .filter(p => {
+                                            // Safety check: skip products with missing critical data
+                                            if (!p || !p.name || !p.category) return false;
+                                            
                                             const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                                                 p.barcode?.includes(searchTerm) ||
                                                 p.category.toLowerCase().includes(searchTerm.toLowerCase());
                                             const matchesCategory = !filters.category || p.category === filters.category;
-                                            const matchesPrice = parseFloat(p.price) <= filters.maxPrice;
+                                            const matchesPrice = parseFloat(p.price || 0) <= filters.maxPrice;
                                             const matchesStock = filters.stock === 'all' ||
-                                                (filters.stock === 'low' && p.quantity <= p.low_stock_threshold) ||
-                                                (filters.stock === 'out' && p.quantity <= 0);
+                                                (filters.stock === 'low' && (p.quantity || 0) <= (p.low_stock_threshold || 10)) ||
+                                                (filters.stock === 'out' && (p.quantity || 0) <= 0);
                                             return matchesSearch && matchesCategory && matchesPrice && matchesStock;
                                         })
                                         .map((product) => (
                                             <tr key={product.id} className={`group transition-all ${theme === 'light' ? 'hover:bg-slate-50' : 'hover:bg-white/5'}`}>
                                                 <td className="py-5 px-6">
-                                                    <p className="text-sm font-bold">{product.name}</p>
+                                                    <p className="text-sm font-bold">{product.name || 'Unnamed Product'}</p>
                                                     {product.barcode && <p className={`text-[10px] font-mono tracking-tighter ${theme === 'light' ? 'text-slate-400' : 'text-indigo-300/60'}`}>SKU: {product.barcode}</p>}
                                                 </td>
                                                 <td className="py-5 px-6">
                                                     <span className={`text-xs font-medium px-2 py-1 rounded border ${theme === 'light'
                                                         ? 'bg-indigo-50 text-indigo-700 border-indigo-100'
                                                         : 'bg-indigo-500/10 text-indigo-200/80 border-indigo-500/20'
-                                                        }`}>{product.category}</span>
+                                                        }`}>{product.category || 'Uncategorized'}</span>
                                                 </td>
                                                 <td className="py-5 px-6">
                                                     <p className={`text-sm font-black ${theme === 'light' ? 'text-indigo-600' : 'text-emerald-400'}`}>
-                                                        {parseFloat(product.price).toLocaleString()} <span className="text-[10px]">{t('etb')}</span>
+                                                        {parseFloat(product.price || 0).toLocaleString()} <span className="text-[10px]">{t('etb')}</span>
                                                     </p>
                                                 </td>
                                                 <td className="py-5 px-6 hidden md:table-cell">
                                                     <p className={`text-sm font-black text-emerald-500`}>
-                                                        +{(parseFloat(product.price) - parseFloat(product.purchase_price || 0)).toLocaleString()} <span className="text-[10px]">{t('etb')}</span>
+                                                        +{(parseFloat(product.price || 0) - parseFloat(product.purchase_price || 0)).toLocaleString()} <span className="text-[10px]">{t('etb')}</span>
                                                     </p>
                                                 </td>
                                                 <td className="py-5 px-6 text-center">
-                                                    <span className={`inline-block px-4 py-1 text-xs font-black rounded-full uppercase tracking-tighter ${product.quantity <= product.low_stock_threshold
+                                                    <span className={`inline-block px-4 py-1 text-xs font-black rounded-full uppercase tracking-tighter ${(product.quantity || 0) <= (product.low_stock_threshold || 10)
                                                         ? 'bg-rose-500/20 text-rose-500 border border-rose-500/30'
                                                         : (theme === 'light' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30')
                                                         }`}>
-                                                        {product.quantity} {t('items')}
+                                                        {product.quantity || 0} {t('items')}
                                                     </span>
                                                 </td>
                                                 <td className="py-5 px-6 text-right">
@@ -1388,6 +1405,73 @@ export default function ShopDashboard() {
                                 }`}
                             placeholder="Detailed specifications of the asset listing..."
                         />
+                    </div>
+
+                    {/* Product Image Upload (Optional) */}
+                    <div className="space-y-3 animate-slide-up delay-250">
+                        <label className={`block text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-500' : 'text-indigo-400'}`}>
+                            Product Image (Optional)
+                        </label>
+                        <div className="flex items-center gap-4">
+                            {productForm.image_url && (
+                                <img 
+                                    src={productForm.image_url} 
+                                    alt="Product preview" 
+                                    className="w-24 h-24 object-cover rounded-xl border-2 border-indigo-500"
+                                />
+                            )}
+                            <label className={`flex-1 cursor-pointer px-6 py-4 border-2 border-dashed rounded-2xl transition-all hover:border-indigo-500 ${theme === 'light' ? 'border-slate-300 hover:bg-slate-50' : 'border-white/20 hover:bg-white/5'}`}>
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={async (e) => {
+                                        const file = e.target.files[0];
+                                        if (!file) return;
+                                        
+                                        // Validate file size (5MB)
+                                        if (file.size > 5 * 1024 * 1024) {
+                                            toast.error('Image must be less than 5MB');
+                                            return;
+                                        }
+                                        
+                                        try {
+                                            const formData = new FormData();
+                                            formData.append('file', file);
+                                            
+                                            toast.loading('Uploading image...');
+                                            const response = await api.post('/shop/upload', formData, {
+                                                headers: { 'Content-Type': 'multipart/form-data' }
+                                            });
+                                            
+                                            toast.dismiss();
+                                            toast.success('Image uploaded!');
+                                            setProductForm({ ...productForm, image_url: response.data.url });
+                                        } catch (error) {
+                                            toast.dismiss();
+                                            toast.error('Failed to upload image');
+                                        }
+                                    }}
+                                    className="hidden"
+                                />
+                                <div className="text-center">
+                                    <p className={`font-bold ${theme === 'light' ? 'text-slate-700' : 'text-white'}`}>
+                                        📸 Click to upload image
+                                    </p>
+                                    <p className={`text-xs mt-1 ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>
+                                        PNG, JPG up to 5MB
+                                    </p>
+                                </div>
+                            </label>
+                            {productForm.image_url && (
+                                <button
+                                    type="button"
+                                    onClick={() => setProductForm({ ...productForm, image_url: '' })}
+                                    className="px-4 py-2 bg-red-500 text-white rounded-xl hover:bg-red-600 transition"
+                                >
+                                    Remove
+                                </button>
+                            )}
+                        </div>
                     </div>
 
                     <div className="flex gap-4 pt-4 animate-slide-up delay-300">

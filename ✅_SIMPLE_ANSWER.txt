@@ -1,0 +1,75 @@
+✅ SIMPLE ANSWER - WHERE IS THE ATTACKERS VIEW?
+================================================
+
+QUESTION:
+---------
+"Where is the frontend to see the attackers view?"
+
+ANSWER:
+-------
+It's in: client/app/admin/security/page_ENHANCED.js
+
+But it's NOT deployed yet!
+
+Your site is currently using: page.js (old version)
+You need to use: page_ENHANCED.js (new version with attackers view)
+
+
+HOW TO DEPLOY IT:
+-----------------
+
+Step 1: Rename File
+-------------------
+Location: client/app/admin/security/
+
+Rename:
+page_ENHANCED.js → page.js
+
+(This replaces the old version)
+
+
+Step 2: Build Frontend
+----------------------
+cd client
+npm run build
+
+
+Step 3: Upload to cPanel
+-------------------------
+Upload: client/out/*
+To: /public_html/
+
+
+Step 4: Visit Site
+------------------
+https://sera-inventory.com/admin/security
+
+You'll now see 3 tabs:
+1. Scanner
+2. Live Attackers ← THIS ONE!
+3. Attack Timeline
+
+
+WHAT'S IN THE ATTACKERS VIEW:
+------------------------------
+✅ Blocked IPs list
+✅ Risk scores (0-100)
+✅ Why they were blocked
+✅ When they were blocked
+✅ Attack reasons
+✅ Real-time updates
+
+
+QUICK SUMMARY:
+--------------
+File: page_ENHANCED.js has the attackers view
+Action: Rename to page.js
+Build: npm run build
+Upload: client/out/* to cPanel
+Done! ✅
+
+
+THAT'S IT!
+----------
+The attackers view is already coded in page_ENHANCED.js
+You just need to deploy it!

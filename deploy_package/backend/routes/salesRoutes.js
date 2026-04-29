@@ -7,7 +7,7 @@ const { authenticate, authorize, checkSubscription } = require('../middleware/au
 router.use(authenticate, checkSubscription);
 
 // Sales operations
-router.post('/', authorize('Shop Owner', 'Cashier'), salesController.createSale);
+router.post('/', authorize('Shop Owner', 'Cashier', 'Waiter'), salesController.createSale);
 router.get('/', salesController.getSales);
 router.get('/analytics', salesController.getSalesAnalytics);
 router.get('/:id', salesController.getSaleDetails);

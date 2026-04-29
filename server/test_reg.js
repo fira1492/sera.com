@@ -1,5 +1,5 @@
 const axios = require('axios');
-const BASE_URL = 'http://localhost:5000/api';
+const BASE_URL = 'https://sera-inventory.com/api';
 
 async function test() {
     try {

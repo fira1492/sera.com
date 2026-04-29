@@ -169,11 +169,15 @@ const fixSchema = async () => {
                 ['Shop Owner', 'Owner of a grocery shop'],
                 ['Cashier', 'Staff member handling sales'],
                 ['Inventory Manager', 'Staff member managing inventory'],
-                ['Agent', 'Partner who refers shops']
+                ['Agent', 'Partner who refers shops'],
+                ['Waiter', 'Staff member for taking orders']
             ];
             for (const [name, desc] of roles) {
                 await runQuery(`INSERT INTO roles (name, description) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING`, [name, desc], `Role: ${name}`);
             }
+
+            // Business Type
+            await runQuery(`ALTER TABLE shops ADD COLUMN IF NOT EXISTS business_type VARCHAR(50) DEFAULT 'shop'`, [], 'Col: shops.business_type');
 
         } else {
             // MySQL Logic - Keep it as is for now
@@ -258,19 +262,30 @@ const fixSchema = async () => {
             await runQuery('ALTER TABLE shops ADD COLUMN receipt_header TEXT NULL', [], 'MySQL Shop header');
             await runQuery('ALTER TABLE shops ADD COLUMN receipt_footer TEXT NULL', [], 'MySQL Shop footer');
             await runQuery('ALTER TABLE shops ADD COLUMN logo_url TEXT NULL', [], 'MySQL Shop logo');
+            await runQuery("ALTER TABLE shops ADD COLUMN business_type ENUM('shop', 'cafe', 'hotel', 'resort', 'wholesaler') DEFAULT 'shop'", [], 'MySQL Shop Business Type');
 
             await runQuery('ALTER TABLE sales ADD COLUMN offline_id VARCHAR(255) UNIQUE', [], 'MySQL Sales offline');
+            await runQuery('ALTER TABLE sales ADD COLUMN original_total DECIMAL(20, 2) DEFAULT 0.00', [], 'MySQL Sales original_total');
+            await runQuery('ALTER TABLE sales ADD COLUMN discount_amount DECIMAL(20, 2) DEFAULT 0.00', [], 'MySQL Sales discount_amount');
+            await runQuery('ALTER TABLE sales ADD COLUMN customer_id INT NULL', [], 'MySQL Sales customer_id');
             await runQuery('ALTER TABLE users ADD COLUMN telegram_chat_id VARCHAR(100) NULL', [], 'MySQL User telegram_id');
             await runQuery('ALTER TABLE users ADD COLUMN telegram_notifications TINYINT(1) DEFAULT 1', [], 'MySQL User notifications');
             await runQuery('ALTER TABLE users ADD COLUMN otp_code VARCHAR(10) NULL', [], 'MySQL User OTP');
             await runQuery('ALTER TABLE users ADD COLUMN phone VARCHAR(20) NULL', [], 'MySQL User Phone');
             await runQuery('ALTER TABLE users ADD COLUMN status VARCHAR(20) DEFAULT "active"', [], 'MySQL User Status');
+            await runQuery("INSERT IGNORE INTO roles (name, description) VALUES ('Waiter', 'Staff member for taking orders')", [], 'MySQL Waiter Role');
 
             // Inventory & Product updates
             await runQuery('ALTER TABLE inventory ADD COLUMN expiry_date DATETIME NULL', [], 'MySQL Inventory Expiry');
             await runQuery('ALTER TABLE inventory ADD COLUMN low_stock_threshold INT DEFAULT 10', [], 'MySQL Inventory Threshold');
             await runQuery('ALTER TABLE sale_items ADD COLUMN purchase_price DECIMAL(20, 2) DEFAULT 0', [], 'MySQL Sale Items Purchase Price');
+            await runQuery('ALTER TABLE products ADD COLUMN purchase_price DECIMAL(20, 2) DEFAULT 0', [], 'MySQL Product Purchase Price');
             await runQuery('ALTER TABLE products ADD COLUMN expiry_date DATETIME NULL', [], 'MySQL Product Expiry');
+
+            // Returns support for Sales table
+            await runQuery("ALTER TABLE sales ADD COLUMN status ENUM('completed', 'returned', 'partially_returned') DEFAULT 'completed'", [], 'MySQL Sales status');
+            await runQuery("ALTER TABLE sales ADD COLUMN refunded_amount DECIMAL(10, 2) DEFAULT 0.00", [], 'MySQL Sales refunded_amount');
+            await runQuery("UPDATE sale_items si JOIN products p ON si.product_id = p.id SET si.purchase_price = p.purchase_price WHERE si.purchase_price = 0", [], 'MySQL Sync purchase_price');
         }
 
         console.log('✅ Schema Fixer completed successfully.');

@@ -2,6 +2,7 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const path = require('path');
 const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
@@ -16,29 +17,77 @@ const dashboardRoutes = require('./routes/dashboardRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const agentRoutes = require('./routes/agentRoutes');
 const returnsRoutes = require('./routes/returnsRoutes');
+const publicRoutes = require('./routes/publicRoutes');
+const securityRoutes = require('./routes/securityRoutes');
+const analyticsRoutes = require('./routes/analyticsRoutes');
 
-const { apiLimiter, authLimiter } = require('./middleware/rateLimiter');
+const { apiLimiter, authLimiter, paymentLimiter, analyticsLimiter } = require('./middleware/rateLimiter');
 
 const app = express();
+
+// Trust Proxy Configuration (CRITICAL for cPanel/Cloudflare/Nginx)
+// This ensures rate limiting works correctly with real user IPs
+app.set('trust proxy', 1); // Trust first proxy (cPanel/Passenger)
+
 const PORT = process.env.PORT || 5000;
 
-// Security middleware
+// Enhanced Security middleware
 app.use(helmet({
-    crossOriginResourcePolicy: { policy: "cross-origin" }
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            scriptSrc: ["'self'"],
+            imgSrc: ["'self'", "data:", "https:"],
+        },
+    },
+    hsts: {
+        maxAge: 31536000,
+        includeSubDomains: true,
+        preload: true
+    },
+    frameguard: { action: 'deny' },
+    noSniff: true,
+    xssFilter: true,
 }));
 
-// Robust CORS
+// Robust CORS - Allow both www and non-www
 app.use(cors({
-    origin: true,
-    credentials: true
+    origin: [
+        'https://sera-inventory.com',
+        'https://www.sera-inventory.com',
+        'http://localhost:3000',
+        'http://localhost:3001'
+    ],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Global Rate Limiter
-app.use('/api', apiLimiter);
+// Global Rate Limiter (Exclude analytics routes - they refresh frequently)
+app.use('/api', (req, res, next) => {
+    if (req.path.startsWith('/analytics')) {
+        return next(); // Skip rate limiting for analytics
+    }
+    return apiLimiter(req, res, next);
+});
+
+// Disable Caching for API routes (Fixes "Must change browser" issue)
+app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+    res.set('Surrogate-Control', 'no-store');
+    next();
+});
 
 // Specific Auth Limiter
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
+
+// Payment initialization Limiter
+app.use('/api/payment/initialize', paymentLimiter);
 
 // Simple Request Logger for Debugging
 app.use((req, res, next) => {
@@ -50,9 +99,27 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
+// Serve static files (Absolute Path for cPanel)
+app.use('/api/uploads', express.static(path.join(__dirname, 'public/uploads')));
+
+
+// Public Routes (no authentication required)
+// Add rate limiting to prevent abuse
+const publicLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 100, // Limit each IP to 100 requests per windowMs
+    message: 'Too many requests from this IP, please try again later.',
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+app.use('/api/public', publicLimiter, publicRoutes);
+
 // API Routes (with /api prefix)
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/admin/security', securityRoutes);
+app.use('/api/analytics', analyticsLimiter, analyticsRoutes); // Analytics with lenient rate limit
 app.use('/api/shop', shopRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/sales', salesRoutes);
@@ -76,6 +143,11 @@ app.use('/returns', returnsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
+    res.json({ success: true, message: 'Server is running', timestamp: new Date() });
+});
+
+// Fallback health check
+app.get('/health', (req, res) => {
     res.json({ success: true, message: 'Server is running', timestamp: new Date() });
 });
 
@@ -138,11 +210,16 @@ const { checkExpiredSubscriptions } = require('./utils/subscriptionManager');
 const { initBot } = require('./utils/telegramBot');
 const { scheduleReports } = require('./utils/reportManager');
 const fixSchema = require('./utils/schemaFixer');
+const validateEnv = require('./utils/validateEnv');
 
 // Triggering deployment for offline sync and user schema updates v61 (Instant Bot Setup)
 const startServer = async () => {
     try {
         console.log('⏳ Initializing server...');
+        
+        // Validate environment variables first
+        validateEnv();
+        
         await testConnection();
 
         // 1. Start listening IMMEDIATELY (Render Requirement)

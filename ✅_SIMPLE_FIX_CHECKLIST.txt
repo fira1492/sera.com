@@ -1,0 +1,82 @@
+================================================================================
+                    BUTTON NOT SHOWING - SIMPLE FIX
+================================================================================
+
+WHY: You updated the code but didn't rebuild and upload the frontend.
+
+FIX: 3 steps, 10 minutes
+
+================================================================================
+
+STEP 1: BUILD (2 min)
+─────────────────────
+□ Open terminal/command prompt
+□ cd client
+□ npm run build
+□ Wait for "Compiled successfully"
+□ Verify client/out/ folder exists
+
+STEP 2: UPLOAD (5 min)
+──────────────────────
+□ Open cPanel → File Manager
+□ Go to public_html/
+□ Delete ALL files in public_html/
+□ Go to client/out/ on your computer
+□ Upload ALL contents to public_html/
+□ Verify files uploaded (check timestamps)
+
+STEP 3: TEST (1 min)
+────────────────────
+□ Open Incognito mode (Ctrl + Shift + N)
+□ Go to: https://sera-inventory.com/search
+□ Search for a product
+□ Look for "View Shop & More Products" button
+□ Button should appear above "Get Directions"
+
+================================================================================
+
+EXPECTED RESULT:
+
+Product Card:
+┌─────────────────────────────┐
+│ Product Image               │
+│ Product Name                │
+│ 1000 ETB                    │
+│ In Stock                    │
+├─────────────────────────────┤
+│ 🏪 Shop Name                │
+│ 📍 Address                  │
+│ 📞 Phone                    │
+├─────────────────────────────┤
+│ [View Shop & More Products] │ ← THIS BUTTON
+│ [Get Directions]            │
+└─────────────────────────────┘
+
+================================================================================
+
+IF STILL NOT SHOWING:
+
+1. Clear browser cache completely
+2. Try different browser
+3. Check cPanel file timestamps (should be today)
+4. Verify client/out/ folder has recent timestamp
+5. Re-run npm run build
+
+================================================================================
+
+QUICK COMMANDS:
+
+cd client
+npm run build
+
+Then upload client/out/ to public_html/ in cPanel
+
+================================================================================
+
+IMPORTANT:
+- Frontend changes need rebuild + upload
+- Backend changes only need restart
+- Always test in incognito mode
+- The code is correct, just needs deployment
+
+================================================================================

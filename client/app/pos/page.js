@@ -9,8 +9,9 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
-import { Search, Plus, Minus, Trash2, ShoppingCart, LogOut, X, Check, Sun, Moon, TrendingUp, Megaphone, Menu, LayoutDashboard, RotateCcw, Languages } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, LogOut, X, Check, Sun, Moon, TrendingUp, Megaphone, Menu, LayoutDashboard, RotateCcw, Languages, Printer, Bluetooth, Cable, Eye, EyeOff } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
+import { ESCPOSEncoder, PrinterService } from '@/lib/printer';
 
 export default function POSPage() {
     const { user, loading: authLoading, logout } = useAuth();
@@ -36,6 +37,18 @@ export default function POSPage() {
     const [customer, setCustomer] = useState(null);
     const [loyaltyLoading, setLoyaltyLoading] = useState(false);
     const [shopData, setShopData] = useState(null);
+
+    // Printer states
+    const [showPrinterModal, setShowPrinterModal] = useState(false);
+    const [printerConnected, setPrinterConnected] = useState(false);
+    const [printerType, setPrinterType] = useState(null);
+    const [autoPrint, setAutoPrint] = useState(false);
+
+    useEffect(() => {
+        const storedAutoPrint = localStorage.getItem('auto_print') === 'true';
+        setAutoPrint(storedAutoPrint);
+        setPrinterType(localStorage.getItem('printer_type'));
+    }, []);
 
     useEffect(() => {
         if (!authLoading && !user) {
@@ -112,6 +125,35 @@ export default function POSPage() {
             p.barcode?.includes(searchTerm) ||
             p.category.toLowerCase().includes(searchTerm.toLowerCase())
     );
+
+    const toggleProductVisibility = async (productId, currentStatus) => {
+        try {
+            const newStatus = currentStatus ? 0 : 1;
+            
+            // Optimistic update
+            setProducts(prevProducts =>
+                prevProducts.map(p =>
+                    p.id === productId ? { ...p, is_public: newStatus } : p
+                )
+            );
+
+            // Update backend
+            await api.put(`/products/${productId}`, {
+                is_public: newStatus
+            });
+
+            toast.success(newStatus ? 'Product is now visible in public search' : 'Product hidden from public search');
+        } catch (error) {
+            // Revert on error
+            setProducts(prevProducts =>
+                prevProducts.map(p =>
+                    p.id === productId ? { ...p, is_public: currentStatus } : p
+                )
+            );
+            toast.error('Failed to update product visibility');
+            console.error('Toggle visibility error:', error);
+        }
+    };
 
     const lookupCustomer = async (phone) => {
         if (phone.length >= 10 && !loyaltyLoading) {
@@ -362,6 +404,19 @@ export default function POSPage() {
             date: new Date(),
             isOffline: true
         });
+
+        // Auto-print if enabled
+        if (autoPrint) {
+            printReceipt({
+                saleId: offlineId,
+                items: saleData.items,
+                total: saleData.total,
+                discount: saleData.discount,
+                date: new Date(),
+                isOffline: true
+            });
+        }
+
         setShowReceipt(true);
         setCart([]);
         setDiscount(0);
@@ -389,7 +444,14 @@ export default function POSPage() {
             }
 
             const { data } = await api.post('/sales', saleData);
-            setLastSale({ ...data, items: cart, total: total, discount: discount, date: new Date() });
+            const saleResult = { ...data, items: cart, total: total, discount: discount, date: new Date() };
+            setLastSale(saleResult);
+
+            // Auto-print if enabled
+            if (autoPrint) {
+                printReceipt(saleResult);
+            }
+
             setShowReceipt(true);
             setCart([]);
             setDiscount(0);
@@ -409,8 +471,107 @@ export default function POSPage() {
     };
 
     if (!mounted) return null;
-    const printReceipt = () => {
-        window.print();
+
+    const handleConnectBluetooth = async () => {
+        const result = await PrinterService.connectBluetooth();
+        if (result.success) {
+            setPrinterConnected(true);
+            setPrinterType('bluetooth');
+            toast.success('Bluetooth Printer Connected');
+        } else {
+            toast.error(result.message || 'Failed to connect Bluetooth printer');
+        }
+    };
+
+    const handleConnectUSB = async () => {
+        const result = await PrinterService.connectUSB();
+        if (result.success) {
+            setPrinterConnected(true);
+            setPrinterType('usb');
+            toast.success('USB Printer Connected');
+        } else {
+            toast.error(result.message || 'Failed to connect USB printer');
+        }
+    };
+
+    const printReceipt = async (sale) => {
+         const dataToPrint = sale || lastSale;
+         if (!dataToPrint) return;
+
+         if (!PrinterService.isConnected()) {
+             // Fallback to standard browser printing if no thermal printer is connected
+             window.print();
+             return;
+         }
+
+         try {
+            const encoder = new ESCPOSEncoder();
+            encoder.initialize()
+                .align('center')
+                .size(2, 2)
+                .bold(true)
+                .line(shopData?.name || 'SERA POS')
+                .size(1, 1)
+                .bold(false);
+
+            if (shopData?.receipt_header) {
+                encoder.line(shopData.receipt_header);
+            }
+
+            encoder.line('--------------------------------')
+                .align('left')
+                .bold(true)
+                .line(`Receipt #: ${dataToPrint.saleId}`)
+                .line(`Date: ${new Date(dataToPrint.date).toLocaleString()}`)
+                .line(`Cashier: ${user?.name}`)
+                .bold(false)
+                .line('--------------------------------');
+
+            dataToPrint.items.forEach(item => {
+                encoder.line(item.name)
+                    .align('right')
+                    .line(`${item.quantity} x ${parseFloat(item.price).toLocaleString()} = ${(item.quantity * item.price).toLocaleString()}`)
+                    .align('left');
+            });
+
+            encoder.line('--------------------------------')
+                .align('right')
+                .bold(true)
+                .line(`Subtotal: ${(dataToPrint.total + (dataToPrint.discount || 0)).toLocaleString()} ETB`);
+
+            if (dataToPrint.discount > 0) {
+                encoder.line(`Discount: -${dataToPrint.discount.toLocaleString()} ETB`);
+            }
+
+            encoder.size(2, 2)
+                .line(`TOTAL: ${dataToPrint.total.toLocaleString()} ETB`)
+                .size(1, 1)
+                .bold(false)
+                .line('--------------------------------')
+                .align('center');
+
+            if (shopData?.receipt_footer) {
+                encoder.line(shopData.receipt_footer);
+            }
+
+            encoder.line('Thank you for your business!')
+                .line('Powered by Sera')
+                .feed(4)
+                .cut();
+
+            await PrinterService.print(encoder.encode());
+            toast.success('Receipt Printed');
+        } catch (error) {
+            console.error('Print failed:', error);
+            toast.error('Print failed. Check connection.');
+        }
+    };
+
+    const toggleAutoPrint = () => {
+        const newValue = !autoPrint;
+        setAutoPrint(newValue);
+        localStorage.setItem('auto_print', newValue.toString());
+        toast.success(`Auto-print ${newValue ? 'Enabled' : 'Disabled'}`);
     };
 
     const openBroadcasts = () => {
@@ -504,6 +665,14 @@ export default function POSPage() {
                             )}
 
                             <button
+                                onClick={() => setShowPrinterModal(true)}
+                                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border shadow-md ${printerConnected ? 'bg-indigo-600 text-white border-indigo-700' : (theme === 'light' ? 'bg-white hover:bg-slate-50 border-slate-200 text-slate-900' : 'bg-white/5 hover:bg-white/10 border-white/10 text-white')}`}
+                            >
+                                <Printer className={`w-3.5 h-3.5 ${printerConnected ? 'animate-pulse' : ''}`} />
+                                {printerConnected ? `PRINTER: ${printerType?.toUpperCase()}` : 'CONNECT PRINTER'}
+                            </button>
+
+                            <button
                                 onClick={() => window.location.href = '/dashboard'}
                                 className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border shadow-md ${theme === 'light' ? 'bg-white hover:bg-slate-50 border-slate-200 text-slate-900' : 'bg-white/5 hover:bg-white/10 border-white/10 text-white'}`}
                             >
@@ -584,6 +753,13 @@ export default function POSPage() {
                                 >
                                     <LayoutDashboard className="w-4 h-4 text-indigo-500" />
                                     {t('dashboard')}
+                                </button>
+                                <button
+                                    onClick={() => { setShowPrinterModal(true); setShowMobileMenu(false); }}
+                                    className={`px-3 py-3 rounded-xl text-xs font-bold transition-all flex items-center justify-start gap-2 border ${printerConnected ? 'border-indigo-500 text-indigo-500 bg-indigo-50' : (theme === 'light' ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-900' : 'bg-white/10 hover:bg-white/20 border-white/30 text-white')}`}
+                                >
+                                    <Printer className="w-4 h-4" />
+                                    {printerConnected ? `Printer: ${printerType.toUpperCase()}` : 'Connect Printer'}
                                 </button>
                                 <button
                                     onClick={() => router.push('/returns')}
@@ -670,7 +846,27 @@ export default function POSPage() {
                                                 : 'bg-white/5 border-white/10 hover:border-indigo-500/50 hover:bg-white/10 shadow-lg')
                                             }`}
                                     >
-                                        <div className={`font-bold text-base mb-1 truncate ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{product.name}</div>
+                                        {/* Visibility Toggle Button */}
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                toggleProductVisibility(product.id, product.is_public);
+                                            }}
+                                            className={`absolute top-2 right-2 p-1.5 rounded-lg transition-all z-10 ${
+                                                product.is_public
+                                                    ? (theme === 'light' 
+                                                        ? 'bg-green-100 text-green-600 hover:bg-green-200' 
+                                                        : 'bg-green-500/20 text-green-400 hover:bg-green-500/30')
+                                                    : (theme === 'light'
+                                                        ? 'bg-slate-100 text-slate-400 hover:bg-slate-200'
+                                                        : 'bg-white/10 text-white/40 hover:bg-white/20')
+                                            }`}
+                                            title={product.is_public ? 'Public (visible in search)' : 'Private (hidden from search)'}
+                                        >
+                                            {product.is_public ? <Eye size={14} /> : <EyeOff size={14} />}
+                                        </button>
+
+                                        <div className={`font-bold text-base mb-1 truncate pr-8 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{product.name}</div>
                                         <div className={`text-[10px] uppercase font-black tracking-widest mb-4 ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-300/70'}`}>{product.category}</div>
                                         <div className="flex flex-col gap-2">
                                             <span className={`text-xl font-black ${theme === 'light' ? 'text-indigo-600' : 'text-indigo-400'}`}>
@@ -680,6 +876,14 @@ export default function POSPage() {
                                                 <span className={`${product.quantity <= (product.low_stock_threshold || 10) ? 'text-rose-500' : (theme === 'light' ? 'text-slate-500' : 'text-indigo-200/40')}`}>
                                                     {t('stock')}: {product.quantity}
                                                 </span>
+                                                {product.like_count > 0 && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-400">
+                                                        <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
+                                                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                                                        </svg>
+                                                        {product.like_count}
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
                                         {/* Hover Overlay */}
@@ -972,6 +1176,91 @@ export default function POSPage() {
                     </div>
                 )
             }
+            {/* Printer Modal */}
+            <Modal
+                isOpen={showPrinterModal}
+                onClose={() => setShowPrinterModal(false)}
+                title={t('printer_settings')}
+                maxWidth="md"
+            >
+                <div className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4">
+                        <button
+                            onClick={handleConnectBluetooth}
+                            className={`p-6 rounded-2xl border-2 flex flex-col items-center gap-3 transition-all ${printerType === 'bluetooth' ? 'bg-indigo-500/10 border-indigo-500 text-indigo-500' : 'bg-white/5 border-white/10 hover:border-white/20'}`}
+                        >
+                            <Bluetooth className="w-8 h-8" />
+                            <span className="font-bold text-sm">Bluetooth</span>
+                        </button>
+                        <button
+                            onClick={handleConnectUSB}
+                            className={`p-6 rounded-2xl border-2 flex flex-col items-center gap-3 transition-all ${printerType === 'usb' ? 'bg-indigo-500/10 border-indigo-500 text-indigo-500' : 'bg-white/5 border-white/10 hover:border-white/20'}`}
+                        >
+                            <Cable className="w-8 h-8" />
+                            <span className="font-bold text-sm">Cable (USB)</span>
+                        </button>
+                    </div>
+
+                    <div className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/10">
+                        <div>
+                            <p className="font-bold text-sm">Auto-print Receipts</p>
+                            <p className="text-xs text-gray-500">Automatically print after every sale</p>
+                        </div>
+                        <button
+                            onClick={toggleAutoPrint}
+                            className={`w-12 h-6 rounded-full transition-all relative ${autoPrint ? 'bg-indigo-600' : 'bg-gray-600'}`}
+                        >
+                            <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${autoPrint ? 'right-1' : 'left-1'}`} />
+                        </button>
+                    </div>
+
+                    {printerConnected && (
+                        <div className="space-y-2">
+                            <Button
+                                fullWidth
+                                onClick={async () => {
+                                    const encoder = new ESCPOSEncoder();
+                                    encoder.initialize()
+                                        .align('center')
+                                        .size(2, 2)
+                                        .line('PRINTER TEST')
+                                        .size(1, 1)
+                                        .line('----------------')
+                                        .line(`Type: ${printerType.toUpperCase()}`)
+                                        .line(`Status: Connected`)
+                                        .line(`Time: ${new Date().toLocaleTimeString()}`)
+                                        .line('----------------')
+                                        .feed(4)
+                                        .cut();
+                                    try {
+                                        await PrinterService.print(encoder.encode());
+                                        toast.success('Test Page Printed');
+                                    } catch (e) {
+                                        toast.error('Test Print Failed');
+                                    }
+                                }}
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                            >
+                                <Check className="w-4 h-4 mr-2" />
+                                Test Print
+                            </Button>
+
+                            <Button
+                                variant="danger"
+                                fullWidth
+                                onClick={() => {
+                                    PrinterService.disconnect();
+                                    setPrinterConnected(false);
+                                    setPrinterType(null);
+                                    toast.success('Printer Disconnected');
+                                }}
+                            >
+                                Disconnect Printer
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            </Modal>
             {/* Broadcasts Modal */}
             <Modal
                 isOpen={showBroadcastsModal}

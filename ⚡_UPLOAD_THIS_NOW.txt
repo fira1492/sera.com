@@ -1,0 +1,136 @@
+================================================================================
+                    UPLOAD FIXED FILE - DO THIS NOW
+================================================================================
+
+PROBLEM FOUND:
+--------------
+Backend controller wasn't saving image_url to database.
+The column exists, but the code wasn't using it!
+
+SOLUTION:
+---------
+Upload the fixed productController.js file.
+
+================================================================================
+                        STEP-BY-STEP (2 MINUTES)
+================================================================================
+
+STEP 1: Upload Fixed File
+--------------------------
+1. Open cPanel → File Manager
+2. Navigate to: backend/controllers/
+3. Click "Upload" button
+4. Select this file from your computer:
+   deploy_package/backend/controllers/productController.js
+5. Click "Overwrite" if prompted
+6. Wait for upload to complete
+
+STEP 2: Restart Backend
+------------------------
+1. cPanel → Setup Node.js App
+2. Find your app (Application Root: backend)
+3. Click "Restart" button
+4. Wait 10 seconds
+
+STEP 3: Test
+------------
+1. Go to Dashboard
+2. Add a new product
+3. Upload an image
+4. Click Save
+5. Go to search page
+6. Image should display! ✅
+
+================================================================================
+                        WHAT WAS FIXED
+================================================================================
+
+File: productController.js
+
+Changes:
+✓ addProduct now accepts image_url from request
+✓ addProduct now saves image_url to database
+✓ updateProduct now accepts image_url from request
+✓ updateProduct now saves image_url to database
+
+Result:
+✓ Images save correctly
+✓ Images display in search
+✓ Edit product updates image
+✓ Everything works!
+
+================================================================================
+                        VERIFICATION
+================================================================================
+
+After uploading and restarting, test:
+
+1. Dashboard → Add Product → Upload Image → Save
+2. Check database:
+   
+   SELECT id, name, image_url 
+   FROM products 
+   WHERE image_url IS NOT NULL 
+   ORDER BY id DESC LIMIT 1;
+   
+   Should show the image URL ✓
+
+3. Search page → Should display image ✓
+
+================================================================================
+                        FILE LOCATION
+================================================================================
+
+LOCAL FILE:
+deploy_package/backend/controllers/productController.js
+
+UPLOAD TO:
+~/backend/controllers/productController.js
+
+(Replace the existing file)
+
+================================================================================
+                        QUICK CHECKLIST
+================================================================================
+
+- [ ] Open cPanel File Manager
+- [ ] Navigate to backend/controllers/
+- [ ] Upload productController.js
+- [ ] Overwrite existing file
+- [ ] Go to Setup Node.js App
+- [ ] Click Restart
+- [ ] Wait 10 seconds
+- [ ] Test image upload
+- [ ] Verify image displays
+
+================================================================================
+                        TIME REQUIRED
+================================================================================
+
+Upload file: 1 minute
+Restart backend: 30 seconds
+Test: 30 seconds
+-----------------------
+Total: 2 minutes
+
+================================================================================
+                        AFTER THIS FIX
+================================================================================
+
+Everything will work:
+✓ Upload product images
+✓ Images save to database
+✓ Images display in search
+✓ Edit and update images
+✓ Like count works (already fixed in DB)
+✓ No more issues!
+
+================================================================================
+
+DO THIS NOW:
+1. Upload: deploy_package/backend/controllers/productController.js
+2. To: ~/backend/controllers/productController.js
+3. Restart backend
+4. Test!
+
+================================================================================

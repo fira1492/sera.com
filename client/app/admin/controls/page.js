@@ -24,7 +24,7 @@ export default function AdminEnterpriseControlsPage() {
     const router = useRouter();
     const [churnWarnings, setChurnWarnings] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [grantForm, setGrantForm] = useState({ shopId: '', days: '7' });
+    const [grantForm, setGrantForm] = useState({ shopId: '', selection: 'pro|30' });
     const [processing, setProcessing] = useState(false);
 
     useEffect(() => {
@@ -48,16 +48,22 @@ export default function AdminEnterpriseControlsPage() {
 
     const handleGrantAccess = async (e) => {
         e.preventDefault();
-        if (!grantForm.shopId || !grantForm.days) {
-            toast.error('Please provide Shop ID and days');
+        if (!grantForm.shopId || !grantForm.selection) {
+            toast.error('Please provide Shop ID and selection');
             return;
         }
 
+        const [plan, days] = grantForm.selection.split('|');
+
         setProcessing(true);
         try {
-            const response = await api.post('/admin/grant-access', grantForm);
+            const response = await api.post('/admin/grant-access', {
+                shopId: grantForm.shopId,
+                plan,
+                days
+            });
             toast.success(response.data.message);
-            setGrantForm({ shopId: '', days: '7' });
+            setGrantForm({ shopId: '', selection: 'pro|30' });
             fetchChurnWarnings();
         } catch (error) {
             toast.error(error.response?.data?.message || 'Failed to grant access');
@@ -65,10 +71,10 @@ export default function AdminEnterpriseControlsPage() {
         setProcessing(false);
     };
 
-    const handleQuickGrant = async (shopId, days = 7) => {
+    const handleQuickGrant = async (shopId, plan = 'pro', days = 30) => {
         setProcessing(true);
         try {
-            const response = await api.post('/admin/grant-access', { shopId, days });
+            const response = await api.post('/admin/grant-access', { shopId, plan, days });
             toast.success(response.data.message);
             fetchChurnWarnings();
         } catch (error) {
@@ -121,15 +127,15 @@ export default function AdminEnterpriseControlsPage() {
                             />
                         </div>
                         <div>
-                            <label className={`block text-[10px] font-black mb-3 uppercase tracking-[0.2em] ${theme === 'light' ? 'text-amber-600' : 'text-amber-400'}`}>Access Duration</label>
+                            <label className={`block text-[10px] font-black mb-3 uppercase tracking-[0.2em] ${theme === 'light' ? 'text-amber-600' : 'text-amber-400'}`}>Subscription Package</label>
                             <select
-                                value={grantForm.days}
-                                onChange={(e) => setGrantForm({ ...grantForm, days: e.target.value })}
+                                value={grantForm.selection}
+                                onChange={(e) => setGrantForm({ ...grantForm, selection: e.target.value })}
                                 className={`w-full px-6 py-4 border rounded-2xl outline-none transition-all font-bold ${theme === 'light' ? 'bg-slate-50 border-slate-200 text-slate-900 focus:border-amber-500' : 'bg-white/5 border-white/10 text-white focus:border-amber-500'}`}
                             >
-                                <option value="7" className={theme === 'light' ? 'bg-white' : 'bg-slate-900 font-bold'}>7 DAYS (TRIAL)</option>
-                                <option value="30" className={theme === 'light' ? 'bg-white' : 'bg-slate-900 font-bold'}>30 DAYS (STANDARD)</option>
-                                <option value="90" className={theme === 'light' ? 'bg-white' : 'bg-slate-900 font-bold'}>90 DAYS (QUARTERLY)</option>
+                                <option value="pro|30" className={theme === 'light' ? 'bg-white' : 'bg-slate-900 font-bold'}>MONTHLY (WITH LIMITATION)</option>
+                                <option value="enterprise|30" className={theme === 'light' ? 'bg-white' : 'bg-slate-900 font-bold'}>MONTHLY (FULL ACCESS)</option>
+                                <option value="enterprise|365" className={theme === 'light' ? 'bg-white' : 'bg-slate-900 font-bold'}>YEARLY (FULL ACCESS)</option>
                             </select>
                         </div>
                         <Button
@@ -220,11 +226,11 @@ export default function AdminEnterpriseControlsPage() {
                                 </div>
                                 <div className="flex gap-2">
                                     <Button
-                                        onClick={() => handleQuickGrant(shop.id, 7)}
+                                        onClick={() => handleQuickGrant(shop.id, 'pro', 30)}
                                         disabled={processing}
                                         className={`flex-1 py-3 border-0 font-black text-[10px] uppercase tracking-widest rounded-xl transition-all ${theme === 'light' ? 'bg-slate-200 text-slate-900 hover:bg-slate-300' : 'bg-white/10 text-white hover:bg-white/20'}`}
                                     >
-                                        {processing ? 'GRANTING...' : 'QUICK GRANT (7D)'}
+                                        {processing ? 'GRANTING...' : 'QUICK GRANT (30D)'}
                                     </Button>
                                     <Button
                                         variant="outline"

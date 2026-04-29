@@ -1,0 +1,144 @@
+========================================
+   BUILD FRONTEND & DEPLOY TO CPANEL
+========================================
+
+RECOMMENDED METHOD:
+Build frontend into /out folder, then package everything
+
+========================================
+OPTION 1: ONE-CLICK BUILD & PACKAGE
+========================================
+
+Double-click: BUILD_AND_PACKAGE.bat
+
+This will:
+1. ✅ Build frontend to client/out folder
+2. ✅ Copy backend server
+3. ✅ Copy built frontend (static files)
+4. ✅ Copy database migrations
+5. ✅ Create .htaccess
+6. ✅ Include documentation
+7. ✅ Create sera_deployment.zip
+
+Result: sera_deployment.zip (ready to upload)
+
+========================================
+OPTION 2: USE MENU
+========================================
+
+Double-click: DEPLOY_MENU.bat
+Choose option 1: "Build Frontend and Package"
+
+========================================
+OPTION 3: BUILD FRONTEND ONLY
+========================================
+
+Double-click: BUILD_FRONTEND.bat
+
+This builds frontend to: client/out/
+
+Then manually package or use PACKAGE_FOR_CPANEL.bat
+
+========================================
+WHAT YOU GET:
+========================================
+
+sera_deployment.zip contains:
+
+📦 /backend
+   - Complete Node.js server
+   - All controllers, routes, middleware
+   - Ready to run (just npm install)
+
+📦 /public
+   - Pre-built frontend (static files)
+   - From client/out folder
+   - No build needed on server!
+
+📦 /database
+   - SQL migration files
+   - Ready to import
+
+📦 .htaccess
+   - Apache configuration
+   - Routes /api to backend
+   - Serves frontend from /public
+
+📦 Documentation
+   - Setup instructions
+   - Security guide
+   - Server overview
+
+========================================
+ADVANTAGES OF PRE-BUILT FRONTEND:
+========================================
+
+✅ No Node.js needed for frontend
+✅ Faster deployment
+✅ Static files = better performance
+✅ No build errors on server
+✅ Easier to troubleshoot
+
+========================================
+DEPLOYMENT STEPS:
+========================================
+
+1. Run: BUILD_AND_PACKAGE.bat
+2. Upload: sera_deployment.zip to cPanel
+3. Extract in: public_html
+4. Configure: backend/.env
+5. Setup: Node.js app for backend
+6. Install: npm install in backend
+7. Start: Backend server
+8. Test: https://yourdomain.com
+
+========================================
+BACKEND SETUP IN CPANEL:
+========================================
+
+1. Go to: "Setup Node.js App"
+2. Application root: /public_html/backend
+3. Application URL: /api
+4. Startup file: server.js
+5. Node version: 18.x+
+6. Click: "Create"
+7. Click: "Run NPM Install"
+8. Click: "Start"
+
+========================================
+FRONTEND SETUP:
+========================================
+
+No setup needed!
+- Static files in /public folder
+- .htaccess handles routing
+- Just point domain to public_html
+
+========================================
+TESTING:
+========================================
+
+Backend:
+https://yourdomain.com/api/health
+
+Frontend:
+https://yourdomain.com
+
+Search:
+https://yourdomain.com/search
+
+========================================
+IMPORTANT:
+========================================
+
+✓ Frontend is PRE-BUILT (no build on server)
+✓ Backend needs npm install only
+✓ Set strong JWT_SECRET (32+ chars)
+✓ Enable HTTPS/SSL
+✓ Configure database
+
+========================================
+
+Ready? Run: BUILD_AND_PACKAGE.bat
+
+========================================

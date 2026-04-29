@@ -79,11 +79,26 @@ export default function AgentDashboard() {
         }
     };
 
+    // Record broadcast views when modal opens
+    const recordBroadcastViews = async (broadcastList) => {
+        if (!broadcastList || broadcastList.length === 0) return;
+
+        // Record view for each broadcast (will be ignored if already viewed)
+        for (const bc of broadcastList) {
+            try {
+                await api.post(`/dashboard/broadcast/${bc.id}/view`);
+            } catch (error) {
+                console.warn('Failed to record view:', error.message);
+            }
+        }
+    };
+
     const openBroadcasts = () => {
         setShowBroadcasts(true);
         setHasUnreadBroadcasts(false);
         if (data?.broadcasts && data.broadcasts.length > 0) {
             localStorage.setItem('last_seen_broadcast_id_agent', data.broadcasts[0].id.toString());
+            recordBroadcastViews(data.broadcasts);
         }
     };
 

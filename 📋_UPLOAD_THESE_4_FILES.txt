@@ -1,0 +1,35 @@
+📋 UPLOAD THESE 4 FILES TO FIX 404 ERROR
+==========================================
+
+The 404 error means the analytics files are missing on your server.
+Upload these 4 files:
+
+1️⃣ analyticsController.js
+   From: deploy_package/backend/controllers/analyticsController.js
+   To:   /public_html/backend/controllers/analyticsController.js
+   ⚠️  NEW FILE - Must upload!
+
+2️⃣ analyticsRoutes.js
+   From: deploy_package/backend/routes/analyticsRoutes.js
+   To:   /public_html/backend/routes/analyticsRoutes.js
+   ⚠️  NEW FILE - Must upload!
+
+3️⃣ server.js
+   From: deploy_package/backend/server.js
+   To:   /public_html/backend/server.js
+   ⚠️  REPLACE existing file!
+
+4️⃣ rateLimiter.js
+   From: deploy_package/backend/middleware/rateLimiter.js
+   To:   /public_html/backend/middleware/rateLimiter.js
+   ⚠️  REPLACE existing file!
+
+THEN:
+5️⃣ Restart backend in cPanel (Setup Node.js App → Restart)
+
+RESULT:
+✅ No more 404 errors
+✅ Analytics will work!
+
+==========================================
+Upload all 4 files, restart, done! 🚀

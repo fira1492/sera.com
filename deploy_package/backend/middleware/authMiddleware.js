@@ -10,7 +10,13 @@ const authenticate = async (req, res, next) => {
             return res.status(401).json({ success: false, message: 'No token provided' });
         }
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const jwtSecret = process.env.JWT_SECRET;
+        if (!jwtSecret) {
+            console.error('CRITICAL: JWT_SECRET is not configured');
+            return res.status(500).json({ success: false, message: 'Server configuration error' });
+        }
+
+        const decoded = jwt.verify(token, jwtSecret);
 
         // Get user from database
         const [users] = await pool.query(
@@ -52,8 +58,9 @@ const authorize = (...roles) => {
 // Check subscription status for shop owners
 const checkSubscription = async (req, res, next) => {
     try {
-        // Admins bypass subscription check
-        if (req.user.role_name === 'Admin') {
+        // Admins and Agents bypass subscription check
+        const role = req.user.role_name?.toLowerCase();
+        if (role === 'admin' || role === 'agent') {
             return next();
         }
 

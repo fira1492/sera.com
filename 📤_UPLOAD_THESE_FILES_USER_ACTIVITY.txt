@@ -1,0 +1,75 @@
+📤 UPLOAD THESE FILES FOR USER ACTIVITY TRACKING
+================================================
+
+STEP 1: RUN SQL IN PHPMYADMIN
+------------------------------
+File: 🗄️_CREATE_USER_ACTIVITY_TABLE.sql
+Action: Copy SQL and run in phpMyAdmin
+
+
+STEP 2: UPLOAD 3 BACKEND FILES
+-------------------------------
+
+1️⃣ analyticsController.js
+   From: deploy_package/backend/controllers/analyticsController.js
+   To:   /public_html/backend/controllers/analyticsController.js
+   ⚠️  REPLACE existing file
+
+2️⃣ analyticsRoutes.js
+   From: deploy_package/backend/routes/analyticsRoutes.js
+   To:   /public_html/backend/routes/analyticsRoutes.js
+   ⚠️  REPLACE existing file
+
+3️⃣ adminRoutes.js
+   From: deploy_package/backend/routes/adminRoutes.js
+   To:   /public_html/backend/routes/adminRoutes.js
+   ⚠️  REPLACE existing file
+
+
+STEP 3: RESTART BACKEND
+------------------------
+cPanel → Setup Node.js App → Restart
+
+
+STEP 4: UPDATE FRONTEND
+------------------------
+
+Option A (Easy):
+1. Rename files in client/app/admin/analytics/:
+   - Rename page.js to page_OLD.js
+   - Rename page_WITH_USER_ACTIVITY.js to page.js
+
+2. Build: cd client && npm run build
+
+3. Upload client/out/ folder to server
+
+
+Option B (Manual):
+1. Open: client/app/admin/analytics/page_WITH_USER_ACTIVITY.js
+2. Copy ALL content
+3. Paste into: client/app/admin/analytics/page.js
+4. Build: cd client && npm run build
+5. Upload client/out/ folder
+
+
+STEP 5: UPDATE ANALYTICS LIBRARY
+---------------------------------
+File: client/lib/analytics.js
+Already updated! Just rebuild frontend.
+
+
+SUMMARY
+-------
+Backend: 3 files (replace existing)
+Frontend: 1 file (analytics page)
+Database: 1 SQL script
+Then: Restart backend + rebuild frontend
+
+RESULT
+------
+✅ See user emails in analytics
+✅ Track logged-in user activity
+✅ Two tabs: Anonymous + Registered Users
+
+================================================
+Upload backend files, restart, rebuild frontend!

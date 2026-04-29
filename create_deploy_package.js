@@ -17,14 +17,14 @@ console.log('🚀 Sera Inventory - Deployment Package Creator\n');
 // Create deployment directory
 if (fs.existsSync(DEPLOY_DIR)) {
     console.log('📁 Clearing old deployment package...');
-    fs.rmSync(DEPLOY_DIR, { recursive: true });
+    fs.rmSync(DEPLOY_DIR, { recursive: true, force: true });
 }
 
-fs.mkdirSync(DEPLOY_DIR);
-fs.mkdirSync(path.join(DEPLOY_DIR, 'backend'));
-fs.mkdirSync(path.join(DEPLOY_DIR, 'frontend'));
-fs.mkdirSync(path.join(DEPLOY_DIR, 'database'));
-fs.mkdirSync(path.join(DEPLOY_DIR, 'docs'));
+fs.mkdirSync(DEPLOY_DIR, { recursive: true });
+fs.mkdirSync(path.join(DEPLOY_DIR, 'backend'), { recursive: true });
+fs.mkdirSync(path.join(DEPLOY_DIR, 'frontend'), { recursive: true });
+fs.mkdirSync(path.join(DEPLOY_DIR, 'database'), { recursive: true });
+fs.mkdirSync(path.join(DEPLOY_DIR, 'docs'), { recursive: true });
 
 console.log('✅ Created deployment directories\n');
 

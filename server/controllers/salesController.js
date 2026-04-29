@@ -133,19 +133,24 @@ exports.createSale = async (req, res) => {
         // 1. Get Shop Owner's Chat ID
         try {
             const [owners] = await pool.query(
-                "SELECT telegram_chat_id FROM users WHERE shop_id = ? AND role_id = (SELECT id FROM roles WHERE name = 'Shop Owner') AND telegram_chat_id IS NOT NULL",
+                `SELECT u.telegram_chat_id 
+                 FROM shops s
+                 JOIN users u ON s.owner_id = u.id
+                 WHERE s.id = ? AND u.telegram_chat_id IS NOT NULL`,
                 [shopId]
             );
 
             if (owners.length > 0) {
-                const chatId = owners[0].telegram_chat_id;
+                // Send to owner (they get everything)
+                // We use a Set to avoid duplicates if we add more logic later
+                const uniqueChatIds = new Set(owners.map(o => o.telegram_chat_id));
 
-                // New Order Notification
-                sendNewOrderNotification(chatId, saleId, finalAmount, items.length);
-
-                // Low Stock Alerts
-                for (const item of lowStockItems) {
-                    sendLowStockAlert(chatId, item.name, item.quantity, item.min);
+                for (const chatId of uniqueChatIds) {
+                    sendNewOrderNotification(chatId, saleId, finalAmount, items.length);
+                    // Low Stock Alerts
+                    for (const item of lowStockItems) {
+                        sendLowStockAlert(chatId, item.name, item.quantity, item.min);
+                    }
                 }
             }
         } catch (error) {

@@ -1,0 +1,127 @@
+📸 WHERE TO FIND HEADERS IN DEVTOOLS
+====================================
+
+YOU'RE ALMOST THERE!
+--------------------
+I can see you have DevTools open on the Network tab.
+Now follow these steps:
+
+STEP-BY-STEP:
+-------------
+
+1. You're on the "Network" tab ✅ (Good!)
+
+2. Look at the list of files on the left side
+   You can see:
+   - layout-ce18ce1536a80256.js
+   - track
+   - user-activity
+   - profile
+   - logo.png
+   - etc.
+
+3. Click on ANY of these files
+   (Try clicking on "track" or "user-activity")
+
+4. After clicking, a new panel opens on the RIGHT side
+
+5. In that right panel, you'll see TABS at the top:
+   - Headers ← CLICK THIS!
+   - Preview
+   - Response
+   - Initiator
+   - Timing
+   - Cookies
+
+6. Click the "Headers" tab
+
+7. Scroll down in the Headers tab until you see:
+   "Response Headers" section
+
+8. Look for these headers:
+   ✅ x-content-type-options: nosniff
+   ✅ x-frame-options: DENY
+   ✅ strict-transport-security: max-age=31536000
+
+VISUAL GUIDE:
+-------------
+
+Your screen now:
+┌─────────────────────────────────────────┐
+│ Network Tab (you're here ✅)            │
+├──────────────┬──────────────────────────┤
+│ File List    │ Your Website             │
+│ (left side)  │ (showing admin page)     │
+│              │                          │
+│ • track      │                          │
+│ • profile    │                          │
+│ • logo.png   │                          │
+│              │                          │
+└──────────────┴──────────────────────────┘
+
+After clicking a file:
+┌─────────────────────────────────────────┐
+│ Network Tab                             │
+├──────────┬──────────────────────────────┤
+│ File     │ Headers | Preview | Response│
+│ List     │ ← Click "Headers" tab!      │
+│          │                              │
+│ • track  │ Response Headers:            │
+│   ✅     │ x-content-type-options: ...  │
+│ • profile│ x-frame-options: ...         │
+│          │ strict-transport-security:..│
+└──────────┴──────────────────────────────┘
+
+QUICK STEPS:
+------------
+1. Click on "track" in the file list (left side)
+2. Click "Headers" tab (right side, top)
+3. Scroll down to "Response Headers"
+4. Look for helmet headers
+
+WHAT YOU'RE LOOKING FOR:
+------------------------
+If Helmet is working, you'll see:
+
+Response Headers:
+  x-content-type-options: nosniff
+  x-frame-options: DENY
+  strict-transport-security: max-age=31536000; includeSubDomains; preload
+  content-security-policy: default-src 'self'; ...
+
+If you DON'T see these:
+→ Helmet is not installed
+→ Run: npm install helmet
+→ Restart backend
+
+ALTERNATIVE METHOD:
+-------------------
+If you can't find it:
+
+1. Right-click anywhere on your page
+2. Click "Inspect"
+3. Go to "Network" tab
+4. Refresh page (F5)
+5. Click the FIRST item in the list
+6. Click "Headers" tab
+7. Look at "Response Headers"
+
+TRY THIS NOW:
+-------------
+□ Click on "track" file (in the list on left)
+□ Look for "Headers" tab (on right side)
+□ Click "Headers"
+□ Scroll to "Response Headers"
+□ Look for "x-content-type-options"
+
+If you see it → Helmet is working! ✅
+If you don't → Need to install helmet ❌
+
+SEND ME:
+--------
+After you check, tell me:
+- Do you see "x-content-type-options: nosniff"?
+- Yes → Helmet is working!
+- No → Need to install helmet
+
+That's it! 🎉

@@ -40,11 +40,15 @@ exports.initializePayment = async (req, res) => {
             },
         };
 
-        const clientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
-        const serverUrl = process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL || 'http://localhost:5000';
+        const protocol = req.headers['x-forwarded-proto'] || req.protocol;
+        const host = req.get('host');
+
+        // Use environment variables if set, otherwise detect automatically
+        const clientUrl = process.env.CLIENT_URL || `${protocol}://${host.replace('api.', '')}`;
+        const serverUrl = process.env.SERVER_URL || `${protocol}://${host}`;
 
         // DEBUG: Check URLs
-        console.log('🔗 Payment URLs:', {
+        console.log('🔗 Payment URLs detected:', {
             clientUrl,
             serverUrl,
             callback: `${serverUrl}/api/payment/callback`,
@@ -67,15 +71,16 @@ exports.initializePayment = async (req, res) => {
             },
         };
 
-        // DEBUG: Validate Key and Payload in Logs
-        const key = process.env.CHAPA_SECRET_KEY?.trim();
-        console.log('🔍 Debug Chapa Init:', {
-            keyPrefix: key ? key.substring(0, 8) + '...' : 'MISSING',
-            keyLength: key ? key.length : 0,
-            payloadAmount: amount,
-            payloadEmail: email,
-            payloadName: `${first_name} ${last_name}`
-        });
+        // DEBUG: Validate Key and Payload in Logs (Development Only)
+        if (process.env.NODE_ENV === 'development') {
+            const key = process.env.CHAPA_SECRET_KEY?.trim();
+            console.log('🔍 Debug Chapa Init:', {
+                keyConfigured: !!key,
+                keyLength: key ? key.length : 0,
+                payloadAmount: amount,
+                payloadEmail: email
+            });
+        }
 
         const response = await axios.post(CHAPA_URL, data, config);
 
@@ -124,10 +129,23 @@ exports.verifyPayment = async (req, res) => {
             // Update transaction status
             await pool.query("UPDATE transactions SET status = 'success' WHERE id = ?", [transaction.id]);
 
-            // Determine subscription duration based on amount
-            // 500 ETB = Monthly (30 days), 5000 ETB = Yearly (365 days)
-            // Fix: If user pays >= 4500, count as Yearly Upgrade (365 days)
-            const addedDays = transaction.amount >= 4500 ? 365 : 30;
+            // Determine Plan & Duration
+            let plan = 'pro';
+            let addedDays = 30;
+
+            // 1000 = Pro Monthly
+            // 2500 = Enterprise Monthly
+            // 15000 = Enterprise Yearly
+            if (transaction.amount >= 15000) {
+                plan = 'enterprise';
+                addedDays = 365;
+            } else if (transaction.amount >= 2500) {
+                plan = 'enterprise';
+                addedDays = 30;
+            } else {
+                plan = 'pro';
+                addedDays = 30;
+            }
 
             // Get current expiry
             const [shops] = await pool.query('SELECT subscription_expiry FROM shops WHERE id = ?', [transaction.shop_id]);
@@ -141,8 +159,8 @@ exports.verifyPayment = async (req, res) => {
             const newExpiry = currentExpiry.toISOString().split('T')[0];
 
             await pool.query(
-                "UPDATE shops SET subscription_status = 'paid', subscription_expiry = ?, last_payment_date = NOW() WHERE id = ?",
-                [newExpiry, transaction.shop_id]
+                "UPDATE shops SET subscription_status = 'paid', subscription_plan = ?, subscription_expiry = ?, last_payment_date = NOW() WHERE id = ?",
+                [plan, newExpiry, transaction.shop_id]
             );
 
             // Add Commission if referred by an agent
@@ -154,14 +172,26 @@ exports.verifyPayment = async (req, res) => {
             if (referrals.length > 0 && referrals[0].referred_by) {
                 const agentId = referrals[0].referred_by;
 
-                // Fixed commission: 100 for monthly, 500 for yearly
-                // Recognizing 4500 as yearly upgrade
-                const commissionAmount = transaction.amount >= 4500 ? 500 : 100;
-
-                await pool.query(
-                    'INSERT INTO commissions (agent_id, referred_shop_id, amount, status) VALUES (?, ?, ?, ?)',
-                    [agentId, transaction.shop_id, commissionAmount, 'pending']
+                // CHECK: Only pay commission for the VERY FIRST successful payment made by this USER (Owner)
+                // If the owner adds a second shop and pays, the agent does NOT get another commission.
+                const [existingCommission] = await pool.query(
+                    `SELECT c.id FROM commissions c 
+                     JOIN shops s ON c.referred_shop_id = s.id 
+                     WHERE s.owner_id = ? LIMIT 1`,
+                    [transaction.user_id]
                 );
+
+                if (existingCommission.length === 0) {
+                    // Commission: 10% of the payment amount
+                    const commissionAmount = Math.floor(transaction.amount * 0.1);
+
+                    await pool.query(
+                        'INSERT INTO commissions (agent_id, referred_shop_id, amount, status) VALUES (?, ?, ?, ?)',
+                        [agentId, transaction.shop_id, commissionAmount, 'pending']
+                    );
+                } else {
+                    console.log(`ℹ️ Commission skipped for owner ${transaction.user_id}: Agent already rewarded for a previous shop/payment.`);
+                }
             }
 
             await logActivity(transaction.user_id, 'PAYMENT_SUCCESS', `Payment verified: ${tx_ref}`, req.ip);

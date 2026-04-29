@@ -29,13 +29,16 @@ export default function LoginPage() {
         }
     }, [user, mounted, router]);
 
+    const [error, setError] = useState('');
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
+        setError('');
         try {
             await login(formData.email, formData.password);
-        } catch (error) {
-            // Error is handled by AuthContext/toast
+        } catch (err) {
+            setError(err.response?.data?.message || 'Invalid email or password');
         }
         setLoading(false);
     };
@@ -124,6 +127,13 @@ export default function LoginPage() {
                                 required
                                 icon={<Lock className="w-5 h-5" />}
                             />
+
+                            {/* Error Message Display */}
+                            {error && (
+                                <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-sm text-center animate-shake">
+                                    {error}
+                                </div>
+                            )}
 
                             <div className="flex justify-end -mt-4">
                                 <Link

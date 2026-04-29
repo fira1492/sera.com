@@ -17,7 +17,9 @@ import {
     ChevronLeft,
     Moon,
     Sun,
-    Users as UsersIcon
+    Users as UsersIcon,
+    Shield,
+    BarChart3
 } from 'lucide-react';
 
 export default function AdminLayout({ children }) {
@@ -116,6 +118,22 @@ export default function AdminLayout({ children }) {
                             variant="amber"
                             collapsed={isSidebarCollapsed}
                         />
+                        <SidebarLink
+                            icon={Shield}
+                            label="Security"
+                            onClick={() => router.push('/admin/security')}
+                            active={pathname === '/admin/security'}
+                            variant="red"
+                            collapsed={isSidebarCollapsed}
+                        />
+                        <SidebarLink
+                            icon={BarChart3}
+                            label="Analytics"
+                            onClick={() => router.push('/admin/analytics')}
+                            active={pathname === '/admin/analytics'}
+                            variant="blue"
+                            collapsed={isSidebarCollapsed}
+                        />
                     </nav>
 
                     <div className={`mt-auto pt-6 border-t ${theme === 'light' ? 'border-slate-200' : 'border-white/10'} ${isSidebarCollapsed ? 'flex flex-col items-center' : ''}`}>
@@ -199,7 +217,10 @@ export default function AdminLayout({ children }) {
                         <div className="space-y-3">
                             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 px-1">System Management</p>
                             <div className="grid grid-cols-1 gap-2">
+                                <SidebarLink icon={Send} label="Telegram" onClick={() => { router.push('/admin/broadcast'); setShowMobileMenu(false); }} variant="default" />
                                 <SidebarLink icon={Zap} label="Controls" onClick={() => { router.push('/admin/controls'); setShowMobileMenu(false); }} variant="amber" />
+                                <SidebarLink icon={Shield} label="Security" onClick={() => { router.push('/admin/security'); setShowMobileMenu(false); }} variant="red" />
+                                <SidebarLink icon={BarChart3} label="Analytics" onClick={() => { router.push('/admin/analytics'); setShowMobileMenu(false); }} variant="blue" />
                             </div>
                         </div>
                     </div>
@@ -246,6 +267,9 @@ function SidebarLink({ icon: Icon, label, onClick, active, variant = 'default', 
         blue: isLight
             ? active ? 'bg-blue-100 text-blue-700' : 'text-slate-600 hover:bg-blue-50 hover:text-blue-600'
             : active ? 'bg-blue-500/20 text-blue-400' : 'text-white/60 hover:bg-white/5 hover:text-white',
+        red: isLight
+            ? active ? 'bg-red-100 text-red-700' : 'text-slate-600 hover:bg-red-50 hover:text-red-600'
+            : active ? 'bg-red-500/20 text-red-400' : 'text-white/60 hover:bg-white/5 hover:text-white',
         default: isLight
             ? active ? 'bg-indigo-100 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-indigo-600'
             : active ? 'bg-indigo-500/20 text-indigo-400' : 'text-white/60 hover:bg-white/5 hover:text-white'
@@ -260,6 +284,7 @@ function SidebarLink({ icon: Icon, label, onClick, active, variant = 'default', 
         emerald: 'border-emerald-500',
         amber: 'border-amber-500',
         blue: 'border-blue-500',
+        red: 'border-red-500',
         default: 'border-indigo-500'
     };
 

@@ -1,0 +1,129 @@
+📤 DEPLOY ENHANCED SECURITY FRONTEND
+====================================
+
+YOU HAVE 2 VERSIONS:
+--------------------
+❌ page.js (OLD) - Currently deployed
+   - Only has basic scanner
+   - No live attackers view
+   - No attack timeline
+
+✅ page_ENHANCED.js (NEW) - Not deployed yet
+   - Has 3 tabs (Scanner, Live Attackers, Timeline)
+   - Real-time attack monitoring
+   - Blocked IPs display
+   - Attack graphs
+
+WHAT TO DO:
+-----------
+Replace the old frontend with the enhanced version!
+
+STEPS:
+------
+
+BACKEND FIRST (Fix API):
+□ 1. Upload: securityController.js
+   To: /public_html/backend/controllers/
+
+□ 2. Upload: securityRoutes.js
+   To: /public_html/backend/routes/
+
+□ 3. Restart backend in cPanel
+
+FRONTEND SECOND (Add Enhanced UI):
+□ 4. Rename on your computer:
+   page_ENHANCED.js → page.js
+
+□ 5. Build frontend:
+   Open terminal in client folder
+   Run: npm run build
+
+□ 6. Upload the new build:
+   Upload: client/out/* 
+   To: /public_html/
+
+DETAILED FRONTEND STEPS:
+------------------------
+
+Step 1: Rename File
+-------------------
+In your project folder:
+client/app/admin/security/
+
+Rename:
+page_ENHANCED.js → page.js
+
+(This will replace the old page.js)
+
+Step 2: Build Frontend
+----------------------
+Open terminal/command prompt
+Navigate to client folder:
+cd client
+
+Run build command:
+npm run build
+
+Wait for build to complete...
+
+Step 3: Upload to cPanel
+-------------------------
+cPanel File Manager
+Navigate to: /public_html/
+
+Upload entire "out" folder from:
+client/out/
+
+Replace all files when asked.
+
+Step 4: Test
+------------
+Visit: https://sera-inventory.com/admin/security
+
+You should now see:
+✅ 3 tabs at the top
+✅ Scanner tab (default)
+✅ Live Attackers tab
+✅ Attack Timeline tab
+
+WHAT YOU'LL GET:
+----------------
+
+TAB 1: Vulnerability Scanner
+- Security score (0-100)
+- Grade (A-F)
+- List of issues
+- Recommendations
+
+TAB 2: Live Attackers
+- Blocked IPs list
+- Risk scores (0-100)
+- Attack reasons
+- Real-time updates every 10s
+
+TAB 3: Attack Timeline
+- Hourly attack graph
+- Attack type breakdown
+- 24-hour history
+- Visual charts
+
+FILES TO WORK WITH:
+-------------------
+Backend:
+✅ deploy_package/backend/controllers/securityController.js
+✅ deploy_package/backend/routes/securityRoutes.js
+
+Frontend:
+✅ client/app/admin/security/page_ENHANCED.js
+   (rename to page.js before building)
+
+DO THIS ORDER:
+--------------
+1. Upload backend files first
+2. Restart backend
+3. Rename page_ENHANCED.js to page.js
+4. Build frontend (npm run build)
+5. Upload client/out/* to /public_html/
+6. Test!
+
+THAT'S IT! 🎉

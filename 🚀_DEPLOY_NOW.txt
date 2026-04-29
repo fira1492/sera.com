@@ -1,0 +1,59 @@
+========================================
+   SERA INVENTORY - DEPLOY TO CPANEL
+========================================
+
+QUICK STEPS:
+
+1. Double-click: PACKAGE_FOR_CPANEL.bat
+   
+2. Wait for: sera_cpanel_package.zip to be created
+
+3. Upload sera_cpanel_package.zip to cPanel File Manager
+
+4. Extract in public_html folder
+
+5. Follow INSTALLATION_GUIDE.txt inside the package
+
+========================================
+
+WHAT YOU'LL NEED:
+
+✓ cPanel account with Node.js support
+✓ MySQL database access
+✓ Domain or subdomain
+✓ SSL certificate (recommended)
+
+========================================
+
+IMPORTANT FILES TO READ:
+
+📄 DEPLOYMENT_SUMMARY.md - Overview
+📄 CPANEL_DEPLOYMENT_GUIDE.md - Detailed guide
+📄 SECURITY_QUICK_REFERENCE.md - Security setup
+
+========================================
+
+AFTER UPLOAD:
+
+1. Create MySQL database
+2. Configure backend/.env
+3. Generate JWT_SECRET
+4. Setup Node.js app
+5. Install dependencies
+6. Build frontend
+7. Start backend
+8. Test!
+
+========================================
+
+NEED HELP?
+
+- Read INSTALLATION_GUIDE.txt (in package)
+- Check FIX_NETWORK_ERRORS.md
+- Review README_START_HERE.md
+
+========================================
+
+Ready? Run: PACKAGE_FOR_CPANEL.bat
+
+========================================

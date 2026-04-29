@@ -1,0 +1,79 @@
+📤 UPLOAD THESE FILES TO CPANEL
+================================
+
+🆕 NEW FILES (Create these folders/files):
+-------------------------------------------
+
+1. /public_html/backend/controllers/securityScanController.js
+   ↳ From: deploy_package/backend/controllers/securityScanController.js
+
+2. /public_html/backend/controllers/securityDashboardController.js
+   ↳ From: deploy_package/backend/controllers/securityDashboardController.js
+
+3. /public_html/backend/controllers/security/index.js
+   ↳ From: deploy_package/backend/controllers/security/index.js
+   ⚠️ Create "security" folder first!
+
+
+🔄 UPDATED FILE (Replace existing):
+------------------------------------
+
+4. /public_html/backend/routes/securityRoutes.js
+   ↳ From: deploy_package/backend/routes/securityRoutes.js
+
+
+🗑️ DELETE OLD FILE:
+--------------------
+
+5. Delete: /public_html/backend/controllers/securityController.js
+   ⚠️ This is replaced by the 3 new files above
+
+
+🔄 RESTART NODE.JS APP:
+-----------------------
+
+After uploading:
+1. Go to cPanel → Setup Node.js App
+2. Find your app
+3. Click "Restart"
+
+
+✅ VERIFICATION:
+----------------
+
+Test these URLs (should work exactly as before):
+
+1. https://sera-inventory.com/api/admin/security/scan
+2. https://sera-inventory.com/api/admin/security/score
+3. https://sera-inventory.com/api/admin/security/live-attackers
+4. https://sera-inventory.com/api/admin/security/attack-timeline
+
+
+📊 WHAT CHANGED:
+----------------
+
+BEFORE:
+securityController.js (1 big file)
+
+AFTER:
+securityScanController.js (scanner logic)
+securityDashboardController.js (monitoring logic)
+security/index.js (unified export)
+
+
+🎯 RESULT:
+----------
+
+✅ Cleaner code structure
+✅ Same functionality
+✅ Easier to maintain
+✅ Enterprise-level organization
+
+
+⚠️ IMPORTANT:
+-------------
+
+The "security" folder path is:
+/public_html/backend/controllers/security/
+
+Make sure to create this folder before uploading index.js!

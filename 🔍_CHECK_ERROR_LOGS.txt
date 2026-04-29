@@ -1,0 +1,61 @@
+🔍 CHECK ERROR LOGS - FIND THE PROBLEM
+======================================
+
+STEPS:
+------
+1. cPanel → Setup Node.js App
+2. Click on your backend app
+3. Scroll down to "Error Log" section
+4. Look for the most recent error
+
+COMMON ERRORS TO LOOK FOR:
+--------------------------
+
+ERROR 1: Cannot find module
+Example: "Cannot find module './middleware/securityMonitor'"
+FIX: File not uploaded or wrong path
+
+ERROR 2: SyntaxError
+Example: "SyntaxError: Unexpected token"
+FIX: Code has syntax error
+
+ERROR 3: TypeError
+Example: "TypeError: Cannot read property 'query' of undefined"
+FIX: Missing dependency or wrong code
+
+ERROR 4: Database error
+Example: "ER_NO_SUCH_TABLE: Table 'security_events' doesn't exist"
+FIX: Table missing (but you have it)
+
+MOST LIKELY CAUSES:
+-------------------
+Since you have the table, it's probably:
+
+1. securityMonitor.js has a syntax error
+2. securityController_ADVANCED.js has a syntax error  
+3. server.js has wrong require path
+4. Missing dependency in securityMonitor.js
+
+QUICK TEST:
+-----------
+Try this to isolate the problem:
+
+Step 1: Comment out security monitor in server.js
+□ Edit: /public_html/backend/server.js
+□ Find line: app.use(securityMonitor);
+□ Change to: // app.use(securityMonitor);
+□ Save
+□ Restart backend
+□ Does site work now?
+
+If YES → Problem is in securityMonitor.js
+If NO → Problem is in securityController_ADVANCED.js or server.js
+
+SEND ME:
+--------
+Copy the error from cPanel error logs and send it to me.
+I'll tell you exactly what's wrong!
+
+Example of what to send:
+"Error: Cannot find module './middleware/securityMonitor'
+    at Function.Module._resolveFilename (internal/modules/cjs/loader.js:636:15)"

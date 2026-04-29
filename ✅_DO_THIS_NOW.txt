@@ -1,0 +1,53 @@
+✅ FIX SECURITY SCANNER - DO THIS NOW
+=====================================
+
+PROBLEM:
+--------
+"Cannot read properties of undefined (reading 'map')"
+Frontend can't read scan results.
+
+SOLUTION:
+---------
+Upload 2 fixed files.
+
+STEPS (5 MINUTES):
+------------------
+
+□ 1. Open cPanel File Manager
+
+□ 2. Navigate to: /public_html/backend/controllers/
+
+□ 3. Upload: securityController.js
+   (from: deploy_package/backend/controllers/)
+
+□ 4. Navigate to: /public_html/backend/routes/
+
+□ 5. Upload: securityRoutes.js
+   (from: deploy_package/backend/routes/)
+
+□ 6. Go to: Setup Node.js App
+
+□ 7. Click: "Restart" button
+
+□ 8. Wait: 5 seconds
+
+□ 9. Visit: https://sera-inventory.com/admin/security
+
+□ 10. Click: "Run Scan" button
+
+DONE! ✅
+
+WHAT'S FIXED:
+-------------
+✅ Scanner shows results
+✅ Issues display correctly
+✅ Live attackers tab works
+✅ Attack timeline works
+✅ All 3 tabs functional
+
+FILES TO UPLOAD:
+----------------
+1. deploy_package/backend/controllers/securityController.js
+2. deploy_package/backend/routes/securityRoutes.js
+
+THAT'S IT! 🎉

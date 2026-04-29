@@ -1,0 +1,59 @@
+========================================
+DEPLOYMENT CHECKLIST
+========================================
+
+STEP 1: RUN SQL
+----------------
+[ ] Open cPanel → phpMyAdmin
+[ ] Select your database
+[ ] Click SQL tab
+[ ] Copy ALL from: 🚀_DEPLOY_ALL_CHANGES.sql
+[ ] Paste and click Go
+[ ] Verify success (should see "Query OK")
+
+STEP 2: UPLOAD BACKEND FILES
+-----------------------------
+Upload these 3 files to ~/backend/:
+
+[ ] controllers/authController.js
+[ ] controllers/publicController.js
+[ ] routes/publicRoutes.js
+
+From: deploy_package/backend/
+
+STEP 3: BUILD FRONTEND
+----------------------
+[ ] Open terminal in client folder
+[ ] Run: npm run build
+[ ] Wait for build to complete
+
+STEP 4: UPLOAD FRONTEND
+-----------------------
+[ ] Upload entire client/out/ folder
+[ ] To: ~/public_html/
+[ ] Replace all existing files
+
+STEP 5: RESTART
+---------------
+[ ] cPanel → Setup Node.js App
+[ ] Click Restart
+[ ] Wait 10 seconds
+
+STEP 6: TEST
+------------
+[ ] Clear browser cache (Ctrl+Shift+Delete)
+[ ] Test registration with phone number
+[ ] Test shop settings location
+[ ] Test public search
+[ ] Check opening hours display
+[ ] Check like count display
+
+========================================
+DONE! ✅
+========================================
+
+If any issues:
+1. Check Node.js app logs in cPanel
+2. Check browser console (F12)
+3. Restart Node.js app again
+4. Clear cache again

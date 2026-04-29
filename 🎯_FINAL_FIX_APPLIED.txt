@@ -1,0 +1,118 @@
+========================================
+   FINAL FIX APPLIED - SEARCH PAGE
+========================================
+
+PROBLEM IDENTIFIED:
+The search page was using process.env.NEXT_PUBLIC_API_URL
+which doesn't work with static export (output: 'export')
+
+Environment variables are baked at BUILD time, not runtime
+when using static export.
+
+========================================
+SOLUTION APPLIED:
+========================================
+
+File: client/app/search/page.js
+
+Changed from:
+  const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+Changed to:
+  const API_URL = 'https://sera-inventory.com/api';
+
+This hardcodes the production URL directly in the code.
+
+========================================
+WHY THIS FIXES IT:
+========================================
+
+✅ No dependency on environment variables
+✅ Works with static export
+✅ URL is correct at runtime
+✅ No browser cache issues
+
+========================================
+TO APPLY THE FIX:
+========================================
+
+Option 1: Restart Frontend (Fastest)
+1. Stop current dev server (Ctrl+C)
+2. Delete .next folder:
+   cd client
+   rmdir /s /q .next
+3. Start again:
+   npm run dev
+
+Option 2: Complete Reset
+   Run: COMPLETE_RESET.bat
+
+Option 3: Just Refresh
+1. Hard refresh browser (Ctrl+F5)
+2. Or open incognito mode
+
+========================================
+VERIFICATION:
+========================================
+
+1. Open browser DevTools (F12)
+2. Go to Network tab
+3. Visit: http://localhost:3000/search
+4. Check API calls
+
+Should see:
+✅ https://sera-inventory.com/api/public/cities
+✅ https://sera-inventory.com/api/public/categories
+
+Should NOT see:
+❌ localhost:1000
+❌ localhost:5000
+❌ undefined/api
+
+========================================
+FOR PRODUCTION BUILD:
+========================================
+
+When you run BUILD_AND_PACKAGE.bat:
+- The hardcoded URL will be in the build
+- No environment variable needed
+- Works immediately after deployment
+
+========================================
+OTHER PAGES:
+========================================
+
+Other pages use the api.js utility which reads
+from environment variables correctly because
+they don't use static export features.
+
+Only the search page needed this fix because
+it directly uses axios.
+
+========================================
+NEXT STEPS:
+========================================
+
+1. Stop dev server (Ctrl+C in terminal)
+2. Delete client/.next folder
+3. Start dev server: npm run dev
+4. Open browser: http://localhost:3000/search
+5. Test - should work!
+
+========================================
+IF STILL NOT WORKING:
+========================================
+
+1. Clear browser cache completely
+2. Use incognito mode
+3. Check browser console for errors
+4. Verify backend is accessible:
+   https://sera-inventory.com/api/health
+
+========================================
+
+FIX APPLIED: ✅
+FILE UPDATED: client/app/search/page.js
+RESTART REQUIRED: Yes
+
+========================================

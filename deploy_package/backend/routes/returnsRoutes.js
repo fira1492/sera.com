@@ -1,10 +1,12 @@
 const express = require('express');
 const router = express.Router();
 const returnsController = require('../controllers/returnsController');
-const { authenticate } = require('../middleware/authMiddleware');
+const { authenticate, checkSubscription } = require('../middleware/authMiddleware');
 
-router.post('/', authenticate, returnsController.createReturn);
-router.get('/', authenticate, returnsController.getReturns);
-router.get('/:id', authenticate, returnsController.getReturnDetails);
+router.use(authenticate, checkSubscription);
+
+router.post('/', returnsController.createReturn);
+router.get('/', returnsController.getReturns);
+router.get('/:id', returnsController.getReturnDetails);
 
 module.exports = router;

@@ -1,0 +1,59 @@
+================================================================================
+                    FIX SEARCH BUTTON - DO THIS NOW
+================================================================================
+
+WHAT I FIXED:
+-------------
+Changed search links from /search to /search/ (added trailing slash)
+
+This prevents redirect and makes navigation smoother.
+
+================================================================================
+
+STEP 1: REBUILD (2 min)
+-----------------------
+cd client
+npm run build
+
+Wait for "Compiled successfully"
+
+STEP 2: UPLOAD (5 min)
+----------------------
+1. Open cPanel → File Manager
+2. Go to public_html/
+3. Delete ALL files
+4. Upload ALL contents from client/out/
+
+STEP 3: TEST (1 min)
+--------------------
+1. Clear cache (Ctrl + Shift + Delete)
+2. Go to https://sera-inventory.com
+3. Click "Search" button
+4. Should load search page
+
+================================================================================
+
+WHAT YOU'LL SEE:
+----------------
+✅ Click Search → Page loads (brief flash is normal)
+✅ Search page appears
+✅ Can search products
+✅ "View Shop & More Products" button appears
+✅ Everything works!
+
+================================================================================
+
+NOTE:
+-----
+The "refresh" you saw is NORMAL for static sites.
+With the trailing slash fix, it will be smoother.
+
+================================================================================
+
+DO THIS NOW:
+cd client
+npm run build
+
+Then upload client/out/ to public_html/
+
+================================================================================

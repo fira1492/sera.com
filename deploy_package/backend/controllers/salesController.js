@@ -133,19 +133,24 @@ exports.createSale = async (req, res) => {
         // 1. Get Shop Owner's Chat ID
         try {
             const [owners] = await pool.query(
-                "SELECT telegram_chat_id FROM users WHERE shop_id = ? AND role_id = (SELECT id FROM roles WHERE name = 'Shop Owner') AND telegram_chat_id IS NOT NULL",
+                `SELECT u.telegram_chat_id 
+                 FROM shops s
+                 JOIN users u ON s.owner_id = u.id
+                 WHERE s.id = ? AND u.telegram_chat_id IS NOT NULL`,
                 [shopId]
             );
 
             if (owners.length > 0) {
-                const chatId = owners[0].telegram_chat_id;
+                // Send to owner (they get everything)
+                // We use a Set to avoid duplicates if we add more logic later
+                const uniqueChatIds = new Set(owners.map(o => o.telegram_chat_id));
 
-                // New Order Notification
-                sendNewOrderNotification(chatId, saleId, finalAmount, items.length);
-
-                // Low Stock Alerts
-                for (const item of lowStockItems) {
-                    sendLowStockAlert(chatId, item.name, item.quantity, item.min);
+                for (const chatId of uniqueChatIds) {
+                    sendNewOrderNotification(chatId, saleId, finalAmount, items.length);
+                    // Low Stock Alerts
+                    for (const item of lowStockItems) {
+                        sendLowStockAlert(chatId, item.name, item.quantity, item.min);
+                    }
                 }
             }
         } catch (error) {
@@ -196,7 +201,6 @@ exports.getSales = async (req, res) => {
         `;
         const params = [];
 
-        // Role-based Access Control
         if (role === 'Admin') {
             // Super Admin can see all shops, or filter by a specific shop
             if (queryShopId) {
@@ -204,12 +208,12 @@ exports.getSales = async (req, res) => {
                 params.push(queryShopId);
             }
         } else {
-            // Shop Owners, Managers, Cashiers restricted to their own shop
+            // Shop Owners and Managers restricted to their own shop
             query += ' AND s.shop_id = ?';
             params.push(shopId);
 
-            if (role !== 'Shop Owner' && role !== 'Inventory Manager' && role !== 'Cashier') {
-                // Other roles (if any) can only see their own sales
+            // Waiters and Cashiers only see their own sales
+            if (role === 'Waiter' || role === 'Cashier') {
                 query += ' AND s.staff_id = ?';
                 params.push(req.user.id);
             }
@@ -252,19 +256,30 @@ exports.getSaleDetails = async (req, res) => {
     try {
         const { id } = req.params;
         const shopId = req.user.shop_id;
+        const role = req.user.role_name;
 
         // Safety Shield: prevent 500 errors if ID is not a number
         if (id === '[object Object]' || isNaN(id)) {
             return res.status(400).json({ success: false, message: 'Invalid sale ID format' });
         }
 
-        const [sales] = await pool.query(
-            `SELECT s.*, u.name as staff_name
-             FROM sales s
-             JOIN users u ON s.staff_id = u.id
-             WHERE s.id = ? AND s.shop_id = ?`,
-            [id, shopId]
-        );
+        // Build query with role-based access control
+        let query = `
+            SELECT s.*, u.name as staff_name, sh.name as shop_name
+            FROM sales s
+            JOIN users u ON s.staff_id = u.id
+            JOIN shops sh ON s.shop_id = sh.id
+            WHERE s.id = ?
+        `;
+        const params = [id];
+
+        // Non-admin users can only view sales from their own shop
+        if (role !== 'Admin') {
+            query += ' AND s.shop_id = ?';
+            params.push(shopId);
+        }
+
+        const [sales] = await pool.query(query, params);
 
         if (sales.length === 0) {
             return res.status(404).json({ success: false, message: 'Sale not found' });
@@ -292,23 +307,36 @@ exports.getSaleDetails = async (req, res) => {
 exports.getSalesAnalytics = async (req, res) => {
     try {
         const shopId = req.user.shop_id;
+        const role = req.user.role_name;
+        const isStaff = role === 'Cashier' || role === 'Waiter';
+        const staffId = req.user.id;
+
+        const params = [shopId];
+        if (isStaff) params.push(staffId);
 
         // Daily revenue
         const [dailyRevenue] = await pool.query(
-            `SELECT DATE(created_at) as date, SUM(total_amount) as revenue
+            `SELECT DATE(created_at) as date, SUM(total_amount - refunded_amount) as revenue
              FROM sales
-             WHERE shop_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+             WHERE shop_id = ? 
+             AND status != 'returned'
+             AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+             ${isStaff ? 'AND staff_id = ?' : ''}
              GROUP BY DATE(created_at)
              ORDER BY date DESC`,
-            [shopId]
+            params
         );
 
         // Monthly revenue
         const [monthlyRevenue] = await pool.query(
-            `SELECT SUM(total_amount) as revenue
+            `SELECT SUM(total_amount - refunded_amount) as revenue
              FROM sales
-             WHERE shop_id = ? AND MONTH(created_at) = MONTH(NOW()) AND YEAR(created_at) = YEAR(NOW())`,
-            [shopId]
+             WHERE shop_id = ? 
+             AND status != 'returned'
+             AND MONTH(created_at) = MONTH(NOW()) 
+             AND YEAR(created_at) = YEAR(NOW())
+             ${isStaff ? 'AND staff_id = ?' : ''}`,
+            params
         );
 
         // Top selling products
@@ -317,17 +345,18 @@ exports.getSalesAnalytics = async (req, res) => {
              FROM sale_items si
              JOIN products p ON si.product_id = p.id
              JOIN sales s ON si.sale_id = s.id
-             WHERE s.shop_id = ?
-             GROUP BY si.product_id
+             WHERE s.shop_id = ? 
+             ${isStaff ? 'AND s.staff_id = ?' : ''}
+             GROUP BY si.product_id, p.name, p.category
              ORDER BY total_sold DESC
              LIMIT 10`,
-            [shopId]
+            params
         );
 
         // Sales count
         const [salesCount] = await pool.query(
-            'SELECT COUNT(*) as total FROM sales WHERE shop_id = ?',
-            [shopId]
+            `SELECT COUNT(*) as total FROM sales WHERE shop_id = ? AND status != 'returned' ${isStaff ? 'AND staff_id = ?' : ''}`,
+            params
         );
 
         res.json({

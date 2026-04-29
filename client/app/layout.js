@@ -1,20 +1,19 @@
-// Version: 1.0.1 - Trigger Redeploy
+// Version: 1.0.2 - Analytics Tracking Added
+'use client';
+
 import './globals.css';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '@/context/AuthContext';
 import { SettingsProvider } from '@/context/SettingsContext';
-
-export const metadata = {
-    title: 'Sera Inventory - Shop Management System',
-    description: 'Modern inventory management system for retail shops',
-    icons: {
-        icon: '/logo.jpg',
-        shortcut: '/logo.jpg',
-        apple: '/logo.jpg',
-    },
-};
+import { useEffect } from 'react';
+import analytics from '@/lib/analytics';
 
 export default function RootLayout({ children }) {
+    // Initialize analytics tracking on mount
+    useEffect(() => {
+        analytics.init();
+    }, []);
+
     return (
         <html lang="en">
             <body>
